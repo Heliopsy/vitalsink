@@ -1,6 +1,6 @@
 # AGENTS.md
 
-vitalsink: self-hosted health data store. Go, PostgreSQL, Grafana. **Planned, no code yet.** Never describe planned behaviour as working.
+vitalsink: self-hosted health data store. Go, PostgreSQL, Grafana. **Early: foundation only.** Never describe planned behaviour as working.
 
 ## Read when relevant
 

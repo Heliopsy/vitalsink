@@ -1,0 +1,8 @@
+version: "2"
+linters:
+  enable: [bodyclose, errorlint, gosec, misspell, noctx, revive, sqlclosecheck, unconvert]
+formatters:
+  enable: [gofmt, goimports]
+  settings:
+    goimports:
+      local-prefixes: [github.com/thereisnotime/vitalsink]

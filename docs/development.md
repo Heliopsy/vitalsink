@@ -11,7 +11,7 @@ Planned images, latest stable on 2026-12-27:
 | PostgreSQL | 19.0 |
 | Grafana | 13.4.1 |
 
-Planned Go modules: River 0.51.3 and pgx 5.11.0. Support for PostgreSQL 19 is confirmed before the first migration.
+Planned Go modules: River 0.51.3 and pgx 5.12.0. pgx and the first migration run on PostgreSQL 19. River still has to be confirmed.
 
 ## Workflow
 

@@ -1,0 +1,23 @@
+package config
+
+import (
+	"os"
+	"path/filepath"
+	"testing"
+)
+
+func TestLoadFromFile(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "url")
+	if err := os.WriteFile(path, []byte("postgres://x\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("VITALSINK_DATABASE_URL_FILE", path)
+	c, err := Load()
+	if err != nil || c.AppURL != "postgres://x" || c.Listen != "127.0.0.1:8080" {
+		t.Fatalf("got %+v, %v", c, err)
+	}
+	t.Setenv("VITALSINK_DATABASE_URL", "postgres://y")
+	if _, err := Load(); err == nil {
+		t.Fatal("both forms set: want an error")
+	}
+}
