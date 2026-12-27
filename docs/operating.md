@@ -20,7 +20,7 @@ Without containers, run `vitalsink migrate` first, with `VITALSINK_MIGRATE_URL`.
 | `pair <tenant> <adapter> <label>` | Prints a pairing code |
 | `device list` | Shows all devices with their ids |
 | `device revoke <id>` | Blocks a device for good. Pair it again to undo |
-| `status` | Shows tenants, devices, and the messages of each adapter |
+| `status` | Shows tenants, devices, the messages of each adapter and the background jobs |
 | `replay <tenant>` | Parses stored messages again |
 | `help`, `version` | Work without a database |
 

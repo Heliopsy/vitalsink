@@ -16,6 +16,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/thereisnotime/vitalsink/internal/identity"
+	"github.com/thereisnotime/vitalsink/internal/jobs"
 )
 
 const operatorUsage = `People and devices:
@@ -25,7 +26,7 @@ const operatorUsage = `People and devices:
   pair <tenant> <adapter> <label>          print a pairing code for a device
   device list                              show all devices with their ids
   device revoke <id>                       block a device for good
-  status                                   show tenants, devices and stored messages
+  status                                   show tenants, devices, messages and jobs
 `
 
 // operate runs the commands that use the operator role.
@@ -109,7 +110,13 @@ func operate(ctx context.Context, url string, args []string, in io.Reader, out i
 			if err := printf(out, "\n"); err != nil {
 				return err
 			}
-			return printMessages(ctx, pool, out)
+			if err := printMessages(ctx, pool, out); err != nil {
+				return err
+			}
+			if err := printf(out, "\n"); err != nil {
+				return err
+			}
+			return printJobs(ctx, pool, out)
 		})
 	case "tenant":
 		return errors.New("usage: vitalsink tenant add|list|delete")
@@ -175,13 +182,32 @@ func printDevices(ctx context.Context, pool *pgxpool.Pool, out io.Writer) error 
 	}
 	rows := [][]string{{"DEVICE", "TENANT", "ADAPTER", "LABEL", "STATE", "LAST USED"}}
 	for _, d := range devices {
-		used := "never"
-		if d.LastUsedAt != nil {
-			used = d.LastUsedAt.UTC().Format(time.RFC3339)
-		}
-		rows = append(rows, []string{d.ID, d.Tenant, d.Adapter, d.Label, d.State, used})
+		rows = append(rows, []string{d.ID, d.Tenant, d.Adapter, d.Label, d.State, moment(d.LastUsedAt)})
 	}
 	return printTable(out, rows)
+}
+
+func printJobs(ctx context.Context, pool *pgxpool.Pool, out io.Writer) error {
+	list, err := jobs.NewRiver(pool).Status(ctx)
+	if err != nil {
+		return err
+	}
+	rows := [][]string{{"JOB", "LAST SUCCESS", "LAST ERROR", "WAITING"}}
+	for _, j := range list {
+		waiting := "no"
+		if j.Waiting {
+			waiting = "yes"
+		}
+		rows = append(rows, []string{j.Name, moment(j.LastSuccessAt), moment(j.LastErrorAt), waiting})
+	}
+	return printTable(out, rows)
+}
+
+func moment(t *time.Time) string {
+	if t == nil {
+		return "never"
+	}
+	return t.UTC().Format(time.RFC3339)
 }
 
 func printTable(out io.Writer, rows [][]string) error {
