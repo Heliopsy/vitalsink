@@ -8,11 +8,11 @@ No task starts before the plan is approved. Sections 5 and 6 depend on the phone
 
 ## 2. Foundation
 
-- [ ] 2.1 Add the Go module, and lint, vet, race-enabled tests and a vulnerability check to `just check` and CI
-- [ ] 2.2 Write the Podman compose file: localhost ports, pinned images, health checks
-- [ ] 2.3 Create the schema, monthly partitions, roles and row-level security
-- [ ] 2.4 Test isolation: missing filter, missing tenant, direct partition access, views, changed session settings
-- [ ] 2.5 Add commands for tenants, pairing codes, devices and status
+- [x] 2.1 Add the Go module, and lint, vet, race-enabled tests and a vulnerability check to `just check` and CI
+- [x] 2.2 Write the Podman compose file: localhost ports, pinned images, health checks
+- [x] 2.3 Create the schema, monthly partitions, roles and row-level security
+- [x] 2.4 Test isolation: missing filter, missing tenant, direct partition access, views, changed session settings
+- [x] 2.5 Add commands for tenants, pairing codes, devices and status
 
 ## 3. Core data
 

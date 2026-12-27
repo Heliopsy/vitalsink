@@ -4,7 +4,7 @@
 
 Versions are pinned in [.tool-versions](../.tool-versions). Install them with [asdf](https://asdf-vm.com) or [mise](https://mise.jdx.dev). OpenSpec comes from npm: `npm i -g @fission-ai/openspec@2.4.2`.
 
-Planned images, latest stable on 2026-12-27:
+Images, latest stable on 2026-12-27, pinned by digest in `compose.yaml`:
 
 | Image | Version |
 |---|---|
@@ -23,5 +23,7 @@ Planned Go modules: River 0.51.3 and pgx 5.12.0. pgx and the first migration run
 Agents start with [AGENTS.md](../AGENTS.md).
 
 ## Containers
+
+`just up` and `just down` run the whole stack, see [install](install.md). For a throwaway copy, set `COMPOSE_PROJECT_NAME`, `VITALSINK_PORT` and `GRAFANA_PORT`, and remove it with `podman compose down -v`.
 
 Rootless Podman only. Give test containers a clear name and remove them with their volumes afterwards.

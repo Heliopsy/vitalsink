@@ -1,3 +1,5 @@
+set positional-arguments
+
 default:
     @just --list
 
@@ -6,6 +8,19 @@ check: specs links workflows secrets lint test vuln
 
 build:
     CGO_ENABLED=0 go build -trimpath -o bin/vitalsink ./cmd/vitalsink
+
+# Create missing secrets, then build and start everything
+up:
+    scripts/setup.sh
+    podman compose up -d --build --wait
+
+# Stop everything. Data stays in the volumes
+down:
+    podman compose down
+
+# Run an operator command, for example: just admin tenant list
+admin *args:
+    @podman compose run --rm admin "$@"
 
 lint:
     go mod tidy -diff

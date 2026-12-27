@@ -1,9 +1,10 @@
 # Documentation
 
-Most pages describe the plan and are updated when code exists. [Operating](operating.md) describes commands that work today.
+[Install](install.md) and [Operating](operating.md) describe what works today. The other pages mostly describe the plan and are updated when code exists.
 
 | Page | Content |
 |---|---|
+| [Install](install.md) | Start the early foundation |
 | [Architecture](architecture.md) | Parts and how data flows |
 | [Data model](data-model.md) | Tables, corrections, summaries |
 | [Sources](sources.md) | What each source gives, and what it does not |

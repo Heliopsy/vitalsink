@@ -2,7 +2,15 @@
 
 These commands work today. Uploads are not built yet, so a pairing code cannot be used by a phone so far.
 
-Run `vitalsink migrate` first, with `VITALSINK_MIGRATE_URL`. All other commands use `VITALSINK_ADMIN_URL`, a database URL for the role `vitalsink_admin`. Append `_FILE` to either name to read the value from a file.
+With the [container setup](install.md), run them through `just admin`:
+
+```sh
+just admin tenant add --time-zone Europe/Berlin anna
+just admin pair anna healthlog-sync "Anna's phone"
+just admin status
+```
+
+Without it, run `vitalsink migrate` first, with `VITALSINK_MIGRATE_URL`. All other commands use `VITALSINK_ADMIN_URL`, a database URL for the role `vitalsink_admin`. Append `_FILE` to either name to read the value from a file.
 
 | Command | Effect |
 |---|---|

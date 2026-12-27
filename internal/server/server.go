@@ -1,0 +1,116 @@
+// Package server is the HTTP server.
+package server
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"log/slog"
+	"net"
+	"net/http"
+	"net/netip"
+	"time"
+
+	"github.com/jackc/pgx/v5/pgxpool"
+)
+
+// Run serves until ctx is cancelled, then lets open requests finish.
+func Run(ctx context.Context, listen, databaseURL string) error {
+	pool, err := pgxpool.New(ctx, databaseURL)
+	if err != nil {
+		return errors.New("the database URL is not valid")
+	}
+	defer pool.Close()
+	if err := checkRole(ctx, pool); err != nil {
+		return err
+	}
+	var lc net.ListenConfig
+	ln, err := lc.Listen(ctx, "tcp", listen)
+	if err != nil {
+		return err
+	}
+	slog.Info("listening", "address", ln.Addr().String())
+	return serve(ctx, ln, handler(pool))
+}
+
+// Healthy asks the server on this machine whether it is ready.
+func Healthy(ctx context.Context, listen string) error {
+	addr, err := netip.ParseAddrPort(listen)
+	if err != nil {
+		return err
+	}
+	if addr.Addr().IsUnspecified() {
+		addr = netip.AddrPortFrom(netip.MustParseAddr("127.0.0.1"), addr.Port())
+	}
+	ctx, cancel := context.WithTimeout(ctx, 4*time.Second)
+	defer cancel()
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, "http://"+addr.String()+"/readyz", nil)
+	if err != nil {
+		return err
+	}
+	res, err := http.DefaultClient.Do(req)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = res.Body.Close() }()
+	if res.StatusCode != http.StatusOK {
+		return fmt.Errorf("not ready: %s", res.Status)
+	}
+	return nil
+}
+
+// checkRole refuses any role that row-level security would not hold back,
+// including one that could switch to such a role.
+func checkRole(ctx context.Context, pool *pgxpool.Pool) error {
+	var bypass, owner bool
+	err := pool.QueryRow(ctx, `
+		SELECT bool_or(rolsuper OR rolbypassrls OR rolname = 'vitalsink_admin'),
+		       EXISTS (SELECT FROM pg_class WHERE relkind IN ('r', 'p') AND pg_has_role(relowner, 'MEMBER'))
+		FROM pg_roles WHERE pg_has_role(oid, 'MEMBER')`).Scan(&bypass, &owner)
+	if err != nil {
+		return fmt.Errorf("check database role: %w", err)
+	}
+	if bypass || owner {
+		return errors.New("the database role is not limited to one tenant: use vitalsink_app, not an owner, administrator or superuser")
+	}
+	return nil
+}
+
+func handler(pool *pgxpool.Pool) http.Handler {
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = w.Write([]byte("ok\n"))
+	})
+	mux.HandleFunc("GET /readyz", func(w http.ResponseWriter, r *http.Request) {
+		ctx, cancel := context.WithTimeout(r.Context(), 2*time.Second)
+		defer cancel()
+		if err := pool.Ping(ctx); err != nil {
+			slog.Warn("database not reachable", "error", err)
+			http.Error(w, "unavailable", http.StatusServiceUnavailable)
+			return
+		}
+		_, _ = w.Write([]byte("ok\n"))
+	})
+	return mux
+}
+
+func serve(ctx context.Context, ln net.Listener, h http.Handler) error {
+	srv := &http.Server{
+		Handler:           h,
+		ReadHeaderTimeout: 5 * time.Second,
+		ReadTimeout:       30 * time.Second,
+		WriteTimeout:      30 * time.Second,
+		IdleTimeout:       time.Minute,
+	}
+	failed := make(chan error, 1)
+	go func() { failed <- srv.Serve(ln) }()
+	select {
+	case err := <-failed:
+		return err
+	case <-ctx.Done():
+	}
+	// Podman kills the container ten seconds after asking it to stop.
+	stop, cancel := context.WithTimeout(context.WithoutCancel(ctx), 8*time.Second)
+	defer cancel()
+	return srv.Shutdown(stop)
+}

@@ -1,0 +1,6 @@
+# Only what the build needs, so secrets never enter an image layer.
+*
+!go.mod
+!go.sum
+!cmd
+!internal

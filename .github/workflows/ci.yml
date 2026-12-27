@@ -45,3 +45,12 @@ jobs:
         env:
           VITALSINK_TEST_URL: postgres://postgres:test@localhost:5432/postgres?sslmode=disable
       - run: go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: podman build -t vitalsink -f Containerfile .
+      - run: podman run --rm --read-only --cap-drop all vitalsink

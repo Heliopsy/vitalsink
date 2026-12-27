@@ -2,7 +2,7 @@
 
 Your health data from every device, on your own server.
 
-> **Status: planning.** There is a full plan and no working code yet.
+> **Status: early.** The foundation runs: database, tenants and device pairing. It cannot collect or show health data yet.
 
 vitalsink will collect data from Garmin, Samsung Health, Apple Health and other sources, keep every original, and turn it into one clean set of readings, sleep and workouts.
 
@@ -15,6 +15,7 @@ vitalsink will collect data from Garmin, Samsung Health, Apple Health and other 
 
 ## Read more
 
+- [Install](docs/install.md)
 - [Documentation](docs/README.md)
 - [The plan](openspec/changes/build-vitalsink/proposal.md) and [its tasks](openspec/changes/build-vitalsink/tasks.md)
 - Later: [second phase](openspec/changes/add-second-phase/proposal.md), [Oura, WHOOP, Polar, Withings, Strava](openspec/changes/add-cloud-providers/proposal.md), [health records](openspec/changes/add-health-records/proposal.md)
