@@ -8,7 +8,6 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/thereisnotime/vitalsink/internal/db"
@@ -30,7 +29,7 @@ func Rebuild(ctx context.Context, pool *pgxpool.Pool) error {
 	rows, _ := pool.Query(ctx, "SELECT t::text FROM tenants_to_summarise() t")
 	tenants, err := pgx.CollectRows(rows, pgx.RowTo[string])
 	if err != nil {
-		return fmt.Errorf("find tenants to summarise: %w", safe(err))
+		return fmt.Errorf("find tenants to summarise: %w", db.Safe(err))
 	}
 	var errs []error
 	for _, tenant := range tenants {
@@ -53,7 +52,7 @@ func rebuildTenant(ctx context.Context, pool *pgxpool.Pool, tenant string) error
 		return err
 	})
 	if err != nil {
-		return safe(err)
+		return db.Safe(err)
 	}
 	failed := 0
 	var first error
@@ -63,8 +62,8 @@ func rebuildTenant(ctx context.Context, pool *pgxpool.Pool, tenant string) error
 		err := db.InTenant(ctx, pool, tenant, func(tx pgx.Tx) error { return rebuild(ctx, tx, tenant, b) })
 		switch {
 		case err == nil:
-		case ctx.Err() != nil || !refused(err):
-			return safe(err) // no connection, so the rest would fail as well
+		case ctx.Err() != nil || !db.Refused(err):
+			return db.Safe(err) // no connection, so the rest would fail as well
 		case len(b.Days) > 1:
 			// Halve until the bad days are alone.
 			half := len(b.Days) / 2
@@ -72,7 +71,7 @@ func rebuildTenant(ctx context.Context, pool *pgxpool.Pool, tenant string) error
 		default:
 			failed++
 			if first == nil {
-				first = fmt.Errorf("source %d, metric %d: %w", b.Source, b.Metric, safe(err))
+				first = fmt.Errorf("source %d, metric %d: %w", b.Source, b.Metric, db.Safe(err))
 			}
 		}
 	}
@@ -93,8 +92,8 @@ func rebuild(ctx context.Context, tx pgx.Tx, tenant string, b batch) error {
 	err := tx.QueryRow(ctx, `WITH taken AS (
 			DELETE FROM dirty_period WHERE source_id = $1 AND metric_id = $2 AND day = ANY($3::date[]) RETURNING day)
 		SELECT array_agg(DISTINCT day ORDER BY day) FROM taken t
-		WHERE NOT EXISTS (SELECT FROM summary s
-			WHERE s.source_id = $1 AND s.metric_id = $2 AND s.day = t.day AND s.frozen)`,
+		-- What is left of a day after retention would give wrong figures.
+		WHERE NOT EXISTS (SELECT FROM expired_day e WHERE e.source_id = $1 AND e.metric_id = $2 AND e.day = t.day)`,
 		b.Source, b.Metric, b.Days).Scan(&days)
 	if err != nil || len(days) == 0 {
 		return err
@@ -180,20 +179,5 @@ WHERE day = ANY($3::date[])`
 // could overwrite the result of a later one with older figures.
 func lock(ctx context.Context, tx pgx.Tx, tenant string) error {
 	_, err := tx.Exec(ctx, "SELECT pg_advisory_xact_lock(hashtextextended('vitalsink summary ' || $1, 0))", tenant)
-	return err
-}
-
-// refused reports whether PostgreSQL ran the statement and rejected it.
-func refused(err error) bool {
-	_, pg := errors.AsType[*pgconn.PgError](err)
-	_, connect := errors.AsType[*pgconn.ConnectError](err)
-	return pg && !connect
-}
-
-// safe drops the message of a PostgreSQL error, because it can quote a value.
-func safe(err error) error {
-	if pg, ok := errors.AsType[*pgconn.PgError](err); ok {
-		return errors.New("database error " + pg.Code)
-	}
 	return err
 }

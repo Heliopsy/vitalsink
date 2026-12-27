@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -55,6 +56,32 @@ func (in *Ingester) Replay(ctx context.Context, tenantID string, f Filter) (Repl
 	}
 }
 
+// ParseWaiting parses the messages that nobody parsed, because the service stopped or the
+// database failed right after storing them. A fault of one tenant does not stop the others.
+func (in *Ingester) ParseWaiting(ctx context.Context) error {
+	if len(in.Parsers) == 0 {
+		return nil
+	}
+	rows, _ := in.Pool.Query(ctx, "SELECT t::text FROM tenants_with_waiting_messages() t")
+	tenants, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		return fmt.Errorf("find waiting messages: %w", db.Safe(err))
+	}
+	var errs []error
+	for _, tenant := range tenants {
+		for adapter := range in.Parsers {
+			done, err := in.Replay(ctx, tenant, Filter{Adapter: adapter, Status: "stored", To: time.Now().Add(-waitingAge)})
+			if done.Parsed+done.Failed > 0 {
+				slog.Info("parsed waiting messages", "tenant", tenant, "adapter", adapter, "parsed", done.Parsed, "failed", done.Failed)
+			}
+			if err != nil {
+				errs = append(errs, fmt.Errorf("waiting messages of tenant %s, adapter %s: %w", tenant, adapter, db.Safe(err)))
+			}
+		}
+	}
+	return errors.Join(errs...)
+}
+
 // next loads one message at a time, because bodies can be large.
 func (in *Ingester) next(ctx context.Context, tenantID string, f Filter, last Message) (Message, error) {
 	var m Message
@@ -79,6 +106,7 @@ type AdapterStatus struct {
 	Waiting         int // stored, but not parsed yet
 	Failed          int
 	Rejected        int   // items left out because they cannot be right
+	Expired         int   // readings left out because retention had deleted their day
 	Bytes           int64 // size of the originals as stored, compressed
 }
 
@@ -93,7 +121,7 @@ func Status(ctx context.Context, pool *pgxpool.Pool) ([]AdapterStatus, []Unknown
 	rows, err := pool.Query(ctx, `
 		SELECT t.name, m.adapter, max(m.received_at), count(*),
 			count(*) FILTER (WHERE m.status = 'stored'), count(*) FILTER (WHERE m.status = 'failed'),
-			sum(m.rejected), sum(pg_column_size(m.body))
+			sum(m.rejected), sum(m.expired), sum(pg_column_size(m.body))
 		FROM raw_message m JOIN tenant t ON t.id = m.tenant_id
 		GROUP BY t.name, m.adapter ORDER BY t.name, m.adapter`)
 	if err != nil {

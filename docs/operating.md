@@ -26,6 +26,8 @@ Without containers, run `vitalsink migrate` first, with `VITALSINK_MIGRATE_URL`.
 | `summary set <tenant> <metric> hourly\|daily\|both\|none` | Changes them, also for existing days |
 | `priority show <tenant> <metric>` | Shows the sources with their ids, best first |
 | `priority set <tenant> <metric> <source>,<source>...\|default` | Changes which source is shown, see [combined views](data-model.md#combined-views) |
+| `retention show <tenant>` | Shows the periods and what is due now |
+| `retention set <tenant> [--originals <days>\|off] [--readings <days>\|off]` | Changes them, see [deleting old data](#deleting-old-data) |
 | `help`, `version` | Work without a database |
 
 ## Pairing
@@ -38,9 +40,9 @@ A code works once, for 20 minutes, and locks after five wrong attempts. It is sh
 
 No adapter exists yet, so both commands find nothing to show today.
 
-`status` lists per tenant and adapter the last message, how many are stored, waiting or failed, the number of rejected items and the size of the originals. Types that vitalsink does not know are listed by name. A message waits when the service stopped or the database failed before it was parsed.
+`status` lists per tenant and adapter the last message, how many are stored, waiting or failed, the number of rejected items, readings that came too late and the size of the originals. Too late means that [retention](#deleting-old-data) had already deleted the readings of that day. Types that vitalsink does not know are listed by name. A message waits when the service stopped or the database failed before it was parsed. A job parses it after 15 minutes.
 
-`replay` parses stored messages again. Use it for waiting messages, and after an update that reads more. Repeating it is safe.
+`replay` parses stored messages again. Use it for failed messages, and after an update that reads more. Repeating it is safe.
 
 ```sh
 just admin replay anna --status failed
@@ -57,9 +59,45 @@ A replay adds and updates values. If an older parser stored a value under a wron
 
 The command asks you to type the name. In scripts, pass it with `--confirm`. Older backups still contain the data until they expire.
 
+## Deleting old data
+
+Everything is kept forever unless you set a period, separately for originals and for readings:
+
+```sh
+just admin retention show anna
+just admin retention set anna --readings 730 --originals 365
+just admin retention set anna --originals off
+```
+
+- A period has at least 30 days. What you leave out stays as it is.
+- A new or shorter period shows what is due now and asks for the tenant name. In scripts, pass it with `--confirm`. A longer period or `off` needs no confirmation.
+- Deleted data does not come back, also not after `off`. Older backups still contain it until they expire.
+- **Originals** count from the day they arrived. A deleted original can no longer be replayed. Waiting and failed ones stay, because they may be the only copy.
+- **Readings** go by whole days, once the day is summarised and has not changed for 7 days. The summaries stay and never change again.
+- Sessions (sleep and workouts), summaries, deletion records and insights are never deleted.
+
+A daily job does the work. `status` lists old readings it had to keep:
+
+| Reason | What to do |
+|---|---|
+| `changed in the last 7 days` | Wait |
+| `summary not up to date`, `summary missing or wrong` | Wait. If it stays, the job `summaries` fails, see the log |
+| `no summary enabled` | Nothing would be left of these readings. Turn on daily summaries if they may go |
+| `day was deleted before` | The time zone changed. These readings are in no summary and stay |
+| `failed` | See the log |
+
+The database reuses the freed space, but the files do not get smaller.
+
 ## Background jobs
 
-Jobs run inside the service, on a queue in PostgreSQL. Today there is one, `summaries`, which brings the hourly and daily figures up to date every five minutes.
+Jobs run inside the service, on a queue in PostgreSQL. Today there are three:
+
+| Job | Interval | Work |
+|---|---|---|
+| `summaries` | 5 minutes | Brings the hourly and daily figures up to date |
+| `waiting-messages` | 5 minutes | Parses messages that a crash left behind |
+| `retention` | 1 day | Deletes old data of tenants that asked for it |
+
 
 - Each job runs soon after the service starts, then at its interval. A second copy of the service does not run it twice at once.
 - A failed job is tried again, at the latest after its normal interval. Look for `job failed` in the log.
@@ -67,4 +105,4 @@ Jobs run inside the service, on a queue in PostgreSQL. Today there is one, `summ
 
 ## Database roles
 
-If the migration role is not a superuser, it needs `CREATEROLE` and must own the database. When the `vitalsink_*` roles were created by someone else, it also needs `GRANT vitalsink_identity TO <role> WITH ADMIN OPTION`.
+If the migration role is not a superuser, it needs `CREATEROLE` and must own the database. When the `vitalsink_*` roles were created by someone else, it also needs `GRANT vitalsink_identity, vitalsink_retention TO <role> WITH ADMIN OPTION`.

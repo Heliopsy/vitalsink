@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/thereisnotime/vitalsink/internal/cli"
+	"github.com/thereisnotime/vitalsink/internal/adapters"
 	"github.com/thereisnotime/vitalsink/internal/ingest"
 	"github.com/thereisnotime/vitalsink/internal/testdb"
 )
@@ -29,7 +29,7 @@ func TestReplayAndMessageStatus(t *testing.T) {
 		t.Fatal(err)
 	}
 	works := false
-	cli.Parsers["test"] = ingest.Parser{Version: "1", Parse: func(ingest.Message) (ingest.Batch, error) {
+	adapters.Parsers["test"] = ingest.Parser{Version: "1", Parse: func(ingest.Message) (ingest.Batch, error) {
 		if !works {
 			return ingest.Batch{}, errors.New("not yet")
 		}
@@ -43,12 +43,12 @@ func TestReplayAndMessageStatus(t *testing.T) {
 			Unknown: map[string]int{"Mood": 2},
 		}, nil
 	}}
-	t.Cleanup(func() { delete(cli.Parsers, "test") })
-	in := ingest.Ingester{Pool: testdb.Pool(t, d.AppURL), Parsers: cli.Parsers}
+	t.Cleanup(func() { delete(adapters.Parsers, "test") })
+	in := ingest.Ingester{Pool: testdb.Pool(t, d.AppURL), Parsers: adapters.Parsers}
 	if _, err := in.Receive(t.Context(), tenant, ingest.Message{Adapter: "test", Kind: "x", Body: []byte("synthetic")}); !errors.Is(err, ingest.ErrUnparseable) {
 		t.Fatal(err)
 	}
-	if out := ok(t, "", "status"); !regexp.MustCompile(`anna +test +2\d{3}-\S+Z +1 +0 +1 +0 +\d+ B\n`).MatchString(out) {
+	if out := ok(t, "", "status"); !regexp.MustCompile(`anna +test +2\d{3}-\S+Z +1 +0 +1 +0 +0 +\d+ B\n`).MatchString(out) {
 		t.Fatalf("got %q", out)
 	}
 
@@ -60,7 +60,7 @@ func TestReplayAndMessageStatus(t *testing.T) {
 		t.Fatalf("got %q", out)
 	}
 	out := ok(t, "", "status")
-	if !regexp.MustCompile(`anna +test +2\d{3}-\S+Z +1 +0 +0 +1 +\d+ B\n`).MatchString(out) || !regexp.MustCompile(`anna +test +Mood +2\n`).MatchString(out) {
+	if !regexp.MustCompile(`anna +test +2\d{3}-\S+Z +1 +0 +0 +1 +0 +\d+ B\n`).MatchString(out) || !regexp.MustCompile(`anna +test +Mood +2\n`).MatchString(out) {
 		t.Fatalf("got %q", out)
 	}
 	if strings.Contains(out, "72") {

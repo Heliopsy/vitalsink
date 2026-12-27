@@ -106,6 +106,9 @@ type Deletion struct{ Provider, RecordID string }
 type Result struct {
 	Rejected []Rejection
 	Unknown  map[string]int
+	// Expired counts readings of days that retention has deleted. They are not stored, and
+	// sending them again does not help.
+	Expired int
 }
 
 // Rejection is one item that was left out because it cannot be right.

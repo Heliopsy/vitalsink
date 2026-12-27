@@ -317,7 +317,7 @@ func TestFrozenDaysNeverChange(t *testing.T) {
 	p.reading(s, "heart_rate", "2026-03-11 08:00Z", 0, 60, nil)
 	p.mark(s, "heart_rate", "2026-03-10", "2026-03-11")
 	f.rebuild()
-	f.exec("UPDATE summary SET frozen = true WHERE day = '2026-03-10'")
+	f.exec("INSERT INTO expired_day SELECT DISTINCT tenant_id, source_id, metric_id, day FROM summary WHERE day = '2026-03-10'")
 	// Late readings: one in a summarised hour, one in an hour without a row.
 	for _, day := range []string{"2026-03-10", "2026-03-11"} {
 		p.reading(s, "heart_rate", day+" 08:01Z", 0, 200, nil)

@@ -26,6 +26,7 @@ const (
 var healthTables = []string{
 	"source", "raw_message", "reading", "session", "session_stage", "summary",
 	"insight", "dirty_period", "metric_setting", "source_priority", "deleted_record",
+	"retention", "expired_day", "expired_record", "kept_day",
 }
 
 type person struct {
@@ -100,6 +101,10 @@ func (f fixture) addPerson(t *testing.T, name string) person {
 	if err != nil {
 		t.Fatal(err)
 	}
+	mustExec(t, f.owner, "INSERT INTO retention VALUES ($1, 30, 30)", p.id)
+	mustExec(t, f.owner, "INSERT INTO expired_day VALUES ($1, $2, 1, $3::date)", p.id, p.source, day)
+	mustExec(t, f.owner, "INSERT INTO expired_record VALUES ($1, $2, 'r', now())", p.id, p.source)
+	mustExec(t, f.owner, "INSERT INTO kept_day VALUES ($1, $2, 1, $3::date, 1, 'test')", p.id, p.source, day)
 	mustExec(t, f.admin, "INSERT INTO metric_setting (tenant_id, metric_id) VALUES ($1, 1)", p.id)
 	mustExec(t, f.admin, "INSERT INTO source_priority VALUES ($1, 1, $2, 1)", p.id, p.source)
 	return p

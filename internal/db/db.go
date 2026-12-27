@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/jackc/pgx/v5/stdlib"
 	"github.com/pressly/goose/v3"
@@ -31,6 +32,21 @@ func InTenant(ctx context.Context, pool *pgxpool.Pool, tenantID string, fn func(
 		}
 		return fn(tx)
 	})
+}
+
+// Refused reports whether PostgreSQL ran the statement and rejected it.
+func Refused(err error) bool {
+	_, pg := errors.AsType[*pgconn.PgError](err)
+	_, connect := errors.AsType[*pgconn.ConnectError](err)
+	return pg && !connect
+}
+
+// Safe drops the message of a PostgreSQL error, because it can quote a value.
+func Safe(err error) error {
+	if pg, ok := errors.AsType[*pgconn.PgError](err); ok {
+		return errors.New("database error " + pg.Code)
+	}
+	return err
 }
 
 // EnsureMonths creates the monthly partitions of raw_message or reading that times fall in.

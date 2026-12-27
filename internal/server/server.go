@@ -13,7 +13,10 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/thereisnotime/vitalsink/internal/adapters"
+	"github.com/thereisnotime/vitalsink/internal/ingest"
 	"github.com/thereisnotime/vitalsink/internal/jobs"
+	"github.com/thereisnotime/vitalsink/internal/retention"
 	"github.com/thereisnotime/vitalsink/internal/summary"
 )
 
@@ -32,10 +35,13 @@ func Run(ctx context.Context, listen, databaseURL string) error {
 	if err != nil {
 		return err
 	}
+	in := &ingest.Ingester{Pool: pool, Parsers: adapters.Parsers}
 	engine := jobs.NewRiver(pool)
 	// Every background job, one line each.
 	list := []jobs.Job{
 		{Name: "summaries", Every: 5 * time.Minute, Run: func(ctx context.Context) error { return summary.Rebuild(ctx, pool) }},
+		{Name: "waiting-messages", Every: 5 * time.Minute, Run: in.ParseWaiting},
+		{Name: "retention", Every: 24 * time.Hour, Run: func(ctx context.Context) error { return retention.Run(ctx, pool) }},
 	}
 	if err := engine.Start(ctx, list); err != nil {
 		return errors.Join(err, ln.Close())

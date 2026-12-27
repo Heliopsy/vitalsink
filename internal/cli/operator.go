@@ -116,7 +116,10 @@ func operate(ctx context.Context, url string, args []string, in io.Reader, out i
 			if err := printf(out, "\n"); err != nil {
 				return err
 			}
-			return printJobs(ctx, pool, out)
+			if err := printJobs(ctx, pool, out); err != nil {
+				return err
+			}
+			return printKept(ctx, pool, out)
 		})
 	case "tenant":
 		return errors.New("usage: vitalsink tenant add|list|delete")
@@ -129,16 +132,12 @@ func operate(ctx context.Context, url string, args []string, in io.Reader, out i
 
 func deleteTenant(ctx context.Context, url, name, confirm string, in io.Reader, out io.Writer) error {
 	if confirm == "" {
-		err := printf(out, "This deletes tenant %s with all its devices and data.\nType the tenant name to confirm: ", name)
-		if err != nil {
-			return err
-		}
-		if confirm, err = readLine(ctx, in); err != nil {
+		if err := printf(out, "This deletes tenant %s with all its devices and data.\n", name); err != nil {
 			return err
 		}
 	}
-	if confirm != name {
-		return errors.New("the name does not match, nothing was deleted")
+	if err := confirmName(ctx, in, out, name, confirm, "nothing was deleted"); err != nil {
+		return err
 	}
 	return withPool(ctx, url, func(pool *pgxpool.Pool) error {
 		if err := identity.DeleteTenant(ctx, pool, name); err != nil {
@@ -146,6 +145,23 @@ func deleteTenant(ctx context.Context, url, name, confirm string, in io.Reader, 
 		}
 		return printf(out, "deleted tenant %s\nOlder backups still contain its data until they expire.\n", name)
 	})
+}
+
+// confirmName asks for the name unless a script gave it already.
+func confirmName(ctx context.Context, in io.Reader, out io.Writer, name, given, otherwise string) error {
+	if given == "" {
+		if err := printf(out, "Type the tenant name to confirm: "); err != nil {
+			return err
+		}
+		var err error
+		if given, err = readLine(ctx, in); err != nil {
+			return errors.New("cancelled, " + otherwise)
+		}
+	}
+	if given != name {
+		return errors.New("the name does not match, " + otherwise)
+	}
+	return nil
 }
 
 // readLine gives up when ctx ends. Otherwise Ctrl-C would do nothing at the prompt.
@@ -159,7 +175,7 @@ func readLine(ctx context.Context, in io.Reader) (string, error) {
 	case s := <-line:
 		return s, nil
 	case <-ctx.Done():
-		return "", errors.New("cancelled, nothing was deleted")
+		return "", ctx.Err()
 	}
 }
 

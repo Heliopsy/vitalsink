@@ -66,6 +66,20 @@ func TestMessageBecomesOneCombinedDay(t *testing.T) {
 		}
 		time.Sleep(100 * time.Millisecond)
 	}
+	// The other jobs are connected too.
+	for {
+		var n int
+		if err := admin.QueryRow(t.Context(), "SELECT count(*) FROM job_state WHERE last_success_at IS NOT NULL").Scan(&n); err != nil {
+			t.Fatal(err)
+		}
+		if n == 3 {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("%d of 3 jobs ran", n)
+		}
+		time.Sleep(100 * time.Millisecond)
+	}
 	if day != "2026-06-02" || sum != 4000 || device != "phone" {
 		t.Fatalf("got %s, %v, %s", day, sum, device)
 	}

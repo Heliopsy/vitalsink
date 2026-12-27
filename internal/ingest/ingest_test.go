@@ -476,6 +476,51 @@ func TestReplay(t *testing.T) {
 	}
 }
 
+// spec: raw-archive/Originals stored first
+// spec: raw-archive/Replay
+func TestWaitingMessagesGetParsed(t *testing.T) {
+	t.Parallel()
+	f, ctx := setup(t), t.Context()
+	ben := f
+	if err := f.admin.QueryRow(ctx, "INSERT INTO tenant (name) VALUES ('ben') RETURNING id::text").Scan(&ben.tenant); err != nil {
+		t.Fatal(err)
+	}
+	// What a crash leaves behind, some minutes ago.
+	left := func(f fixture, adapter, body string, age time.Duration) {
+		t.Helper()
+		f.batches[body] = readings(hr(body, 1, "2026-03-10 08:00", 60))
+		m := Message{Adapter: adapter, Kind: "batch", Body: []byte(body), ReceivedAt: micro(time.Now().Add(-age))}
+		if err := f.store(ctx, f.tenant, &m); err != nil {
+			t.Fatal(err)
+		}
+	}
+	left(f, "test", "old", waitingAge+time.Minute)
+	left(f, "test", "running", receiveLimit)
+	left(f, "unknown", "no parser", waitingAge+time.Minute)
+	left(ben, "test", "ben", waitingAge+time.Minute)
+	if _, err := f.Receive(ctx, f.tenant, Message{Adapter: "test", Kind: "batch", Body: []byte("bad")}); !errors.Is(err, ErrUnparseable) {
+		t.Fatal(err)
+	}
+	f.batches["bad"] = Batch{} // only an explicit replay may try it again
+
+	parsers := f.Parsers
+	f.Parsers = nil
+	if err := f.ParseWaiting(ctx); err != nil {
+		t.Fatal(err)
+	}
+	const state = "SELECT concat_ws(' ', convert_from(body, 'UTF8'), status) FROM raw_message ORDER BY 1"
+	f.want(t, state, "bad failed", "no parser stored", "old stored", "running stored")
+	f.Parsers = parsers
+	for range 2 {
+		if err := f.ParseWaiting(ctx); err != nil {
+			t.Fatal(err)
+		}
+		f.want(t, state, "bad failed", "no parser stored", "old parsed", "running stored")
+		f.want(t, visible, "heart_rate 03-10 08:00 60")
+		ben.want(t, state, "ben parsed")
+	}
+}
+
 // spec: health-data/Corrections
 func TestConcurrentUploadsOfOneRecord(t *testing.T) {
 	t.Parallel()

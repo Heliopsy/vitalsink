@@ -11,6 +11,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/thereisnotime/vitalsink/internal/adapters"
 	"github.com/thereisnotime/vitalsink/internal/config"
 	"github.com/thereisnotime/vitalsink/internal/identity"
 	"github.com/thereisnotime/vitalsink/internal/ingest"
@@ -19,9 +20,6 @@ import (
 const replayUsage = `  replay <tenant>                          parse stored messages again, limited by
                                            --adapter, --status, --from and --to
 `
-
-// parsers holds one entry per adapter. None is built yet.
-var parsers = map[string]ingest.Parser{}
 
 // replay uses two roles. Only the operator can find a tenant by name, and only the service
 // can write readings, one tenant at a time. Allowing the operator to write as well would
@@ -54,7 +52,7 @@ func replay(ctx context.Context, cfg config.Config, args []string, out io.Writer
 		return err
 	}
 	return withDatabase(ctx, "VITALSINK_DATABASE_URL", cfg.AppURL, func(pool *pgxpool.Pool) error {
-		in := ingest.Ingester{Pool: pool, Parsers: parsers}
+		in := ingest.Ingester{Pool: pool, Parsers: adapters.Parsers}
 		done, err := in.Replay(ctx, tenantID, f)
 		// Also after an error, so that the operator knows how far it came.
 		if perr := printf(out, "%d parsed, %d failed, %d skipped without a parser\n", done.Parsed, done.Failed, done.Skipped); err == nil {
@@ -81,10 +79,10 @@ func printMessages(ctx context.Context, pool *pgxpool.Pool, out io.Writer) error
 	if err != nil {
 		return err
 	}
-	rows := [][]string{{"TENANT", "ADAPTER", "LAST MESSAGE", "STORED", "WAITING", "FAILED", "REJECTED ITEMS", "SIZE"}}
+	rows := [][]string{{"TENANT", "ADAPTER", "LAST MESSAGE", "STORED", "WAITING", "FAILED", "REJECTED ITEMS", "TOO LATE", "SIZE"}}
 	for _, a := range adapters {
 		rows = append(rows, []string{a.Tenant, a.Adapter, a.LastMessage.UTC().Format(time.RFC3339),
-			strconv.Itoa(a.Messages), strconv.Itoa(a.Waiting), strconv.Itoa(a.Failed), strconv.Itoa(a.Rejected), size(a.Bytes)})
+			strconv.Itoa(a.Messages), strconv.Itoa(a.Waiting), strconv.Itoa(a.Failed), strconv.Itoa(a.Rejected), strconv.Itoa(a.Expired), size(a.Bytes)})
 	}
 	if err := printTable(out, rows); err != nil || len(unknown) == 0 {
 		return err

@@ -17,6 +17,13 @@ import (
 	"github.com/thereisnotime/vitalsink/internal/db"
 )
 
+const (
+	// A request that takes longer gives up, so an older message without a result has nobody
+	// who still works on it.
+	receiveLimit = 5 * time.Minute
+	waitingAge   = 15 * time.Minute
+)
+
 // ErrUnparseable means that the original is stored and marked failed. Sending it again
 // does not help. Only a better parser and a replay do.
 var ErrUnparseable = errors.New("the message is stored but cannot be parsed")
@@ -39,6 +46,8 @@ type Ingester struct {
 // originals are not merged: they are rare, a unique key cannot span the monthly partitions,
 // and the same words can mean something new, such as deleting a record a second time.
 func (in *Ingester) Receive(ctx context.Context, tenantID string, m Message) (Result, error) {
+	ctx, cancel := context.WithTimeout(ctx, receiveLimit)
+	defer cancel()
 	m.ReceivedAt = micro(time.Now())
 	if err := in.store(ctx, tenantID, &m); err != nil {
 		return Result{}, fmt.Errorf("store original: %w", err)
@@ -86,7 +95,7 @@ func (in *Ingester) process(ctx context.Context, tenantID string, m Message) (Re
 		}
 	}
 	err = db.InTenant(ctx, in.Pool, tenantID, func(tx pgx.Tx) error {
-		if err := save(ctx, tx, tenantID, m.ReceivedAt, p); err != nil {
+		if err := save(ctx, tx, tenantID, m.ReceivedAt, &p); err != nil {
 			return err
 		}
 		return setStatus(ctx, tx, tenantID, m, "parsed", parser, p.result)
@@ -119,9 +128,9 @@ func setStatus(ctx context.Context, tx pgx.Tx, tenantID string, m Message, statu
 	if len(r.Unknown) > 0 {
 		unknown = r.Unknown
 	}
-	tag, err := tx.Exec(ctx, `UPDATE raw_message SET status = $4, parser_version = $5, unknown = $6::jsonb, rejected = $7
+	tag, err := tx.Exec(ctx, `UPDATE raw_message SET status = $4, parser_version = $5, unknown = $6::jsonb, rejected = $7, expired = $8
 		WHERE tenant_id = $1 AND received_at = $2 AND id = $3::uuid`,
-		tenantID, m.ReceivedAt, m.id, status, parser.Version, unknown, len(r.Rejected))
+		tenantID, m.ReceivedAt, m.id, status, parser.Version, unknown, len(r.Rejected), r.Expired)
 	if err == nil && tag.RowsAffected() != 1 {
 		err = errors.New("the original is gone")
 	}

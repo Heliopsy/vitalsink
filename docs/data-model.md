@@ -6,7 +6,7 @@
 | `pairing_code` | One-time codes, hashed |
 | `source` | One provider, device and app |
 | `metric` | Name, unit and kind: sample, total or score |
-| `raw_message` | Originals, compressed by PostgreSQL, with adapter, message kind and device for replay. Also what the last parsing left out: unknown types and the number of rejected items |
+| `raw_message` | Originals, compressed by PostgreSQL, with adapter, message kind and device for replay. Also what the last parsing left out: unknown types, the number of rejected items and the readings that came too late |
 | `reading` | One value with time, source and unit |
 | `session`, `session_stage` | Sleep and workouts. Route and workout curve are in `session.details` |
 | `deleted_record` | Record ids a source reported as deleted, also those never seen |
@@ -15,6 +15,10 @@
 | `dirty_period` | Days per source and metric that need new summaries, one mark per storing transaction |
 | `metric_setting`, `source_priority` | Settings per tenant |
 | `combined_day`, `combined_hour` | Views that show one source |
+| `retention` | How many days a tenant keeps originals and readings. No row means forever |
+| `expired_day` | Days per source and metric whose readings were deleted |
+| `expired_record` | Newest version of a deleted record, if an older one is still hidden on another day |
+| `kept_day` | Days that are old enough but could not be deleted in the last run |
 | `job_state` | Last success and last error of each background job |
 
 `internal/ingest` stores messages, readings and sessions. No adapter uses it yet, so the health tables stay empty. The full design is in the [build plan](../openspec/changes/build-vitalsink/design.md).
@@ -27,7 +31,7 @@ The schema `river` belongs to the job engine and holds its queue. Jobs have no a
 
 The service role has rights on the parent tables only, so reading a partition directly is refused. Partitions have the same policies as their parent.
 
-The service has to resolve a token or pairing code before it knows the tenant. It does so only through the functions `authenticate_token` and `redeem_pairing_code`. They belong to `vitalsink_identity`, a role without login that can reach nothing but these two tables and the tenant ids in `dirty_period`. The function `tenants_to_summarise` returns those ids.
+The service has to resolve a token or pairing code before it knows the tenant. It does so only through the functions `authenticate_token` and `redeem_pairing_code`. They belong to `vitalsink_identity`, a role without login that can reach nothing but these two tables and the ids of tenants with work. The functions `tenants_to_summarise`, `tenants_with_retention` and `tenants_with_waiting_messages` return those ids.
 
 ## Rules
 
@@ -41,7 +45,7 @@ The service has to resolve a token or pairing code before it knows the tenant. I
 - **Originals** cannot be changed by the service, only their status and parser version.
 - **Overlaps** are all stored. The combined views show one source and never add sources up.
 - **Days** follow the reading's local time. `offset_minutes` is empty when the source gave none, and the tenant's time zone applies.
-- **Retention** is off. When it is on, summaries are frozen before readings go.
+- **Retention** is off by default, see [below](#retention).
 
 ## Summaries
 
@@ -52,7 +56,28 @@ The service has to resolve a token or pairing code before it knows the tenant. I
 - Hours start on the full hour in the tenant's time zone. Readings longer than one hour, scores, sleep and workouts only have a day.
 - `sleep_duration` is the time asleep on the day the sleep ends, naps included. Time awake is left out. A session without sleep stages counts whole. `workout_duration` counts on the day the workout starts. Overlapping sessions of one source count once per day.
 - `vitalsink summary set` chooses hourly, daily, both or none and marks all days with data, so the next rebuild applies it to the past. Sleep and workouts need daily.
-- A day with a frozen summary is never calculated again.
+- A day in `expired_day` is never calculated again, and its summaries are frozen.
+
+## Retention
+
+Only parsed originals and readings are ever deleted, and only for tenants with a row in `retention`. Sessions, summaries, deletion records and insights always stay.
+
+`retention.Run` deletes readings per source, metric and local day, one day per transaction. The database function `expire_readings` checks and deletes:
+
+- The day is older than the period everywhere, also with an offset of 18 hours.
+- No mark waits for it. Count and sum of every enabled summary match the readings. If they do not, the day is marked again.
+- Nothing about the day changed for 7 days, because an import can bring one day in several messages.
+- Every reading is part of a summary. Readings of a metric set to `none` therefore stay, and so do readings longer than an hour if only hourly summaries are on. Otherwise nothing would be left of them.
+
+Then it adds the day to `expired_day`, freezes the summaries and deletes the readings, hidden ones included. It holds the locks of ingest and of the summaries, so nobody can add to the day meanwhile.
+
+`expired_day` stays, even after retention is turned off. Ingest leaves out readings for these days and counts them in `raw_message.expired`. Rebuilds skip them. So late data, corrections, deletions, replays and changed settings do not touch the frozen figures.
+
+Limits:
+
+- A correction or deletion for such a day does not change its figures. If a correction moves a reading to another day, both days count it.
+- After a change of the time zone, readings next to a deleted day can fall into it. They stay and are reported.
+- If an older version of a record arrives for the first time after its newest version was deleted, and it belongs to another day, it counts as new.
 
 ## Combined views
 

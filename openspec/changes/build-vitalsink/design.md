@@ -52,7 +52,7 @@ Health Connect can split one record over several batches, so replacing all rows 
 - Grafana users can write SQL and could change a session setting. Each tenant therefore gets a read-only login, and the policy derives the tenant from the login name.
 
 ### 7. Summaries
-Stored per source, so changing priority needs no rebuild. Days follow the reading's local offset, or the tenant's time zone when the source gives none. A River job rebuilds dirty days every few minutes. Averages of day summaries are never averaged again: longer periods use sum and count. When retention deletes readings, their summaries are frozen so that a late message cannot overwrite a full day with a partial one.
+Stored per source, so changing priority needs no rebuild. Days follow the reading's local offset, or the tenant's time zone when the source gives none. A River job rebuilds dirty days every few minutes. Averages of day summaries are never averaged again: longer periods use sum and count. When retention deletes readings, their summaries are frozen so that a late message cannot overwrite a full day with a partial one. The day itself is remembered, so later readings for it are left out and counted. A day is deleted only when its summaries match the readings and nothing changed for a week. Readings without any summary are kept, because nothing would be left of them.
 
 ### 8. Overlaps
 One source wins per metric: per day for totals, per hour for samples. Sources are never added together. Health Connect day totals may already contain Garmin steps, so they count as one combined source.

@@ -3,6 +3,7 @@ package ingest
 import (
 	"context"
 	"fmt"
+	"slices"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -10,7 +11,7 @@ import (
 
 // save writes a prepared batch in the caller's transaction. Every step handles the whole
 // batch at once, so the number of round trips does not depend on its size.
-func save(ctx context.Context, tx pgx.Tx, tenantID string, receivedAt time.Time, p prepared) error {
+func save(ctx context.Context, tx pgx.Tx, tenantID string, receivedAt time.Time, p *prepared) error {
 	// One message per tenant at a time. Otherwise two uploads of the same record could both
 	// miss the other's version and leave a mix of the two. Row locks cannot help with rows
 	// that do not exist yet.
@@ -56,7 +57,7 @@ func (v *versions) add(source int64, id string, before time.Time) {
 	v.sources, v.ids, v.before = append(v.sources, source), append(v.ids, id), append(v.before, before)
 }
 
-func (s *saver) data(p prepared) error {
+func (s *saver) data(p *prepared) error {
 	sources, err := s.sources(p.versions)
 	if err != nil {
 		return err
@@ -65,7 +66,16 @@ func (s *saver) data(p prepared) error {
 	if err != nil {
 		return err
 	}
-	if err := s.readings(p.readings, sources, skip); err != nil {
+	rows := slices.DeleteFunc(slices.Clone(p.readings), func(r readingRow) bool { return skip[r.record] })
+	rows, expired, err := s.dropExpired(rows, sources)
+	if err != nil {
+		return fmt.Errorf("expired days: %w", err)
+	}
+	p.result.Expired = len(expired)
+	if err := s.rememberExpired(expired, sources, replaced); err != nil {
+		return fmt.Errorf("expired records: %w", err)
+	}
+	if err := s.readings(rows, sources); err != nil {
 		return fmt.Errorf("readings: %w", err)
 	}
 	if err := s.sessions(p.sessions, sources, skip); err != nil {
@@ -116,7 +126,10 @@ const newestVersion = `LATERAL (SELECT max(v) AS version FROM (
 		WHERE r.tenant_id = $1 AND r.source_id = k.source_id AND r.record_id = k.record_id
 		UNION ALL
 		SELECT e.record_version FROM session e
-		WHERE e.tenant_id = $1 AND e.source_id = k.source_id AND e.record_id = k.record_id) x(v))`
+		WHERE e.tenant_id = $1 AND e.source_id = k.source_id AND e.record_id = k.record_id
+		UNION ALL
+		SELECT g.record_version FROM expired_record g
+		WHERE g.tenant_id = $1 AND g.source_id = k.source_id AND g.record_id = k.record_id) x(v))`
 
 // compare finds the records that are older than what is known or deleted, and those that
 // replace an older version.
@@ -156,7 +169,71 @@ func (s *saver) compare(records map[recordKey]time.Time, sources map[Source]int6
 	return skip, replaced, err
 }
 
-func (s *saver) readings(rows []readingRow, sources map[Source]int64, skip map[recordKey]bool) error {
+// dropExpired takes out the readings of days that retention has deleted. Their summaries are
+// final, and a reading next to them would look like the whole day. The lock taken by save
+// keeps retention from deleting another day before this transaction ends.
+func (s *saver) dropExpired(rows []readingRow, sources map[Source]int64) (kept, expired []readingRow, err error) {
+	source, metric := make([]int64, len(rows)), make([]int16, len(rows))
+	start, offset := make([]time.Time, len(rows)), make([]*int16, len(rows))
+	for i, r := range rows {
+		source[i], metric[i], start[i], offset[i] = sources[r.record.source], r.metric, r.start, r.offset
+	}
+	found, err := s.tx.Query(s.ctx, `
+		SELECT u.n FROM unnest($2::bigint[], $3::smallint[], $4::timestamptz[], $5::smallint[])
+			WITH ORDINALITY u(source_id, metric_id, start_at, offset_minutes, n)
+		JOIN tenant t ON t.id = $1
+		JOIN expired_day e ON e.tenant_id = $1 AND e.source_id = u.source_id AND e.metric_id = u.metric_id
+			AND e.day = local_day(u.start_at, u.offset_minutes, t.time_zone)`,
+		s.tenant, source, metric, start, offset)
+	if err != nil {
+		return nil, nil, err
+	}
+	numbers, err := pgx.CollectRows(found, pgx.RowTo[int64])
+	if err != nil || len(numbers) == 0 {
+		return rows, nil, err
+	}
+	drop := make(map[int64]bool, len(numbers))
+	for _, n := range numbers {
+		drop[n] = true
+	}
+	for i, r := range rows {
+		if drop[int64(i)+1] {
+			expired = append(expired, r)
+		} else {
+			kept = append(kept, r)
+		}
+	}
+	return kept, expired, nil
+}
+
+// rememberExpired notes the version of a record that moved to a deleted day. No row shows it,
+// and a repeated upload of the version before would bring that one back.
+func (s *saver) rememberExpired(expired []readingRow, sources map[Source]int64, replaced versions) error {
+	type key struct {
+		source int64
+		id     string
+	}
+	moved := map[key]bool{}
+	for _, r := range expired {
+		moved[key{sources[r.record.source], r.record.id}] = true
+	}
+	var v versions
+	for i, id := range replaced.ids {
+		if moved[key{replaced.sources[i], id}] {
+			v.add(replaced.sources[i], id, replaced.before[i])
+		}
+	}
+	if len(v.ids) == 0 {
+		return nil
+	}
+	_, err := s.tx.Exec(s.ctx, `INSERT INTO expired_record AS e (tenant_id, source_id, record_id, record_version)
+		SELECT $1, u.* FROM unnest($2::bigint[], $3::text[], $4::timestamptz[]) u
+		ON CONFLICT (tenant_id, source_id, record_id) DO UPDATE
+		SET record_version = greatest(e.record_version, excluded.record_version)`, s.tenant, v.sources, v.ids, v.before)
+	return err
+}
+
+func (s *saver) readings(rows []readingRow, sources map[Source]int64) error {
 	var (
 		source              []int64
 		metric              []int16
@@ -166,9 +243,6 @@ func (s *saver) readings(rows []readingRow, sources map[Source]int64, skip map[r
 		record              []string
 	)
 	for _, r := range rows {
-		if skip[r.record] {
-			continue
-		}
 		source, metric = append(source, sources[r.record.source]), append(metric, r.metric)
 		start, end, version = append(start, r.start), append(end, r.end), append(version, r.version)
 		value, offset, record = append(value, r.value), append(offset, r.offset), append(record, r.record.id)
