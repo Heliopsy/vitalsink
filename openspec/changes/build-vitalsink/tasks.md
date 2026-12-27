@@ -22,7 +22,7 @@ No task starts before the plan is approved. Sections 5 and 6 depend on the phone
 - [x] 3.4 Add the job interface with River as default, and test that two service copies do not repeat work
 - [x] 3.5 Build hourly and daily summaries, including late data and clock changes
 - [x] 3.6 Add source priority and the combined views
-- [ ] 3.7 Add opt-in retention with preview and frozen summaries
+- [x] 3.7 Add opt-in retention with preview and frozen summaries
 
 ## 4. Garmin
 

@@ -98,7 +98,6 @@ Jobs run inside the service, on a queue in PostgreSQL. Today there are three:
 | `waiting-messages` | 5 minutes | Parses messages that a crash left behind |
 | `retention` | 1 day | Deletes old data of tenants that asked for it |
 
-
 - Each job runs soon after the service starts, then at its interval. A second copy of the service does not run it twice at once.
 - A failed job is tried again, at the latest after its normal interval. Look for `job failed` in the log.
 - Stopping the service cancels running jobs. They start again with the service.

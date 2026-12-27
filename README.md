@@ -13,7 +13,7 @@ vitalsink is a self-hosted service for one household. It will collect data from 
 |---|---|
 | Database that keeps people apart, pairing codes, operator commands | Works |
 | Storing originals, cleaning, corrections, summaries, best source per day | Works, waits for a source |
-| Optional deletion of old data | Being built |
+| Optional deletion of old data, off by default | Works |
 | Garmin, Android and iPhone | Planned |
 | Dashboards, single sign-on, encrypted backups | Planned |
 | Insights: normal ranges, trends, unusual days | Planned |
