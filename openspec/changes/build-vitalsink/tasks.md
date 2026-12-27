@@ -16,12 +16,12 @@ No task starts before the plan is approved. Sections 5 and 6 depend on the phone
 
 ## 3. Core data
 
-- [ ] 3.1 Store originals first, with status and replay
-- [ ] 3.2 Add the metric catalogue and unit conversion
-- [ ] 3.3 Store readings and sessions with corrections, split records and deletions
-- [ ] 3.4 Add the job interface with River as default, and test that two service copies do not repeat work
-- [ ] 3.5 Build hourly and daily summaries, including late data and clock changes
-- [ ] 3.6 Add source priority and the combined views
+- [x] 3.1 Store originals first, with status and replay
+- [x] 3.2 Add the metric catalogue and unit conversion
+- [x] 3.3 Store readings and sessions with corrections, split records and deletions
+- [x] 3.4 Add the job interface with River as default, and test that two service copies do not repeat work
+- [x] 3.5 Build hourly and daily summaries, including late data and clock changes
+- [x] 3.6 Add source priority and the combined views
 - [ ] 3.7 Add opt-in retention with preview and frozen summaries
 
 ## 4. Garmin

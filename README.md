@@ -7,12 +7,13 @@ Your health data from every device, on your own server.
 
 vitalsink is a self-hosted service for one household. It will collect data from Garmin, Samsung Health, Apple Health and other sources, keep every original, and show one clean set of readings, sleep and workouts in Grafana.
 
-> **Early.** It cannot collect or show health data yet.
+> **Early.** The core works, but no source is connected yet, so it cannot collect or show your data.
 
 | Part | Status |
 |---|---|
 | Database that keeps people apart, pairing codes, operator commands | Works |
-| Storing data, background jobs, summaries | Being built |
+| Storing originals, cleaning, corrections, summaries, best source per day | Works, waits for a source |
+| Optional deletion of old data | Being built |
 | Garmin, Android and iPhone | Planned |
 | Dashboards, single sign-on, encrypted backups | Planned |
 | Insights: normal ranges, trends, unusual days | Planned |

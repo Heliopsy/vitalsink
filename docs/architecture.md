@@ -27,7 +27,7 @@ flowchart LR
 
 ## Path of a message
 
-Planned:
+Steps 2 to 5 work today. Adapters and insights are planned.
 
 1. An adapter checks the credential.
 2. The original is saved.
