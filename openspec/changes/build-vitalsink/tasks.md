@@ -1,0 +1,86 @@
+No task starts before the plan is approved. Sections 5 and 6 depend on the phone; build the one that is needed first.
+
+## 1. Decide and verify
+
+- [ ] 1.1 Answer the open questions in design.md
+- [ ] 1.2 Review what the chosen phone app sends, and where, at a fixed commit
+- [ ] 1.3 Check each planned Garmin path with a real key, entered locally, and record which data exists
+
+## 2. Foundation
+
+- [ ] 2.1 Add the Go module, and lint, vet, race-enabled tests and a vulnerability check to `just check` and CI
+- [ ] 2.2 Write the Podman compose file: localhost ports, pinned images, health checks
+- [ ] 2.3 Create the schema, monthly partitions, roles and row-level security
+- [ ] 2.4 Test isolation: missing filter, missing tenant, direct partition access, views, changed session settings
+- [ ] 2.5 Add commands for tenants, pairing codes, devices and status
+
+## 3. Core data
+
+- [ ] 3.1 Store originals first, with status and replay
+- [ ] 3.2 Add the metric catalogue and unit conversion
+- [ ] 3.3 Store readings and sessions with corrections, split records and deletions
+- [ ] 3.4 Add the job interface with River as default, and test that two service copies do not repeat work
+- [ ] 3.5 Build hourly and daily summaries, including late data and clock changes
+- [ ] 3.6 Add source priority and the combined views
+- [ ] 3.7 Add opt-in retention with preview and frozen summaries
+
+## 4. Garmin
+
+- [ ] 4.1 Add key entry, encryption, token exchange and expiry warning
+- [ ] 4.2 Add hourly sync and the paced, resumable history import, keeping the MIT notice for anything ported from the fork
+- [ ] 4.3 Choose a maintained Go library for FIT files and import activity files
+- [ ] 4.4 Compare one week with Garmin Connect
+
+## 5. Android
+
+- [ ] 5.1 Implement version, pairing, state and batch endpoints
+- [ ] 5.2 Test with recorded synthetic messages: retries, split records, deletions, limits
+- [ ] 5.3 Build the reviewed commit and sign it with the user's key
+- [ ] 5.4 Compare one week with Samsung Health, including which types are missing
+
+## 6. iPhone
+
+- [ ] 6.1 Implement health, capabilities, pairing and batch endpoints
+- [ ] 6.2 Test against the published schema and its sample files
+- [ ] 6.3 Pair a real iPhone and compare one week with Apple Health
+
+## 7. Generic format
+
+After the first phone works.
+
+- [ ] 7.1 Publish the versioned JSON format with examples
+- [ ] 7.2 Add its adapter, off by default, and test valid, invalid and repeated messages
+
+## 8. Charts and operations
+
+- [ ] 8.1 Create the Grafana organizations, database logins and dashboards per tenant
+- [ ] 8.2 Add optional single sign-on and test it with Kanidm and Authentik, including unmapped users and a provider that is down
+- [ ] 8.3 Add nightly encrypted backups and a copy on another device
+- [ ] 8.4 Test a full restore. Connect real phones only after this passes
+- [ ] 8.5 Set up private HTTPS and check that nothing else is reachable
+- [ ] 8.6 Record outbound traffic during a sync and confirm that only Garmin and the configured identity provider and backup target are contacted
+- [ ] 8.7 Measure RAM, CPU and disk use with one year of synthetic data for five tenants
+
+## 9. Insights
+
+Needs several weeks of real data. Imported Garmin history counts.
+
+- [ ] 9.1 Document each formula, its minimum amount of data and its limits
+- [ ] 9.2 Add normal ranges, trends and unusual days
+- [ ] 9.3 Add workout and sleep insights
+- [ ] 9.4 Add links between metrics with sample sizes
+- [ ] 9.5 Add an insights dashboard and test with known synthetic data
+
+## 10. Temporal option
+
+After sections 1 to 9 work on River.
+
+- [ ] 10.1 Add Temporal behind the same job interface, selected by configuration
+- [ ] 10.2 Run the same job tests on both engines, using a throwaway Temporal server in Podman
+- [ ] 10.3 Test changing engines with unfinished work, and an unreachable Temporal server
+
+## 11. Finish
+
+- [ ] 11.1 Write setup, restore, key renewal and app update guides
+- [ ] 11.2 Remove test containers, volumes and images
+- [ ] 11.3 Archive this change

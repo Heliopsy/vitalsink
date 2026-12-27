@@ -1,0 +1,13 @@
+---
+name: add-adapter
+description: Add a data source to vitalsink, such as a phone app, cloud provider or file import.
+---
+
+1. Check provider terms and personal access first. Not allowed: stop.
+2. Spec it with `spec-change`. Off by default.
+3. Adapter does three things: check credential, store original, map to common readings and sessions. Nothing else.
+4. Map units and names through the metric catalogue. Count unknown types, never fail on them.
+5. Test with synthetic messages: repeat, correction, deletion, split record, invalid, oversized, late.
+6. Tell apart: dead login, missing permission, plan limit, temporary fault.
+7. Rotating refresh token: save the new pair before using it. One refresh at a time.
+8. Update `docs/sources.md`: data, gaps, limits, date checked.

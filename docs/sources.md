@@ -1,0 +1,23 @@
+# Sources
+
+Checked in source code and documentation on 2026-12-27. Not tested with real accounts yet.
+
+## First version
+
+| Source | Route | Known gaps |
+|---|---|---|
+| Garmin | Personal API key, hourly pull | No sleep stage timeline, no all-day stress curve. Keys last up to one year |
+| Samsung Health | Health Connect, then [HealthLog Sync](https://github.com/MBombeck/healthlog-android-sync) | Steps, distance and calories as day totals only. HRV unclear, stress not found |
+| Google and Fitbit on Android | Same as Samsung | Same |
+| Apple Health | [Health Bridge](https://github.com/roian6/apple-health-ai-bridge) | Workout summaries only. iOS decides when it syncs |
+
+Use one app per phone.
+
+## Later
+
+| Source | Plan |
+|---|---|
+| Google Health directly, export files, manual values | [Second phase](../openspec/changes/add-second-phase/proposal.md) |
+| Oura, WHOOP, Polar, Withings, Strava, Ultrahuman, Nightscout | [Cloud providers](../openspec/changes/add-cloud-providers/proposal.md) |
+
+Suunto is not planned: its cloud API is not available for personal use.

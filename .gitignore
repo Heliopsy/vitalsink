@@ -1,0 +1,14 @@
+.env
+*.env
+!.env.example
+secrets/
+backups/
+exports/
+*.age
+*.fit
+*.dump
+/bin/
+coverage.*
+.worktrees/
+.playwright-mcp/
+.DS_Store

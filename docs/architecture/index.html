@@ -1,0 +1,48 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>vitalsink architecture</title>
+<style>
+:root{--bg:#f6f7f5;--card:#fff;--ink:#18211d;--mut:#5a6862;--line:#c6cfca;--a:#0b7a5c;--as:#e0f2eb;--b:#2b5fa8;--bs:#e4edf9;--c:#a4550f;--cs:#fbecdc}
+@media(prefers-color-scheme:dark){:root{--bg:#101513;--card:#19211e;--ink:#e8eeeb;--mut:#a0aea8;--line:#3b4843;--a:#52c9a3;--as:#173a30;--b:#88b4f0;--bs:#1b2d47;--c:#eda866;--cs:#40291a}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main{max-width:1360px;margin:auto;padding:28px 20px 56px}h1{margin:0;font-size:28px}h2{font-size:19px;margin:34px 0 10px}p{margin:6px 0;color:var(--mut);max-width:75ch}
+.scroll{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:12px;margin-top:18px}svg{display:block;width:100%;min-width:1000px}
+text{fill:var(--ink);font:13px system-ui,sans-serif}.t{font-weight:650;font-size:15px}.m{fill:var(--mut)}
+.box{fill:var(--card);stroke:var(--line);stroke-width:1.5}.host{fill:none;stroke:var(--mut);stroke-width:1.5;stroke-dasharray:3 5}
+.ga{fill:var(--as);stroke:var(--a);stroke-width:1.5}.gb{fill:var(--bs);stroke:var(--b);stroke-width:1.5}.gc{fill:var(--cs);stroke:var(--c);stroke-width:1.5}
+.f{fill:none;stroke:var(--ink);stroke-width:1.7;marker-end:url(#h)}.o{stroke:var(--c);stroke-dasharray:6 5;marker-end:url(#hc)}
+table{border-collapse:collapse;width:100%;background:var(--card);border:1px solid var(--line)}th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top}th{font-size:14px;color:var(--mut)}
+</style></head><body><main>
+<h1>vitalsink architecture</h1><p>Plan, not built yet. Solid arrows show where data goes. Orange dashed parts are optional.<br>* Jobs run on River inside PostgreSQL. Temporal can be selected instead for larger installs.</p>
+<div class="scroll"><svg viewBox="0 0 1330 780" role="img" aria-label="Phones and Garmin send data to one Go service, which stores it in PostgreSQL. Grafana shows it, with optional single sign-on. Encrypted backups are copied to another device.">
+<defs><marker id="h" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--ink)"/></marker><marker id="hc" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--c)"/></marker></defs>
+<rect class="host" x="300" y="40" width="725" height="715" rx="12"/><text class="m" x="318" y="66">Your always-on machine (rootless Podman, 3 containers)</text>
+<rect class="box" x="20" y="90" width="220" height="105" rx="8"/><text class="t" x="36" y="117">Android phone</text><text class="m" x="36" y="140">Samsung Health</text><text class="m" x="36" y="159">→ Health Connect</text><text class="m" x="36" y="178">→ HealthLog Sync app</text>
+<rect class="box" x="20" y="220" width="220" height="90" rx="8"/><text class="t" x="36" y="247">iPhone</text><text class="m" x="36" y="270">Apple Health</text><text class="m" x="36" y="289">→ Health Bridge app</text>
+<rect class="box" x="20" y="355" width="220" height="100" rx="8"/><text class="t" x="36" y="382">Garmin Connect</text><text class="m" x="36" y="405">Watch syncs here as usual</text><text class="m" x="36" y="424">Read with your personal key</text>
+<rect class="box" x="322" y="100" width="126" height="215" rx="8"/><text class="t" x="336" y="190">Private</text><text class="t" x="336" y="209">HTTPS</text><text class="m" x="336" y="231">e.g. Tailscale</text>
+<rect class="ga" x="490" y="90" width="230" height="490" rx="10"/><text class="t" x="508" y="116">1. vitalsink service (Go)</text><text class="m" x="508" y="135">API and jobs (River*)</text>
+<g><rect class="box" x="508" y="150" width="194" height="70" rx="6"/><text class="t" x="520" y="179">Phone uploads</text><text class="m" x="520" y="201">One adapter per app</text>
+<rect class="box" x="508" y="250" width="194" height="70" rx="6"/><text class="t" x="520" y="279">Store, then parse</text><text class="m" x="520" y="301">Original is saved first</text>
+<rect class="box" x="508" y="370" width="194" height="70" rx="6"/><text class="t" x="520" y="399">Garmin sync</text><text class="m" x="520" y="421">Every hour</text>
+<rect class="box" x="508" y="480" width="194" height="70" rx="6"/><text class="t" x="520" y="509">Summary job</text><text class="m" x="520" y="531">Hourly and daily</text></g>
+<rect class="gb" x="780" y="90" width="225" height="490" rx="10"/><text class="t" x="798" y="116">2. PostgreSQL 19</text><text class="m" x="798" y="135">Row security per tenant</text>
+<g><rect class="box" x="798" y="150" width="189" height="60" rx="6"/><text class="t" x="810" y="175">Originals</text><text class="m" x="810" y="196">Exactly as received</text>
+<rect class="box" x="798" y="250" width="189" height="70" rx="6"/><text class="t" x="810" y="279">Clean data</text><text class="m" x="810" y="301">Readings, sleep, workouts</text>
+<rect class="box" x="798" y="370" width="189" height="70" rx="6"/><text class="t" x="810" y="399">Best source view</text><text class="m" x="810" y="421">Handles overlaps</text>
+<rect class="box" x="798" y="480" width="189" height="70" rx="6"/><text class="t" x="810" y="509">Summaries</text><text class="m" x="810" y="531">Hour and day</text></g>
+<rect class="ga" x="780" y="640" width="225" height="85" rx="10"/><text class="t" x="798" y="672">3. Grafana</text><text class="m" x="798" y="695">Separate area per tenant</text>
+<rect class="box" x="490" y="640" width="230" height="85" rx="8"/><text class="t" x="508" y="672">Nightly backup</text><text class="m" x="508" y="695">Encrypted</text>
+<rect class="box" x="20" y="640" width="220" height="85" rx="8"/><text class="t" x="36" y="672">Another device</text><text class="m" x="36" y="695">Second backup copy</text>
+<rect class="box" x="1090" y="640" width="220" height="85" rx="8"/><text class="t" x="1106" y="672">Your browser</text><text class="m" x="1106" y="695">Over private HTTPS</text>
+<rect class="gc" x="1090" y="465" width="220" height="100" rx="8" stroke-dasharray="6 5"/><text class="t" x="1106" y="493">Single sign-on (optional)</text><text class="m" x="1106" y="517">Kanidm, Authentik or other</text><text class="m" x="1106" y="537">OpenID Connect provider</text>
+<path class="f" d="M240 142H320"/><path class="f" d="M240 265H320"/><path class="f" d="M448 185H506"/><path class="f" d="M605 220V248"/><path class="f" d="M605 370V322"/><path class="f" d="M240 405H506"/>
+<path class="f" d="M702 270H750V180H796"/><path class="f" d="M702 295H796"/>
+<path class="f" d="M798 310H740V505H704"/><path class="f" d="M702 530H796"/>
+<path class="f" d="M892 320V368"/><path class="f" d="M892 480V442"/><path class="f" d="M987 405H1015V615H930V638"/><path class="f" d="M830 580V610H605V638"/><path class="f" d="M490 682H242"/><path class="f" d="M1005 695H1088"/>
+<path class="f o" d="M1200 640V567" marker-start="url(#hc)"/><path class="f o" d="M1090 515H1050V662H1007" marker-start="url(#hc)"/>
+</svg></div>
+<h2>Who signs in, and how</h2><div class="scroll" style="margin-top:0"><table><tr><th>Who</th><th>Method</th><th>Uses single sign-on?</th></tr>
+<tr><td>People viewing charts</td><td>Local account, or your identity provider</td><td>Optional. Groups decide which tenant they see</td></tr>
+<tr><td>Phone apps</td><td>One-time pairing code, then a token per device</td><td>No, the apps do not support it</td></tr>
+<tr><td>Garmin</td><td>Personal key, stored encrypted</td><td>No</td></tr>
+<tr><td>Emergency administrator</td><td>Local account</td><td>No, so it works when the provider is down</td></tr></table></div>
+</main></body></html>
