@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -30,6 +31,18 @@ func InTenant(ctx context.Context, pool *pgxpool.Pool, tenantID string, fn func(
 		}
 		return fn(tx)
 	})
+}
+
+// EnsureMonths creates the monthly partitions of raw_message or reading that times fall in.
+// Call it before the transaction that stores the rows: creating a partition locks source
+// and credential against writes, which could deadlock with rows that transaction added.
+func EnsureMonths(ctx context.Context, pool *pgxpool.Pool, table string, times ...time.Time) error {
+	_, err := pool.Exec(ctx, `SELECT ensure_month($1, m) FROM (
+		SELECT DISTINCT date_trunc('month', t, 'UTC') m FROM unnest($2::timestamptz[]) t)`, table, times)
+	if err != nil {
+		return fmt.Errorf("ensure partitions of %s: %w", table, err)
+	}
+	return nil
 }
 
 // Migrate applies all pending migrations. Concurrent calls wait for each other.

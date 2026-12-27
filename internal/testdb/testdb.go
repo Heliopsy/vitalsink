@@ -37,11 +37,12 @@ func New(t *testing.T) DB {
 		_ = root.Close(ctx)
 	})
 	owner := with(t, base, name, "", "")
+	// Roles are shared by parallel tests, and creating or altering one concurrently fails.
+	// The lock in the migration does not help, because it only covers one database.
+	exec(t, root, "SELECT pg_advisory_lock(42)")
 	if err := db.Migrate(ctx, owner); err != nil {
 		t.Fatal(err)
 	}
-	// Roles are shared by parallel tests, and concurrent ALTER ROLE fails.
-	exec(t, root, "SELECT pg_advisory_lock(42)")
 	exec(t, root, "ALTER ROLE vitalsink_app LOGIN PASSWORD 'test'")
 	exec(t, root, "ALTER ROLE vitalsink_admin LOGIN PASSWORD 'test'")
 	exec(t, root, "SELECT pg_advisory_unlock(42)")
