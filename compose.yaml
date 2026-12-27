@@ -66,6 +66,8 @@ services:
     <<: *hardening
     image: localhost/vitalsink
     profiles: [admin]
+    # The output can hold a pairing code. Podman would copy it to the system log.
+    logging: {driver: none}
     environment:
       VITALSINK_ADMIN_URL_FILE: /run/secrets/admin_url
     secrets: [admin_url]

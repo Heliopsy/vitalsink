@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"runtime/debug"
 
 	"github.com/thereisnotime/vitalsink/internal/config"
 	"github.com/thereisnotime/vitalsink/internal/db"
@@ -14,17 +15,28 @@ import (
 
 const usage = `usage: vitalsink <command>
 
-commands:
-  migrate   create or update the database schema
-  serve     run the server
-  health    check that the server on this machine is ready
-` + operatorUsage
+` + operatorUsage + `
+Server:
+  migrate                                  create or update the database schema
+  serve                                    run the server
+  health                                   check that the server on this machine is ready
+
+Other:
+  help                                     show this text
+  version                                  show the version
+`
 
 // Run executes one command.
 func Run(ctx context.Context, args []string, in io.Reader, out io.Writer) error {
 	if len(args) == 0 {
-		_, err := fmt.Fprint(out, usage)
-		return err
+		return printf(out, "%s", usage)
+	}
+	// These have to work without any settings.
+	switch args[0] {
+	case "help", "-h", "--help":
+		return printf(out, "%s", usage)
+	case "version", "--version":
+		return printVersion(out)
 	}
 	cfg, err := config.Load()
 	if err != nil {
@@ -46,6 +58,19 @@ func Run(ctx context.Context, args []string, in io.Reader, out io.Writer) error 
 	case "health":
 		return server.Healthy(ctx, cfg.Listen)
 	default:
-		return fmt.Errorf("unknown command %q", args[0])
+		return unknown(args[0])
 	}
+}
+
+func unknown(command string) error {
+	return fmt.Errorf("unknown command %q, see: vitalsink help", command)
+}
+
+// printVersion shows what Go recorded. Builds without the git history, like the image, say "(devel)".
+func printVersion(out io.Writer) error {
+	info, ok := debug.ReadBuildInfo()
+	if !ok {
+		return errors.New("this build has no version information")
+	}
+	return printf(out, "vitalsink %s %s\n", info.Main.Version, info.GoVersion)
 }

@@ -1,6 +1,6 @@
 # Contributing
 
-The project is at an early stage. Comments on the plan are the most useful help right now.
+Early stage. Comments on [the plan](openspec/changes/build-vitalsink/proposal.md) help most right now.
 
 1. Open an issue before larger work.
 2. Behaviour changes start as an [OpenSpec](https://openspec.dev) change, see [development](docs/development.md).

@@ -18,13 +18,14 @@ import (
 	"github.com/thereisnotime/vitalsink/internal/identity"
 )
 
-const operatorUsage = `  tenant add [--time-zone <zone>] <name>
-  tenant list
-  tenant delete [--confirm <name>] <name>
-  pair <tenant> <adapter> <label>
-  device list
-  device revoke <id>
-  status    show tenants, devices and their last use
+const operatorUsage = `People and devices:
+  tenant add [--time-zone <zone>] <name>   add a person, the default zone is UTC
+  tenant list                              show names and time zones
+  tenant delete [--confirm <name>] <name>  delete a person with all devices and data
+  pair <tenant> <adapter> <label>          print a pairing code for a device
+  device list                              show all devices with their ids
+  device revoke <id>                       block a device for good
+  status                                   show tenants, devices and their last use
 `
 
 // operate runs the commands that use the operator role.
@@ -109,7 +110,7 @@ func operate(ctx context.Context, url string, args []string, in io.Reader, out i
 	case "device":
 		return errors.New("usage: vitalsink device list|revoke")
 	default:
-		return fmt.Errorf("unknown command %q", name)
+		return unknown(name)
 	}
 }
 

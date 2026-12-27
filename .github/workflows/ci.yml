@@ -20,6 +20,7 @@ jobs:
         env:
           OPENSPEC_TELEMETRY: "0"
       - run: python3 scripts/check-links.py
+      - run: python3 scripts/spec-coverage.py
   go:
     runs-on: ubuntu-latest
     timeout-minutes: 15

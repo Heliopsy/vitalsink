@@ -1,6 +1,6 @@
 # AGENTS.md
 
-vitalsink: self-hosted health data store. Go, PostgreSQL, Grafana. **Early: foundation only.** Never describe planned behaviour as working.
+vitalsink: self-hosted health data store. Go, PostgreSQL, Grafana. **Early:** README.md lists what works. Never describe planned behaviour as working.
 
 ## Read when relevant
 
@@ -10,7 +10,7 @@ vitalsink: self-hosted health data store. Go, PostgreSQL, Grafana. **Early: foun
 
 ## Rules
 
-1. Spec, then test, then code. No code without an approved change.
+1. Spec, then test, then code. No code without an approved change. Above each test: `// spec: <capability>/<requirement>`.
 2. Store originals before parsing. Never delete unless the tenant opted in.
 3. Every health table has `tenant_id` and row-level security. No exceptions.
 4. Never log or commit health values, tokens, keys or real exports. Fixtures are synthetic.

@@ -1,28 +1,73 @@
 # vitalsink
 
+[![CI](https://github.com/thereisnotime/vitalsink/actions/workflows/ci.yml/badge.svg)](https://github.com/thereisnotime/vitalsink/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+
 Your health data from every device, on your own server.
 
-> **Status: early.** The foundation runs: database, tenants and device pairing. It cannot collect or show health data yet.
+vitalsink is a self-hosted service for one household. It will collect data from Garmin, Samsung Health, Apple Health and other sources, keep every original, and show one clean set of readings, sleep and workouts in Grafana.
 
-vitalsink will collect data from Garmin, Samsung Health, Apple Health and other sources, keep every original, and turn it into one clean set of readings, sleep and workouts.
+> **Early.** It cannot collect or show health data yet.
 
-- **Automatic.** No manual exports. Garmin through your own API key, phones through existing open-source apps.
-- **Nothing lost.** Originals are kept. Deleting old data is opt-in.
-- **Overlaps handled.** Every device is stored, one is shown.
-- **Several people.** Kept apart inside the database.
-- **Private.** No telemetry, no cloud of ours.
-- **Small.** One Go service, PostgreSQL and Grafana.
+| Part | Status |
+|---|---|
+| Database that keeps people apart, pairing codes, operator commands | Works |
+| Storing data, background jobs, summaries | Being built |
+| Garmin, Android and iPhone | Planned |
+| Dashboards, single sign-on, encrypted backups | Planned |
+| Insights: normal ranges, trends, unusual days | Planned |
+
+## How it fits together
+
+Dashed arrows do not exist yet.
+
+```mermaid
+flowchart LR
+  P[Phone apps] -.-> V
+  G[Garmin] -.-> V
+  subgraph server[Your server]
+    V[vitalsink] --> D[(PostgreSQL)]
+    D -.-> F[Grafana]
+    D -.-> B[Encrypted backup]
+  end
+  F -.-> W[Your browser]
+```
+
+- Data arrives by itself, without manual exports.
+- Originals are kept. Deleting old data is opt-in.
+- When devices overlap, all are stored and one is shown.
+
+## Try it
+
+Needs Linux, rootless Podman with Docker Compose, `just` and `openssl`. Details are in [Install](docs/install.md).
+
+```sh
+git clone https://github.com/thereisnotime/vitalsink.git
+cd vitalsink
+just up
+just admin tenant add anna
+just admin status
+```
+
+## Privacy
+
+No telemetry, no account with us, no cloud of ours. The running service contacts nobody today. Later it will contact Garmin and what you configure yourself, such as a backup target.
+
+The limits:
+
+- Whoever runs the server can read everyone's data.
+- Readings are not encrypted inside the database, so encrypt the disk.
+- The phone apps are separate projects with their own code.
+
+More in [Security](docs/security.md).
 
 ## Read more
 
-- [Install](docs/install.md)
 - [Documentation](docs/README.md)
 - [The plan](openspec/changes/build-vitalsink/proposal.md) and [its tasks](openspec/changes/build-vitalsink/tasks.md)
-- Later: [second phase](openspec/changes/add-second-phase/proposal.md), [Oura, WHOOP, Polar, Withings, Strava](openspec/changes/add-cloud-providers/proposal.md), [health records](openspec/changes/add-health-records/proposal.md)
-- [Contributing](CONTRIBUTING.md) and [security](SECURITY.md)
+- Ideas for later: [second phase](openspec/changes/add-second-phase/proposal.md), [Oura, WHOOP, Polar, Withings, Strava](openspec/changes/add-cloud-providers/proposal.md), [health records](openspec/changes/add-health-records/proposal.md)
+- [Contributing](CONTRIBUTING.md) and [reporting a security problem](SECURITY.md)
 
 vitalsink is not a medical device and gives no medical advice. It is not affiliated with any company named here.
 
-## License
-
-[MIT](LICENSE)
+[MIT license](LICENSE)

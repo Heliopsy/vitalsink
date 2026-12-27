@@ -1,6 +1,6 @@
 # Operating
 
-These commands work today. Uploads are not built yet, so a pairing code cannot be used by a phone so far.
+Uploads are not built yet, so a phone cannot use a pairing code so far.
 
 With the [container setup](install.md), run them through `just admin`:
 
@@ -10,7 +10,7 @@ just admin pair anna healthlog-sync "Anna's phone"
 just admin status
 ```
 
-Without it, run `vitalsink migrate` first, with `VITALSINK_MIGRATE_URL`. All other commands use `VITALSINK_ADMIN_URL`, a database URL for the role `vitalsink_admin`. Append `_FILE` to either name to read the value from a file.
+Without containers, run `vitalsink migrate` first, with `VITALSINK_MIGRATE_URL`. All other commands use `VITALSINK_ADMIN_URL`, a database URL for the role `vitalsink_admin`. Append `_FILE` to either name to read the value from a file.
 
 | Command | Effect |
 |---|---|
@@ -21,12 +21,13 @@ Without it, run `vitalsink migrate` first, with `VITALSINK_MIGRATE_URL`. All oth
 | `device list` | Shows all devices with their ids |
 | `device revoke <id>` | Blocks a device for good. Pair it again to undo |
 | `status` | Shows tenants, devices, their state and last use |
+| `help`, `version` | Work without a database |
 
 ## Pairing
 
 Adapters are `healthlog-sync`, `health-bridge` and `generic`. The label is for you, for example `"Anna's phone"`.
 
-A code works once, for 20 minutes, and locks after five wrong attempts. It is shown only once. If it is lost or locked, create another one.
+A code works once, for 20 minutes, and locks after five wrong attempts. It is shown only once and is not written to the container log. If it is lost or locked, create another one.
 
 ## Deleting a tenant
 

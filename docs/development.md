@@ -13,12 +13,15 @@ Images, latest stable on 2026-12-27, pinned by digest in `compose.yaml`:
 
 Planned Go modules: River 0.51.3 and pgx 5.12.0. pgx and the first migration run on PostgreSQL 19. River still has to be confirmed.
 
+`just` lists all commands. A missing tool is named before anything runs.
+
 ## Workflow
 
 1. Plan the change in OpenSpec and get it approved.
 2. Write the tests, then the code.
-3. Run `just check`.
-4. Open a pull request.
+3. Put `// spec: <capability>/<requirement>` above each test that covers a requirement. `just coverage` shows what is missing.
+4. Run `just check`.
+5. Open a pull request.
 
 Agents start with [AGENTS.md](../AGENTS.md).
 

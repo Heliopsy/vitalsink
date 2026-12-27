@@ -1,19 +1,21 @@
 # Architecture
 
-A styled version is in [architecture/index.html](architecture/index.html). Open it with `just diagram`.
+This is the whole plan. Today the service, PostgreSQL and an empty Grafana run. Dashed arrows do not exist yet.
+
+`just diagram` shows a [more detailed page](architecture/index.html) at `http://127.0.0.1:8765`.
 
 ```mermaid
 flowchart LR
-  A[Android: HealthLog Sync] --> P[Private HTTPS]
-  I[iPhone: Health Bridge] --> P
-  P --> V
-  G[Garmin Connect] -->|hourly pull| V
+  A[Android: HealthLog Sync] -.-> P[Private HTTPS]
+  I[iPhone: Health Bridge] -.-> P
+  P -.-> V
+  G[Garmin Connect] -.->|hourly pull| V
   subgraph host[Your machine]
     V[vitalsink service] --> D[(PostgreSQL)]
-    D --> F[Grafana]
-    D --> B[Encrypted backup]
+    D -.-> F[Grafana]
+    D -.-> B[Encrypted backup]
   end
-  F --> W[Browser]
+  F -.-> W[Browser]
   S[Kanidm or Authentik, optional] -.-> F
 ```
 
@@ -24,6 +26,8 @@ flowchart LR
 | Grafana | Dashboards, one organization per tenant |
 
 ## Path of a message
+
+Planned:
 
 1. An adapter checks the credential.
 2. The original is saved.

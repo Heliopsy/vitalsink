@@ -1,0 +1,25 @@
+name: Source request
+description: A device, app or service vitalsink should read
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: "**Issues are public.** Do not post real health data, exports, tokens or pairing codes. Invent example values. Check screenshots and logs."
+  - type: input
+    id: source
+    attributes:
+      label: Device, app or service
+      description: Check the list in docs/sources.md first
+    validations:
+      required: true
+  - type: textarea
+    id: data
+    attributes:
+      label: Which data do you need from it?
+    validations:
+      required: true
+  - type: textarea
+    id: access
+    attributes:
+      label: How can a private person get the data?
+      description: Link the API documentation, export format or open-source app, and the terms if you know them

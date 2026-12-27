@@ -1,10 +1,10 @@
 # Documentation
 
-[Install](install.md) and [Operating](operating.md) describe what works today. The other pages mostly describe the plan and are updated when code exists.
+[Install](install.md) and [Operating](operating.md) describe what works today. The other pages also describe the plan and say what exists.
 
 | Page | Content |
 |---|---|
-| [Install](install.md) | Start the early foundation |
+| [Install](install.md) | Start it with Podman |
 | [Architecture](architecture.md) | Parts and how data flows |
 | [Data model](data-model.md) | Tables, corrections, summaries |
 | [Sources](sources.md) | What each source gives, and what it does not |
