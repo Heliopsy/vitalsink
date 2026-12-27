@@ -70,7 +70,9 @@ services:
     logging: {driver: none}
     environment:
       VITALSINK_ADMIN_URL_FILE: /run/secrets/admin_url
-    secrets: [admin_url]
+      # Only "replay" uses it, because the operator role cannot write readings.
+      VITALSINK_DATABASE_URL_FILE: /run/secrets/app_url
+    secrets: [admin_url, app_url]
 
   grafana:
     <<: *hardening

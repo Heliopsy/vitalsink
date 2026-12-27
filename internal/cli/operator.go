@@ -25,7 +25,7 @@ const operatorUsage = `People and devices:
   pair <tenant> <adapter> <label>          print a pairing code for a device
   device list                              show all devices with their ids
   device revoke <id>                       block a device for good
-  status                                   show tenants, devices and their last use
+  status                                   show tenants, devices and stored messages
 `
 
 // operate runs the commands that use the operator role.
@@ -103,7 +103,13 @@ func operate(ctx context.Context, url string, args []string, in io.Reader, out i
 			if err := printf(out, "\n"); err != nil {
 				return err
 			}
-			return printDevices(ctx, pool, out)
+			if err := printDevices(ctx, pool, out); err != nil {
+				return err
+			}
+			if err := printf(out, "\n"); err != nil {
+				return err
+			}
+			return printMessages(ctx, pool, out)
 		})
 	case "tenant":
 		return errors.New("usage: vitalsink tenant add|list|delete")
@@ -215,33 +221,38 @@ func parse(fs *flag.FlagSet, args []string, usage string, n int) ([]string, erro
 }
 
 func withPool(ctx context.Context, url string, fn func(*pgxpool.Pool) error) error {
+	return withDatabase(ctx, "VITALSINK_ADMIN_URL", url, fn)
+}
+
+// withDatabase opens the database in the named setting.
+func withDatabase(ctx context.Context, setting, url string, fn func(*pgxpool.Pool) error) error {
 	if url == "" {
-		return errors.New("VITALSINK_ADMIN_URL is not set")
+		return errors.New(setting + " is not set")
 	}
 	pool, err := pgxpool.New(ctx, url)
 	if err != nil {
-		return errors.New("VITALSINK_ADMIN_URL is not a valid database URL")
+		return errors.New(setting + " is not a valid database URL")
 	}
 	defer pool.Close()
 	pingCtx, cancel := context.WithTimeout(ctx, 10*time.Second)
 	defer cancel()
 	if err := pool.Ping(pingCtx); err != nil {
-		return explain(err)
+		return explain(setting, err)
 	}
-	return explain(fn(pool))
+	return explain(setting, fn(pool))
 }
 
 // explain replaces driver errors, which contain parts of the database URL.
-func explain(err error) error {
+func explain(setting string, err error) error {
 	var pgErr *pgconn.PgError
 	var connErr *pgconn.ConnectError
 	var netErr net.Error
 	isPg := errors.As(err, &pgErr)
 	switch {
 	case isPg && strings.HasPrefix(pgErr.Code, "28"):
-		return errors.New("the database refused the login in VITALSINK_ADMIN_URL")
+		return errors.New("the database refused the login in " + setting)
 	case errors.As(err, &connErr), errors.As(err, &netErr):
-		return errors.New("cannot reach the database, check VITALSINK_ADMIN_URL")
+		return errors.New("cannot reach the database, check " + setting)
 	case isPg && pgErr.Code == "42P01":
 		return errors.New("the database has no schema yet, run: vitalsink migrate")
 	case isPg:

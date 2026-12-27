@@ -1,0 +1,81 @@
+package cli_test
+
+import (
+	"errors"
+	"regexp"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/thereisnotime/vitalsink/internal/cli"
+	"github.com/thereisnotime/vitalsink/internal/ingest"
+	"github.com/thereisnotime/vitalsink/internal/testdb"
+)
+
+// spec: raw-archive/Replay
+// spec: raw-archive/Originals stored first
+// spec: health-data/Unknown data is kept
+func TestReplayAndMessageStatus(t *testing.T) {
+	d := testdb.New(t)
+	t.Setenv("VITALSINK_ADMIN_URL", d.AdminURL)
+	t.Setenv("VITALSINK_DATABASE_URL", d.AppURL)
+	ok(t, "", "tenant", "add", "anna")
+	if out := ok(t, "", "status"); !strings.Contains(out, "LAST MESSAGE") || strings.Contains(out, "UNKNOWN TYPE") {
+		t.Fatalf("got %q", out)
+	}
+
+	var tenant string
+	if err := testdb.Pool(t, d.AdminURL).QueryRow(t.Context(), "SELECT id::text FROM tenant").Scan(&tenant); err != nil {
+		t.Fatal(err)
+	}
+	works := false
+	cli.Parsers["test"] = ingest.Parser{Version: "1", Parse: func(ingest.Message) (ingest.Batch, error) {
+		if !works {
+			return ingest.Batch{}, errors.New("not yet")
+		}
+		at := time.Date(2026, 3, 10, 8, 0, 0, 0, time.UTC)
+		record := ingest.Record{Source: ingest.Source{Provider: "test"}, ID: "a", Version: at}
+		return ingest.Batch{
+			Readings: []ingest.Reading{
+				{Record: record, Metric: "weight", Unit: "g", Value: 72500, Start: at, End: at},
+				{Record: record, Metric: "weight", Unit: "g", Value: 72500, Start: at, End: at.Add(-time.Second)},
+			},
+			Unknown: map[string]int{"Mood": 2},
+		}, nil
+	}}
+	t.Cleanup(func() { delete(cli.Parsers, "test") })
+	in := ingest.Ingester{Pool: testdb.Pool(t, d.AppURL), Parsers: cli.Parsers}
+	if _, err := in.Receive(t.Context(), tenant, ingest.Message{Adapter: "test", Kind: "x", Body: []byte("synthetic")}); !errors.Is(err, ingest.ErrUnparseable) {
+		t.Fatal(err)
+	}
+	if out := ok(t, "", "status"); !regexp.MustCompile(`anna +test +2\d{3}-\S+Z +1 +0 +1 +0 +\d+ B\n`).MatchString(out) {
+		t.Fatalf("got %q", out)
+	}
+
+	works = true
+	if out := ok(t, "", "replay", "anna", "--status", "parsed"); !strings.HasPrefix(out, "0 parsed") {
+		t.Fatalf("got %q", out)
+	}
+	if out := ok(t, "", "replay", "anna", "--adapter", "test", "--status", "failed", "--from", "2026-01-31"); out != "1 parsed, 0 failed, 0 skipped without a parser\n" {
+		t.Fatalf("got %q", out)
+	}
+	out := ok(t, "", "status")
+	if !regexp.MustCompile(`anna +test +2\d{3}-\S+Z +1 +0 +0 +1 +\d+ B\n`).MatchString(out) || !regexp.MustCompile(`anna +test +Mood +2\n`).MatchString(out) {
+		t.Fatalf("got %q", out)
+	}
+	if strings.Contains(out, "72") {
+		t.Fatal("status shows a value")
+	}
+}
+
+func TestReplayErrors(t *testing.T) {
+	d := testdb.New(t)
+	t.Setenv("VITALSINK_ADMIN_URL", d.AdminURL)
+	t.Setenv("VITALSINK_DATABASE_URL", "")
+	ok(t, "", "tenant", "add", "anna")
+	fails(t, "usage: vitalsink replay", "", "replay")
+	fails(t, "unknown status", "", "replay", "anna", "--status", "lost")
+	fails(t, "invalid time", "", "replay", "anna", "--from", "yesterday")
+	fails(t, "no tenant named", "", "replay", "nobody")
+	fails(t, "VITALSINK_DATABASE_URL is not set", "", "replay", "anna")
+}

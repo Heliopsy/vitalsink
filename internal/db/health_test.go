@@ -25,7 +25,7 @@ const (
 
 var healthTables = []string{
 	"source", "raw_message", "reading", "session", "session_stage", "summary",
-	"insight", "dirty_period", "metric_setting", "source_priority",
+	"insight", "dirty_period", "metric_setting", "source_priority", "deleted_record",
 }
 
 type person struct {
@@ -88,6 +88,7 @@ func (f fixture) addPerson(t *testing.T, name string) person {
 				VALUES ($1, $2, $3::date, $3::date + 1, 'deep', now())`, []any{p.id, p.session, day}},
 			{"INSERT INTO summary (tenant_id, source_id, metric_id, day, sum, count) VALUES ($1, $2, 1, $3::date, 1, 1)", []any{p.id, p.source, day}},
 			{"INSERT INTO insight VALUES ($1, 'test', 'test', $2::date, 1, '{}')", []any{p.id, day}},
+			{"INSERT INTO deleted_record VALUES ($1, 'test', 'gone', now(), now())", []any{p.id}},
 			{"INSERT INTO dirty_period VALUES ($1, $2, 1, $3::date)", []any{p.id, p.source, day}},
 		} {
 			if _, err := tx.Exec(ctx, q.sql, q.args...); err != nil {

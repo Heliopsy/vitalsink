@@ -10,7 +10,7 @@ just admin pair anna healthlog-sync "Anna's phone"
 just admin status
 ```
 
-Without containers, run `vitalsink migrate` first, with `VITALSINK_MIGRATE_URL`. All other commands use `VITALSINK_ADMIN_URL`, a database URL for the role `vitalsink_admin`. Append `_FILE` to either name to read the value from a file.
+Without containers, run `vitalsink migrate` first, with `VITALSINK_MIGRATE_URL`. The commands below use `VITALSINK_ADMIN_URL`, a database URL for the role `vitalsink_admin`. Append `_FILE` to either name to read the value from a file.
 
 | Command | Effect |
 |---|---|
@@ -20,7 +20,8 @@ Without containers, run `vitalsink migrate` first, with `VITALSINK_MIGRATE_URL`.
 | `pair <tenant> <adapter> <label>` | Prints a pairing code |
 | `device list` | Shows all devices with their ids |
 | `device revoke <id>` | Blocks a device for good. Pair it again to undo |
-| `status` | Shows tenants, devices, their state and last use |
+| `status` | Shows tenants, devices, and the messages of each adapter |
+| `replay <tenant>` | Parses stored messages again |
 | `help`, `version` | Work without a database |
 
 ## Pairing
@@ -28,6 +29,25 @@ Without containers, run `vitalsink migrate` first, with `VITALSINK_MIGRATE_URL`.
 Adapters are `healthlog-sync`, `health-bridge` and `generic`. The label is for you, for example `"Anna's phone"`.
 
 A code works once, for 20 minutes, and locks after five wrong attempts. It is shown only once and is not written to the container log. If it is lost or locked, create another one.
+
+## Messages
+
+No adapter exists yet, so both commands find nothing to show today.
+
+`status` lists per tenant and adapter the last message, how many are stored, waiting or failed, the number of rejected items and the size of the originals. Types that vitalsink does not know are listed by name. A message waits when the service stopped or the database failed before it was parsed.
+
+`replay` parses stored messages again. Use it for waiting messages, and after an update that reads more. Repeating it is safe.
+
+```sh
+just admin replay anna --status failed
+just admin replay anna --adapter healthlog-sync --from 2026-01-01 --to 2026-02-01
+```
+
+Statuses are `stored` for waiting messages, `parsed` and `failed`. Times are about arrival, in UTC. `--from` is included, `--to` is not.
+
+`replay` also needs `VITALSINK_DATABASE_URL`, for the role `vitalsink_app`. The operator role can read everything but cannot write readings.
+
+A replay adds and updates values. If an older parser stored a value under a wrong time or metric, that row stays, unless the source has sent a newer version of the record.
 
 ## Deleting a tenant
 

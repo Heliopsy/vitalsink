@@ -76,6 +76,16 @@ func ListTenants(ctx context.Context, pool *pgxpool.Pool) ([]Tenant, error) {
 	return pgx.CollectRows(rows, pgx.RowToStructByPos[Tenant])
 }
 
+// TenantID finds a tenant by name.
+func TenantID(ctx context.Context, pool *pgxpool.Pool, name string) (string, error) {
+	var id string
+	err := pool.QueryRow(ctx, "SELECT id::text FROM tenant WHERE name = $1", name).Scan(&id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", noTenant(name)
+	}
+	return id, err
+}
+
 // DeleteTenant removes a tenant and everything that references it.
 func DeleteTenant(ctx context.Context, pool *pgxpool.Pool, name string) error {
 	tag, err := pool.Exec(ctx, "DELETE FROM tenant WHERE name = $1", name)
