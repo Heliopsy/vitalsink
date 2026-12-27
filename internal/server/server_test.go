@@ -12,6 +12,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/thereisnotime/vitalsink/internal/jobs"
 	"github.com/thereisnotime/vitalsink/internal/testdb"
 )
 
@@ -93,13 +94,13 @@ func TestShutdownFinishesOpenRequests(t *testing.T) {
 		t.Fatal(err)
 	}
 	ctx, cancel := context.WithCancel(t.Context())
-	done := make(chan error, 1)
+	done, engine := make(chan error, 1), &fakeEngine{}
 	go func() {
 		done <- serve(ctx, ln, http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 			cancel()
 			time.Sleep(200 * time.Millisecond)
 			_, _ = w.Write([]byte("done"))
-		}))
+		}), engine)
 	}()
 	req, _ := http.NewRequestWithContext(t.Context(), http.MethodGet, "http://"+ln.Addr().String(), nil)
 	res, err := http.DefaultClient.Do(req)
@@ -113,6 +114,19 @@ func TestShutdownFinishesOpenRequests(t *testing.T) {
 	if err := <-done; err != nil {
 		t.Error(err)
 	}
+	if !engine.stopped {
+		t.Error("jobs were not stopped")
+	}
+}
+
+type fakeEngine struct {
+	jobs.Engine
+	stopped bool
+}
+
+func (e *fakeEngine) Stop(context.Context) error {
+	e.stopped = true
+	return nil
 }
 
 func TestHealthy(t *testing.T) {

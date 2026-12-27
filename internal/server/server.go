@@ -12,9 +12,11 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/thereisnotime/vitalsink/internal/jobs"
 )
 
-// Run serves until ctx is cancelled, then lets open requests finish.
+// Run serves until ctx is cancelled, then lets open requests finish and cancels running jobs.
 func Run(ctx context.Context, listen, databaseURL string) error {
 	pool, err := pgxpool.New(ctx, databaseURL)
 	if err != nil {
@@ -29,8 +31,14 @@ func Run(ctx context.Context, listen, databaseURL string) error {
 	if err != nil {
 		return err
 	}
+	engine := jobs.NewRiver(pool)
+	// Every background job, one line each:
+	// {Name: "summaries", Every: 5 * time.Minute, Run: func(ctx context.Context) error { return summary.Rebuild(ctx, pool) }},
+	if err := engine.Start(ctx, []jobs.Job{}); err != nil {
+		return errors.Join(err, ln.Close())
+	}
 	slog.Info("listening", "address", ln.Addr().String())
-	return serve(ctx, ln, handler(pool))
+	return serve(ctx, ln, handler(pool), engine)
 }
 
 // Healthy asks the server on this machine whether it is ready.
@@ -94,7 +102,7 @@ func handler(pool *pgxpool.Pool) http.Handler {
 	return mux
 }
 
-func serve(ctx context.Context, ln net.Listener, h http.Handler) error {
+func serve(ctx context.Context, ln net.Listener, h http.Handler, engine jobs.Engine) error {
 	srv := &http.Server{
 		Handler:           h,
 		ReadHeaderTimeout: 5 * time.Second,
@@ -104,13 +112,15 @@ func serve(ctx context.Context, ln net.Listener, h http.Handler) error {
 	}
 	failed := make(chan error, 1)
 	go func() { failed <- srv.Serve(ln) }()
+	var err error
 	select {
-	case err := <-failed:
-		return err
+	case err = <-failed:
 	case <-ctx.Done():
 	}
 	// Podman kills the container ten seconds after asking it to stop.
 	stop, cancel := context.WithTimeout(context.WithoutCancel(ctx), 8*time.Second)
 	defer cancel()
-	return srv.Shutdown(stop)
+	jobsStopped := make(chan error, 1)
+	go func() { jobsStopped <- engine.Stop(stop) }()
+	return errors.Join(err, srv.Shutdown(stop), <-jobsStopped)
 }

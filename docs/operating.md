@@ -53,6 +53,14 @@ A replay adds and updates values. If an older parser stored a value under a wron
 
 The command asks you to type the name. In scripts, pass it with `--confirm`. Older backups still contain the data until they expire.
 
+## Background jobs
+
+Jobs run inside the service, on a queue in PostgreSQL. No job is registered yet.
+
+- Each job runs soon after the service starts, then at its interval. A second copy of the service does not run it twice at once.
+- A failed job is tried again, at the latest after its normal interval. Look for `job failed` in the log.
+- Stopping the service cancels running jobs. They start again with the service.
+
 ## Database roles
 
 If the migration role is not a superuser, it needs `CREATEROLE` and must own the database. When the `vitalsink_*` roles were created by someone else, it also needs `GRANT vitalsink_identity TO <role> WITH ADMIN OPTION`.

@@ -11,7 +11,7 @@ Images, latest stable on 2026-12-27, pinned by digest in `compose.yaml`:
 | PostgreSQL | 19.0 |
 | Grafana | 13.4.1 |
 
-Planned Go modules: River 0.51.3 and pgx 5.12.0. pgx and the first migration run on PostgreSQL 19. River still has to be confirmed.
+River 0.51.3 with pgx 5.14.1 works on PostgreSQL 19.0, checked on 2026-12-27 as a role that owns nothing. River itself only tests up to PostgreSQL 18. Its own tests also pass on 19, except one that cannot run outside its repository.
 
 `just` lists all commands. A missing tool is named before anything runs.
 
@@ -24,6 +24,22 @@ Planned Go modules: River 0.51.3 and pgx 5.12.0. pgx and the first migration run
 5. Open a pull request.
 
 Agents start with [AGENTS.md](../AGENTS.md).
+
+## Background jobs
+
+A job is a `jobs.Job` in the list in `server.Run`. It must be safe to repeat, find its work in our tables and stop when its context ends. After an hour it is cancelled and tried again.
+
+### Upgrading River
+
+River's tables come from our migrations, not from its own command, because the service must not own tables.
+
+1. Raise all `github.com/riverqueue/river` modules together and read the changelog.
+2. Run `just test ./internal/jobs/`. `TestSchemaMatchesRiver` fails if the new version needs other tables.
+3. In that case, get the missing steps, here for version 9:
+   ```sh
+   go run github.com/riverqueue/river/cmd/river@<version> migrate-get --version 9 --schema river --up
+   ```
+4. Put them into a new migration. Wrap functions and `DO` blocks in `-- +goose StatementBegin` and `StatementEnd`. Grant `vitalsink_app` rights on new tables only if the tests need them.
 
 ## Containers
 

@@ -14,8 +14,11 @@
 | `insight` | Calculated patterns with a formula version |
 | `dirty_period` | Days per source and metric that need new summaries |
 | `metric_setting`, `source_priority` | Settings per tenant |
+| `job_state` | Last success and last error of each background job |
 
 `internal/ingest` stores messages, readings and sessions. No adapter uses it yet, so the health tables stay empty. The full design is in the [build plan](../openspec/changes/build-vitalsink/design.md).
+
+The schema `river` belongs to the job engine and holds its queue. Jobs have no arguments, so it contains only job names, times and error messages. Lost queue entries are no problem: jobs find their work in the tables above.
 
 ## Partitions
 
