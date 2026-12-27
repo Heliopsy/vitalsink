@@ -9,6 +9,6 @@
 | [Data model](data-model.md) | Tables, corrections, summaries |
 | [Sources](sources.md) | What each source gives, and what it does not |
 | [Security](security.md) | Isolation, secrets, sign-in, outbound traffic |
-| [Operating](operating.md) | Commands for tenants, devices and status |
+| [Operating](operating.md) | Commands for tenants, devices, summaries and source order |
 | [Development](development.md) | Tools, workflow, versions |
 | [Decisions](adr/README.md) | Why things are the way they are |

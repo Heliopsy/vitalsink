@@ -22,6 +22,10 @@ Without containers, run `vitalsink migrate` first, with `VITALSINK_MIGRATE_URL`.
 | `device revoke <id>` | Blocks a device for good. Pair it again to undo |
 | `status` | Shows tenants, devices, the messages of each adapter and the background jobs |
 | `replay <tenant>` | Parses stored messages again |
+| `summary show <tenant>` | Shows which summaries each metric gets |
+| `summary set <tenant> <metric> hourly\|daily\|both\|none` | Changes them, also for existing days |
+| `priority show <tenant> <metric>` | Shows the sources with their ids, best first |
+| `priority set <tenant> <metric> <source>,<source>...\|default` | Changes which source is shown, see [combined views](data-model.md#combined-views) |
 | `help`, `version` | Work without a database |
 
 ## Pairing
@@ -55,7 +59,7 @@ The command asks you to type the name. In scripts, pass it with `--confirm`. Old
 
 ## Background jobs
 
-Jobs run inside the service, on a queue in PostgreSQL. No job is registered yet.
+Jobs run inside the service, on a queue in PostgreSQL. Today there is one, `summaries`, which brings the hourly and daily figures up to date every five minutes.
 
 - Each job runs soon after the service starts, then at its interval. A second copy of the service does not run it twice at once.
 - A failed job is tried again, at the latest after its normal interval. Look for `job failed` in the log.

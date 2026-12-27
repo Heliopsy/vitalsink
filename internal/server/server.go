@@ -14,6 +14,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/thereisnotime/vitalsink/internal/jobs"
+	"github.com/thereisnotime/vitalsink/internal/summary"
 )
 
 // Run serves until ctx is cancelled, then lets open requests finish and cancels running jobs.
@@ -32,9 +33,11 @@ func Run(ctx context.Context, listen, databaseURL string) error {
 		return err
 	}
 	engine := jobs.NewRiver(pool)
-	// Every background job, one line each:
-	// {Name: "summaries", Every: 5 * time.Minute, Run: func(ctx context.Context) error { return summary.Rebuild(ctx, pool) }},
-	if err := engine.Start(ctx, []jobs.Job{}); err != nil {
+	// Every background job, one line each.
+	list := []jobs.Job{
+		{Name: "summaries", Every: 5 * time.Minute, Run: func(ctx context.Context) error { return summary.Rebuild(ctx, pool) }},
+	}
+	if err := engine.Start(ctx, list); err != nil {
 		return errors.Join(err, ln.Close())
 	}
 	slog.Info("listening", "address", ln.Addr().String())

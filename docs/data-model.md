@@ -12,8 +12,9 @@
 | `deleted_record` | Record ids a source reported as deleted, also those never seen |
 | `summary` | Hourly and daily figures per source. `hour_at` is empty for the whole day |
 | `insight` | Calculated patterns with a formula version |
-| `dirty_period` | Days per source and metric that need new summaries |
+| `dirty_period` | Days per source and metric that need new summaries, one mark per storing transaction |
 | `metric_setting`, `source_priority` | Settings per tenant |
+| `combined_day`, `combined_hour` | Views that show one source |
 | `job_state` | Last success and last error of each background job |
 
 `internal/ingest` stores messages, readings and sessions. No adapter uses it yet, so the health tables stay empty. The full design is in the [build plan](../openspec/changes/build-vitalsink/design.md).
@@ -26,7 +27,7 @@ The schema `river` belongs to the job engine and holds its queue. Jobs have no a
 
 The service role has rights on the parent tables only, so reading a partition directly is refused. Partitions have the same policies as their parent.
 
-The service has to resolve a token or pairing code before it knows the tenant. It does so only through the functions `authenticate_token` and `redeem_pairing_code`. They belong to `vitalsink_identity`, a role without login that can reach nothing but these two tables.
+The service has to resolve a token or pairing code before it knows the tenant. It does so only through the functions `authenticate_token` and `redeem_pairing_code`. They belong to `vitalsink_identity`, a role without login that can reach nothing but these two tables and the tenant ids in `dirty_period`. The function `tenants_to_summarise` returns those ids.
 
 ## Rules
 
@@ -38,6 +39,34 @@ The service has to resolve a token or pairing code before it knows the tenant. I
 - **Repeated originals** are stored again. Only readings are protected from repeats.
 - **Tenants**: every key and foreign key starts with `tenant_id`, so a row cannot point at another tenant. New tables call `protect()` in their migration.
 - **Originals** cannot be changed by the service, only their status and parser version.
-- **Overlaps** are all stored. One source is shown per day for totals and per hour for samples. Sources are never added up.
+- **Overlaps** are all stored. The combined views show one source and never add sources up.
 - **Days** follow the reading's local time. `offset_minutes` is empty when the source gave none, and the tenant's time zone applies.
 - **Retention** is off. When it is on, summaries are frozen before readings go.
+
+## Summaries
+
+`summary.Rebuild` calculates marked days again, per source, from all readings and sessions that are not deleted. A background job runs it every five minutes.
+
+- Whoever stores or deletes data adds a mark in the same transaction, with `ON CONFLICT DO NOTHING` and no column list. Data that arrives during a rebuild keeps its own mark for the next one.
+- Samples and scores have lowest, highest, sum and count, totals have sum and count. For the average of a longer period, divide the sums by the counts.
+- Hours start on the full hour in the tenant's time zone. Readings longer than one hour, scores, sleep and workouts only have a day.
+- `sleep_duration` is the time asleep on the day the sleep ends, naps included. Time awake is left out. A session without sleep stages counts whole. `workout_duration` counts on the day the workout starts. Overlapping sessions of one source count once per day.
+- `vitalsink summary set` chooses hourly, daily, both or none and marks all days with data, so the next rebuild applies it to the past. Sleep and workouts need daily.
+- A day with a frozen summary is never calculated again.
+
+## Combined views
+
+`combined_day` shows the best source per day. `combined_hour` does so per hour, for samples only, because totals picked per hour would mix sources within a day. Both name the source.
+
+The order is set per metric with `vitalsink priority set`. Ranked sources come first, then the others, the one known longest (lowest id) first. So a new device changes nothing in the past until it is ranked. A new order applies at once, also to the past.
+
+Example: the phone was added before the watch, and both count steps.
+
+| Day | Phone | Watch | Default order | After ranking the watch first |
+|---|---|---|---|---|
+| Monday | 4,000 | 5,000 | 4,000, phone | 5,000, watch |
+| Tuesday | 3,000 | not worn | 3,000, phone | 3,000, phone |
+
+Monday is never 9,000. Both values stay in `summary`.
+
+Filter the views by `metric` and by `day` or `hour_at`. These filters use the index.
