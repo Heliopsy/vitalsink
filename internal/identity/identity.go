@@ -1,0 +1,201 @@
+// Package identity manages tenants, pairing codes and device credentials.
+//
+// Redeem and Authenticate work with the service role. Everything else needs the
+// operator role, because row-level security hides other tenants from the service.
+package identity
+
+import (
+	"context"
+	"crypto/rand"
+	"crypto/sha256"
+	"errors"
+	"fmt"
+	"slices"
+	"strings"
+	"time"
+	"unicode"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/jackc/pgx/v5/pgxpool"
+)
+
+// Adapters are the sources a device can be paired with. Garmin is missing because it uses a key.
+var Adapters = []string{"healthlog-sync", "health-bridge", "generic"}
+
+// CodeLifetime is how long a pairing code can be redeemed.
+const CodeLifetime = 20 * time.Minute
+
+// ErrRejected covers every failed pairing or login, so that callers cannot reveal the reason.
+var ErrRejected = errors.New("not accepted")
+
+// Tenant is one person.
+type Tenant struct{ Name, TimeZone string }
+
+// Device is one credential. State is active, expired or revoked.
+type Device struct {
+	ID, Tenant, Adapter, Label, State string
+	LastUsedAt                        *time.Time
+}
+
+// Principal is who a token belongs to.
+type Principal struct{ DeviceID, TenantID string }
+
+// CreateTenant adds a tenant.
+func CreateTenant(ctx context.Context, pool *pgxpool.Pool, name, timeZone string) error {
+	// PostgreSQL calculates local days, so its list decides. The excluded names depend on the host.
+	var known bool
+	err := pool.QueryRow(ctx, `SELECT EXISTS (SELECT FROM pg_timezone_names
+		WHERE name = $1 AND name !~ '^(posix|right)/' AND name NOT IN ('localtime', 'posixrules', 'Factory'))`,
+		timeZone).Scan(&known)
+	if err != nil {
+		return err
+	}
+	if !known {
+		return fmt.Errorf("unknown time zone %q, use a name like Europe/Berlin", timeZone)
+	}
+	_, err = pool.Exec(ctx, "INSERT INTO tenant (name, time_zone) VALUES ($1, $2)", name, timeZone)
+	var pgErr *pgconn.PgError
+	if errors.As(err, &pgErr) {
+		switch pgErr.Code {
+		case "23505":
+			return fmt.Errorf("tenant %q already exists", name)
+		case "23514":
+			return fmt.Errorf("invalid tenant name %q, use up to 63 of a-z, 0-9, - and _, starting with a letter or digit", name)
+		}
+	}
+	return err
+}
+
+// ListTenants returns all tenants by name.
+func ListTenants(ctx context.Context, pool *pgxpool.Pool) ([]Tenant, error) {
+	rows, err := pool.Query(ctx, "SELECT name, time_zone FROM tenant ORDER BY name")
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, pgx.RowToStructByPos[Tenant])
+}
+
+// DeleteTenant removes a tenant and everything that references it.
+func DeleteTenant(ctx context.Context, pool *pgxpool.Pool, name string) error {
+	tag, err := pool.Exec(ctx, "DELETE FROM tenant WHERE name = $1", name)
+	if err == nil && tag.RowsAffected() == 0 {
+		return noTenant(name)
+	}
+	return err
+}
+
+// CreateCode returns a new pairing code. Only its hash is stored.
+func CreateCode(ctx context.Context, pool *pgxpool.Pool, tenant, adapter, label string) (string, error) {
+	if !slices.Contains(Adapters, adapter) {
+		return "", fmt.Errorf("unknown adapter %q, use one of: %s", adapter, strings.Join(Adapters, ", "))
+	}
+	if strings.TrimSpace(label) == "" || len(label) > 100 ||
+		strings.ContainsFunc(label, func(r rune) bool { return !unicode.IsPrint(r) }) {
+		return "", errors.New("invalid label, use 1 to 100 printable characters")
+	}
+	// Selectors are short, so dead codes must not use them up.
+	if _, err := pool.Exec(ctx, "DELETE FROM pairing_code WHERE expires_at <= now()"); err != nil {
+		return "", err
+	}
+	code := newCode()
+	selector, secretHash, _ := splitCode(code)
+	tag, err := pool.Exec(ctx, `INSERT INTO pairing_code (selector, tenant_id, adapter, label, secret_hash, expires_at)
+		SELECT $1, id, $3, $4, $5, now() + $6::interval FROM tenant WHERE name = $2`,
+		selector, tenant, adapter, label, secretHash, CodeLifetime)
+	if err != nil {
+		return "", err
+	}
+	if tag.RowsAffected() == 0 {
+		return "", noTenant(tenant)
+	}
+	return code, nil
+}
+
+// Redeem turns a pairing code into a device token, which is returned only here.
+// It takes a pool, not a transaction: a rollback by the caller would undo the counted attempt.
+func Redeem(ctx context.Context, pool *pgxpool.Pool, adapter, code string) (string, Principal, error) {
+	selector, secretHash, ok := splitCode(code)
+	if !ok {
+		return "", Principal{}, ErrRejected
+	}
+	token := rand.Text()
+	p, err := principal(ctx, pool, "SELECT * FROM redeem_pairing_code($1, $2, $3, $4)",
+		selector, secretHash, adapter, hash(token))
+	if err != nil {
+		return "", Principal{}, err
+	}
+	return token, p, nil
+}
+
+// Authenticate finds the device of a token and records the use.
+func Authenticate(ctx context.Context, pool *pgxpool.Pool, adapter, token string) (Principal, error) {
+	return principal(ctx, pool, "SELECT * FROM authenticate_token($1, $2)", hash(token), adapter)
+}
+
+// ListDevices returns the devices of all tenants, including expired and revoked ones.
+func ListDevices(ctx context.Context, pool *pgxpool.Pool) ([]Device, error) {
+	rows, err := pool.Query(ctx, `SELECT c.id::text, t.name, c.adapter, c.label,
+			CASE WHEN c.revoked_at IS NOT NULL THEN 'revoked'
+				WHEN c.expires_at <= now() THEN 'expired'
+				ELSE 'active' END,
+			c.last_used_at
+		FROM credential c JOIN tenant t ON t.id = c.tenant_id
+		ORDER BY t.name, c.created_at`)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, pgx.RowToStructByPos[Device])
+}
+
+// RevokeDevice blocks a device's token for good. Repeating it keeps the first time.
+func RevokeDevice(ctx context.Context, pool *pgxpool.Pool, id string) error {
+	// Comparing as text makes a malformed id simply unknown.
+	tag, err := pool.Exec(ctx,
+		"UPDATE credential SET revoked_at = coalesce(revoked_at, now()) WHERE id::text = lower($1)", id)
+	if err == nil && tag.RowsAffected() == 0 {
+		return fmt.Errorf("no device with id %q", id)
+	}
+	return err
+}
+
+func principal(ctx context.Context, pool *pgxpool.Pool, sql string, args ...any) (Principal, error) {
+	var p Principal
+	err := pool.QueryRow(ctx, sql, args...).Scan(&p.DeviceID, &p.TenantID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return Principal{}, ErrRejected
+	}
+	return p, err
+}
+
+func noTenant(name string) error { return fmt.Errorf("no tenant named %q", name) }
+
+// Health Bridge accepts typed codes only as 15 characters of this alphabet.
+const (
+	codeAlphabet   = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+	codeLength     = 15
+	selectorLength = 5
+)
+
+func newCode() string {
+	b := make([]byte, codeLength)
+	_, _ = rand.Read(b) // never fails, it ends the program instead
+	for i := range b {
+		b[i] = codeAlphabet[b[i]%32] // 32 divides 256, so every character is equally likely
+	}
+	return fmt.Sprintf("%s-%s-%s", b[:5], b[5:10], b[10:])
+}
+
+// splitCode ignores case, spaces and dashes, since people type codes by hand.
+func splitCode(code string) (selector string, secretHash []byte, ok bool) {
+	code = strings.ToUpper(strings.NewReplacer("-", "", " ", "").Replace(code))
+	if len(code) != codeLength || strings.Trim(code, codeAlphabet) != "" {
+		return "", nil, false
+	}
+	return code[:selectorLength], hash(code[selectorLength:]), true
+}
+
+func hash(s string) []byte {
+	h := sha256.Sum256([]byte(s))
+	return h[:]
+}

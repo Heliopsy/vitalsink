@@ -1,0 +1,250 @@
+package cli
+
+import (
+	"bufio"
+	"context"
+	"errors"
+	"flag"
+	"fmt"
+	"io"
+	"net"
+	"strings"
+	"text/tabwriter"
+	"time"
+
+	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/thereisnotime/vitalsink/internal/identity"
+)
+
+const operatorUsage = `  tenant add [--time-zone <zone>] <name>
+  tenant list
+  tenant delete [--confirm <name>] <name>
+  pair <tenant> <adapter> <label>
+  device list
+  device revoke <id>
+  status    show tenants, devices and their last use
+`
+
+// operate runs the commands that use the operator role.
+func operate(ctx context.Context, url string, args []string, in io.Reader, out io.Writer) error {
+	name := args[0]
+	args = args[1:]
+	if (name == "tenant" || name == "device") && len(args) > 0 {
+		name += " " + args[0]
+		args = args[1:]
+	}
+	switch name {
+	case "tenant add":
+		fs := flag.NewFlagSet(name, flag.ContinueOnError)
+		zone := fs.String("time-zone", "UTC", "")
+		pos, err := parse(fs, args, "[--time-zone <zone>] <name>", 1)
+		if err != nil {
+			return err
+		}
+		return withPool(ctx, url, func(pool *pgxpool.Pool) error {
+			if err := identity.CreateTenant(ctx, pool, pos[0], *zone); err != nil {
+				return err
+			}
+			return printf(out, "added tenant %s, time zone %s\n", pos[0], *zone)
+		})
+	case "tenant list":
+		if _, err := parse(flag.NewFlagSet(name, flag.ContinueOnError), args, "", 0); err != nil {
+			return err
+		}
+		return withPool(ctx, url, func(pool *pgxpool.Pool) error { return printTenants(ctx, pool, out) })
+	case "tenant delete":
+		fs := flag.NewFlagSet(name, flag.ContinueOnError)
+		confirm := fs.String("confirm", "", "")
+		pos, err := parse(fs, args, "[--confirm <name>] <name>", 1)
+		if err != nil {
+			return err
+		}
+		return deleteTenant(ctx, url, pos[0], *confirm, in, out)
+	case "pair":
+		pos, err := parse(flag.NewFlagSet(name, flag.ContinueOnError), args, "<tenant> <adapter> <label>", 3)
+		if err != nil {
+			return err
+		}
+		return withPool(ctx, url, func(pool *pgxpool.Pool) error {
+			code, err := identity.CreateCode(ctx, pool, pos[0], pos[1], pos[2])
+			if err != nil {
+				return err
+			}
+			return printf(out, "%s\nWorks once, within %d minutes. It is not shown again.\n",
+				code, int(identity.CodeLifetime.Minutes()))
+		})
+	case "device list":
+		if _, err := parse(flag.NewFlagSet(name, flag.ContinueOnError), args, "", 0); err != nil {
+			return err
+		}
+		return withPool(ctx, url, func(pool *pgxpool.Pool) error { return printDevices(ctx, pool, out) })
+	case "device revoke":
+		pos, err := parse(flag.NewFlagSet(name, flag.ContinueOnError), args, "<id>", 1)
+		if err != nil {
+			return err
+		}
+		return withPool(ctx, url, func(pool *pgxpool.Pool) error {
+			if err := identity.RevokeDevice(ctx, pool, pos[0]); err != nil {
+				return err
+			}
+			return printf(out, "revoked device %s\n", pos[0])
+		})
+	case "status":
+		if _, err := parse(flag.NewFlagSet(name, flag.ContinueOnError), args, "", 0); err != nil {
+			return err
+		}
+		return withPool(ctx, url, func(pool *pgxpool.Pool) error {
+			if err := printTenants(ctx, pool, out); err != nil {
+				return err
+			}
+			if err := printf(out, "\n"); err != nil {
+				return err
+			}
+			return printDevices(ctx, pool, out)
+		})
+	case "tenant":
+		return errors.New("usage: vitalsink tenant add|list|delete")
+	case "device":
+		return errors.New("usage: vitalsink device list|revoke")
+	default:
+		return fmt.Errorf("unknown command %q", name)
+	}
+}
+
+func deleteTenant(ctx context.Context, url, name, confirm string, in io.Reader, out io.Writer) error {
+	if confirm == "" {
+		err := printf(out, "This deletes tenant %s with all its devices and data.\nType the tenant name to confirm: ", name)
+		if err != nil {
+			return err
+		}
+		if confirm, err = readLine(ctx, in); err != nil {
+			return err
+		}
+	}
+	if confirm != name {
+		return errors.New("the name does not match, nothing was deleted")
+	}
+	return withPool(ctx, url, func(pool *pgxpool.Pool) error {
+		if err := identity.DeleteTenant(ctx, pool, name); err != nil {
+			return err
+		}
+		return printf(out, "deleted tenant %s\nOlder backups still contain its data until they expire.\n", name)
+	})
+}
+
+// readLine gives up when ctx ends. Otherwise Ctrl-C would do nothing at the prompt.
+func readLine(ctx context.Context, in io.Reader) (string, error) {
+	line := make(chan string, 1)
+	go func() {
+		s, _ := bufio.NewReader(in).ReadString('\n')
+		line <- strings.TrimSpace(s)
+	}()
+	select {
+	case s := <-line:
+		return s, nil
+	case <-ctx.Done():
+		return "", errors.New("cancelled, nothing was deleted")
+	}
+}
+
+func printTenants(ctx context.Context, pool *pgxpool.Pool, out io.Writer) error {
+	tenants, err := identity.ListTenants(ctx, pool)
+	if err != nil {
+		return err
+	}
+	rows := [][]string{{"TENANT", "TIME ZONE"}}
+	for _, t := range tenants {
+		rows = append(rows, []string{t.Name, t.TimeZone})
+	}
+	return printTable(out, rows)
+}
+
+func printDevices(ctx context.Context, pool *pgxpool.Pool, out io.Writer) error {
+	devices, err := identity.ListDevices(ctx, pool)
+	if err != nil {
+		return err
+	}
+	rows := [][]string{{"DEVICE", "TENANT", "ADAPTER", "LABEL", "STATE", "LAST USED"}}
+	for _, d := range devices {
+		used := "never"
+		if d.LastUsedAt != nil {
+			used = d.LastUsedAt.UTC().Format(time.RFC3339)
+		}
+		rows = append(rows, []string{d.ID, d.Tenant, d.Adapter, d.Label, d.State, used})
+	}
+	return printTable(out, rows)
+}
+
+func printTable(out io.Writer, rows [][]string) error {
+	w := tabwriter.NewWriter(out, 0, 0, 2, ' ', 0)
+	for _, r := range rows {
+		if err := printf(w, "%s\n", strings.Join(r, "\t")); err != nil {
+			return err
+		}
+	}
+	return w.Flush()
+}
+
+func printf(out io.Writer, format string, args ...any) error {
+	_, err := fmt.Fprintf(out, format, args...)
+	return err
+}
+
+// parse returns exactly n arguments. Unlike flag alone, it accepts flags after them.
+func parse(fs *flag.FlagSet, args []string, usage string, n int) ([]string, error) {
+	fs.SetOutput(io.Discard)
+	var pos []string
+	for {
+		err := fs.Parse(args)
+		if err != nil && !errors.Is(err, flag.ErrHelp) {
+			return nil, err
+		}
+		if err == nil && fs.NArg() > 0 {
+			pos = append(pos, fs.Arg(0))
+			args = fs.Args()[1:]
+			continue
+		}
+		if err != nil || len(pos) != n {
+			return nil, errors.New(strings.TrimSpace("usage: vitalsink " + fs.Name() + " " + usage))
+		}
+		return pos, nil
+	}
+}
+
+func withPool(ctx context.Context, url string, fn func(*pgxpool.Pool) error) error {
+	if url == "" {
+		return errors.New("VITALSINK_ADMIN_URL is not set")
+	}
+	pool, err := pgxpool.New(ctx, url)
+	if err != nil {
+		return errors.New("VITALSINK_ADMIN_URL is not a valid database URL")
+	}
+	defer pool.Close()
+	pingCtx, cancel := context.WithTimeout(ctx, 10*time.Second)
+	defer cancel()
+	if err := pool.Ping(pingCtx); err != nil {
+		return explain(err)
+	}
+	return explain(fn(pool))
+}
+
+// explain replaces driver errors, which contain parts of the database URL.
+func explain(err error) error {
+	var pgErr *pgconn.PgError
+	var connErr *pgconn.ConnectError
+	var netErr net.Error
+	isPg := errors.As(err, &pgErr)
+	switch {
+	case isPg && strings.HasPrefix(pgErr.Code, "28"):
+		return errors.New("the database refused the login in VITALSINK_ADMIN_URL")
+	case errors.As(err, &connErr), errors.As(err, &netErr):
+		return errors.New("cannot reach the database, check VITALSINK_ADMIN_URL")
+	case isPg && pgErr.Code == "42P01":
+		return errors.New("the database has no schema yet, run: vitalsink migrate")
+	case isPg:
+		return fmt.Errorf("database error: %s (%s)", pgErr.Message, pgErr.Code)
+	}
+	return err
+}

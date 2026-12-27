@@ -1,0 +1,29 @@
+# Operating
+
+These commands work today. Uploads are not built yet, so a pairing code cannot be used by a phone so far.
+
+Run `vitalsink migrate` first, with `VITALSINK_MIGRATE_URL`. All other commands use `VITALSINK_ADMIN_URL`, a database URL for the role `vitalsink_admin`. Append `_FILE` to either name to read the value from a file.
+
+| Command | Effect |
+|---|---|
+| `tenant add [--time-zone <zone>] <name>` | Adds a person. The zone is a name like `Europe/Berlin`, default `UTC` |
+| `tenant list` | Shows names and time zones |
+| `tenant delete [--confirm <name>] <name>` | Deletes a tenant with all devices and data |
+| `pair <tenant> <adapter> <label>` | Prints a pairing code |
+| `device list` | Shows all devices with their ids |
+| `device revoke <id>` | Blocks a device for good. Pair it again to undo |
+| `status` | Shows tenants, devices, their state and last use |
+
+## Pairing
+
+Adapters are `healthlog-sync`, `health-bridge` and `generic`. The label is for you, for example `"Anna's phone"`.
+
+A code works once, for 20 minutes, and locks after five wrong attempts. It is shown only once. If it is lost or locked, create another one.
+
+## Deleting a tenant
+
+The command asks you to type the name. In scripts, pass it with `--confirm`. Older backups still contain the data until they expire.
+
+## Database roles
+
+If the migration role is not a superuser, it needs `CREATEROLE` and must own the database. When the `vitalsink_*` roles were created by someone else, it also needs `GRANT vitalsink_identity TO <role> WITH ADMIN OPTION`.

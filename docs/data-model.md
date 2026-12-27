@@ -3,6 +3,7 @@
 | Table | Content |
 |---|---|
 | `tenant`, `credential` | People and their device tokens |
+| `pairing_code` | One-time codes, hashed |
 | `source` | One provider, device and app |
 | `metric` | Name, unit and kind: sample, total or score |
 | `raw_message` | Originals, compressed by PostgreSQL, with adapter, message kind and device for replay |
@@ -20,6 +21,8 @@ The tables exist. Nothing fills the health tables yet. The full design is in the
 `raw_message` is partitioned by month of arrival, `reading` by month of start, both in UTC. `db.EnsureMonths` creates missing months, from 1970 to two months ahead. Call it before the transaction that stores the rows.
 
 The service role has rights on the parent tables only, so reading a partition directly is refused. Partitions have the same policies as their parent.
+
+The service has to resolve a token or pairing code before it knows the tenant. It does so only through the functions `authenticate_token` and `redeem_pairing_code`. They belong to `vitalsink_identity`, a role without login that can reach nothing but these two tables.
 
 ## Rules
 

@@ -15,10 +15,10 @@ const usage = `usage: vitalsink <command>
 
 commands:
   migrate   create or update the database schema
-`
+` + operatorUsage
 
 // Run executes one command.
-func Run(ctx context.Context, args []string, _ io.Reader, out io.Writer) error {
+func Run(ctx context.Context, args []string, in io.Reader, out io.Writer) error {
 	if len(args) == 0 {
 		_, err := fmt.Fprint(out, usage)
 		return err
@@ -33,6 +33,8 @@ func Run(ctx context.Context, args []string, _ io.Reader, out io.Writer) error {
 			return errors.New("VITALSINK_MIGRATE_URL is not set")
 		}
 		return db.Migrate(ctx, cfg.MigrateURL)
+	case "tenant", "pair", "device", "status":
+		return operate(ctx, cfg.AdminURL, args, in, out)
 	default:
 		return fmt.Errorf("unknown command %q", args[0])
 	}
