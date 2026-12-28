@@ -16,6 +16,7 @@ Without containers, run `vitalsink migrate` first, with `VITALSINK_MIGRATE_URL`.
 |---|---|
 | `tenant add [--time-zone <zone>] <name>` | Adds a person. The zone is a name like `Europe/Berlin`, default `UTC` |
 | `tenant list` | Shows names and time zones |
+| `tenant export <name>` | Prints all data of a person, see [Export](#export) |
 | `tenant delete [--confirm <name>] <name>` | Deletes a tenant with all devices and data |
 | `pair [--url <https address>] <tenant> <adapter> <label>` | Prints a pairing code. With the address, also a link and a QR code for the [Android](android.md) or [iPhone app](iphone.md#pair) |
 | `device list` | Shows all devices with their ids |
@@ -62,6 +63,16 @@ Statuses are `stored` for waiting messages, `parsed` and `failed`. Times are abo
 `replay` also needs `VITALSINK_DATABASE_URL`, for the role `vitalsink_app`. The operator role can read everything but cannot write readings.
 
 A replay adds and updates values. If an older parser stored a value under a wrong time or metric, that row stays, unless the source has sent a newer version of the record.
+
+## Export
+
+```sh
+just admin tenant export anna > anna.jsonl
+```
+
+One JSON object per line with `kind` and `data`: the person, devices, sources, originals, readings, sleep and workouts with their stages, summaries and insights. Originals are in `body_base64`, exactly as they arrived. Tokens and the Garmin key are left out. The last line has the kind `end`. If it is missing, the file is not complete.
+
+The file is not encrypted. Keep it in a safe place, or delete it after use.
 
 ## Deleting a tenant
 

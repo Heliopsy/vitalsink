@@ -16,6 +16,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/thereisnotime/vitalsink/internal/config"
+	"github.com/thereisnotime/vitalsink/internal/export"
 	"github.com/thereisnotime/vitalsink/internal/identity"
 	"github.com/thereisnotime/vitalsink/internal/jobs"
 )
@@ -23,6 +24,7 @@ import (
 const operatorUsage = `People and devices:
   tenant add [--time-zone <zone>] <name>   add a person, the default zone is UTC
   tenant list                              show names and time zones
+  tenant export <name>                     print all data of a person as JSON lines
   tenant delete [--confirm <name>] <name>  delete a person with all devices and data
   pair [--url <https address>] <tenant> <adapter> <label>
                                            print a pairing code for a device. With the address
@@ -62,6 +64,12 @@ func operate(ctx context.Context, cfg config.Config, args []string, in io.Reader
 			return err
 		}
 		return withPool(ctx, url, func(pool *pgxpool.Pool) error { return printTenants(ctx, pool, out) })
+	case "tenant export":
+		pos, err := parse(flag.NewFlagSet(name, flag.ContinueOnError), args, "<name>", 1)
+		if err != nil {
+			return err
+		}
+		return withPool(ctx, url, func(pool *pgxpool.Pool) error { return export.Write(ctx, pool, pos[0], out) })
 	case "tenant delete":
 		fs := flag.NewFlagSet(name, flag.ContinueOnError)
 		confirm := fs.String("confirm", "", "")
@@ -153,7 +161,7 @@ func operate(ctx context.Context, cfg config.Config, args []string, in io.Reader
 			return printBackup(ctx, pool, out)
 		})
 	case "tenant":
-		return errors.New("usage: vitalsink tenant add|list|delete")
+		return errors.New("usage: vitalsink tenant add|list|export|delete")
 	case "device":
 		return errors.New("usage: vitalsink device list|revoke")
 	default:
