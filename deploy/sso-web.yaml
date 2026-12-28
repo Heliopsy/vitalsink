@@ -1,0 +1,18 @@
+# Optional sign-in to the web app with an OpenID Connect provider, see docs/web-sso.md.
+# To turn it on, put COMPOSE_FILE=compose.yaml:deploy/sso-web.yaml and the values below in .env.
+# With Grafana too: COMPOSE_FILE=compose.yaml:deploy/sso.yaml:deploy/sso-web.yaml. The values
+# with the same name are the same.
+services:
+  vitalsink:
+    environment:
+      VITALSINK_SSO_ISSUER: ${SSO_ISSUER:?for example https://idm.example.com/oauth2/openid/vitalsink}
+      VITALSINK_SSO_CLIENT_ID: ${SSO_CLIENT_ID:?}
+      VITALSINK_SSO_CLIENT_SECRET_FILE: /run/secrets/sso_client_secret
+      # Which group is which person. Everybody else is refused.
+      VITALSINK_SSO_GROUPS: ${SSO_GROUPS:?for example family-anna:vitalsink-anna:Viewer}
+      VITALSINK_SSO_NAME: ${SSO_NAME:-}
+      VITALSINK_SSO_SCOPES: ${SSO_SCOPES:-}
+    secrets: [sso_client_secret]
+
+secrets:
+  sso_client_secret: {file: secrets/sso_client_secret}

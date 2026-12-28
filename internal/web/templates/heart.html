@@ -1,0 +1,6 @@
+{{define "head"}}{{template "health-head"}}{{end}}
+{{define "content"}}{{with .Data}}<header class="page"><h1>Heart</h1></header>
+{{with .Day}}{{template "chart" .}}{{end}}
+{{template "periods" .Period}}
+{{template "charts" .}}
+{{end}}{{end}}

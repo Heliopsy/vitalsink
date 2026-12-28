@@ -5,33 +5,36 @@
 
 Your health data from every device, on your own server.
 
-vitalsink is a self-hosted service for one household. It will collect data from Garmin, Samsung Health, Apple Health and other sources, keep every original, and show one clean set of readings, sleep and workouts in Grafana.
+vitalsink is a self-hosted service for one household. It collects data from Garmin, Samsung Health, Apple Health and other sources, keeps every original, and shows one clean set of readings, sleep and workouts in your browser.
 
-> **Early.** The core works, but no source is connected yet, so it cannot collect or show your data.
+> **Early.** Everything below is built and tested with synthetic data. No real watch, phone or Garmin account has been connected yet, so expect surprises.
 
-| Part | Status |
+| Part | More |
 |---|---|
-| Database that keeps people apart, pairing codes, operator commands | Works |
-| Storing originals, cleaning, corrections, summaries, best source per day | Works, waits for a source |
-| Optional deletion of old data, off by default | Works |
-| Garmin, Android and iPhone | Planned |
-| Dashboards, single sign-on, encrypted backups | Planned |
-| Insights: normal ranges, trends, unusual days | Planned |
+| Web app: today, heart, sleep, activity, body, devices, settings | [Web app](docs/web-app.md) |
+| Garmin: hourly sync and import of the history, with a personal key | [Garmin](docs/garmin.md) |
+| Android, including Samsung Health, through the open source app HealthLog Sync | [Android](docs/android.md) |
+| iPhone and Apple Watch, through the open source app Health Bridge | [iPhone](docs/iphone.md) |
+| Your own scripts and devices | [Generic format](docs/generic-format.md) |
+| Normal ranges, trends, unusual days, training load, sleep regularity | [Insights](docs/insights.md) |
+| Grafana with ready dashboards, separate for each person | [Dashboards](docs/dashboards.md) |
+| Encrypted nightly backups, with a tested restore | [Backups](docs/backup.md) |
+| Optional: sign-in with Kanidm, Authentik and others | [Web app](docs/web-sso.md), [Grafana](docs/single-sign-on.md) |
+| Optional: Temporal instead of the built-in job queue | [Job engine](docs/job-engine.md) |
 
 ## How it fits together
 
-Dashed arrows do not exist yet.
-
 ```mermaid
 flowchart LR
-  P[Phone apps] -.-> V
-  G[Garmin] -.-> V
+  P[Phone apps] --> V
+  G[Garmin] --> V
   subgraph server[Your server]
     V[vitalsink] --> D[(PostgreSQL)]
-    D -.-> F[Grafana]
-    D -.-> B[Encrypted backup]
+    D --> F[Grafana]
+    D --> B[Encrypted backup]
   end
-  F -.-> W[Your browser]
+  V --> W[Your browser]
+  F --> W
 ```
 
 - Data arrives by itself, without manual exports.
@@ -46,13 +49,15 @@ Needs Linux, rootless Podman with Docker Compose, `just` and `openssl`. Details 
 git clone https://github.com/thereisnotime/vitalsink.git
 cd vitalsink
 just up
-just admin tenant add anna
-just admin status
+just admin tenant add --time-zone Europe/Berlin anna
+just admin web password anna
 ```
+
+Then open `http://127.0.0.1:8080` and sign in as `anna`. To look around with invented data first, see [Demo data](docs/development.md#demo-data).
 
 ## Privacy
 
-No telemetry, no account with us, no cloud of ours. The running service contacts nobody today. Later it will contact Garmin and what you configure yourself, such as a backup target.
+No telemetry, no account with us, no cloud of ours. The running service contacts only Garmin, if you add a key, and what you configure yourself, such as an identity provider.
 
 The limits:
 

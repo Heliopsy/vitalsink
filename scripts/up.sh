@@ -25,6 +25,6 @@ fi
 scripts/compose.sh up -d --wait
 # An update can bring new dashboards. This also repairs what was missed while Grafana was down.
 scripts/admin.sh dashboards sync || echo "the dashboards are not up to date, try later: just admin dashboards sync" >&2
-echo "vitalsink  http://$(scripts/compose.sh port vitalsink 8080)/readyz"
+echo "vitalsink  http://$(scripts/compose.sh port vitalsink 8080)"
 echo "Grafana    http://$(scripts/compose.sh port grafana 3000)  user admin, password in secrets/grafana_password"
 [ -s secrets/backup_recipient ] || echo "No backups yet, set them up before you add real data: docs/backup.md"

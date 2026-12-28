@@ -6,8 +6,9 @@ The service refuses to start with a role that could see every tenant.
 |---|---|---|
 | Tenants | Row-level security in PostgreSQL. The service role owns nothing and cannot bypass it | Built |
 | Deleting | The service role cannot delete originals or readings. It can only call two functions that check the tenant's setting and the age themselves | Built |
-| Phones | One-time pairing code, then a revocable token per device, stored as a hash | Codes and tokens built, uploads planned |
+| Phones | One-time pairing code, then a revocable token per device, stored as a hash | Built |
 | Garmin key | Encrypted with AES-256-GCM. The key file `secrets/garmin_secret` is outside the database. The operator role can enter a key but not read it, not even encrypted | Built |
+| Web app | A password per person, stored as a slow salted hash, or [single sign-on](web-sso.md). Pages use the same limited role as the rest of the service, and load nothing from other hosts | Built |
 | Dashboards | One organization and one read-only database login per tenant, see [Dashboards](dashboards.md). Local accounts, or optional [OpenID Connect](single-sign-on.md) | Built |
 | Network | Ports on localhost only, `just check-ports` proves it. Phones connect through [private HTTPS](network.md) | Localhost built, HTTPS described but not tested with a phone |
 | Passwords | Files in `secrets/`, made by `just up`, never in git or container settings | Built |
@@ -16,7 +17,7 @@ The service refuses to start with a role that could see every tenant.
 
 ## Deleting health data
 
-`expire_originals` and `expire_readings` are the only way to delete health data without deleting the tenant. They belong to `vitalsink_retention`, a role without login that sees only the current tenant. They decide by the setting in the database, which only the operator can change, never by what the caller says. So a bug in the service cannot delete recent data, or data of a tenant without retention.
+`expire_originals` and `expire_readings` are the only way to delete health data without deleting the tenant. They belong to `vitalsink_retention`, a role without login that sees only the current tenant. They decide by the setting in the database, never by what the caller says. Only the operator can change it, or the person in the [web app](web-app.md#security), through a function that needs their session. So a bug in the service cannot delete recent data, or data of a tenant without retention.
 
 A `DELETE` right for the service with a policy on the age would be simpler. But a policy cannot make sure that the summaries are right and frozen in the same step.
 
@@ -27,7 +28,9 @@ The service cannot change or delete frozen summaries, or reopen a deleted day.
 While running, vitalsink contacts only:
 
 - `https://personal.connectapi.garmin.com`, for tenants with a [Garmin key](garmin.md). The address is fixed in the code and redirects are not followed.
+- An identity provider, if you set one: the [web app](web-sso.md) and [Grafana](single-sign-on.md) ask it at sign-in.
 - A [Temporal server](job-engine.md), if the operator selected one.
+- Your identity provider, if you turned on [single sign-on](web-sso.md). Only when somebody uses that button.
 - The target for copies of the [backup](backup.md), if you set one. The host sends these, not a container.
 
 `just check-traffic` [lists what the containers contact](network.md#outbound-traffic). Installing downloads images and Go modules.

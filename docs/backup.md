@@ -107,7 +107,7 @@ Only into an empty install, one without tenants. Anything else is refused.
 4. Set up backups on this machine, with the same public key: `just backup-setup age1...`
 5. Write your settings into `.env` and run `just up`.
 6. Check `just admin status`, then the [private address](network.md). If the phones find the server under the same address, they go on without pairing.
-7. Grafana starts empty, so set up its users and dashboards again. If you copied the private key to this machine, delete it.
+7. Grafana starts empty, so make its users and dashboards again with `just admin dashboards sync`, and new passwords with `just admin dashboards password <name>`. If you copied the private key to this machine, delete it.
 
 The file is checked completely before anything changes. A wrong key or a damaged file changes nothing. If a restore breaks off later, for example by a power cut, the database is empty and you can repeat it.
 

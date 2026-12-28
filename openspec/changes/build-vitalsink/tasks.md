@@ -3,7 +3,7 @@ No task starts before the plan is approved. Sections 5 and 6 depend on the phone
 ## 1. Decide and verify
 
 - [ ] 1.1 Answer the open questions in design.md
-- [ ] 1.2 Review what the chosen phone app sends, and where, at a fixed commit
+- [x] 1.2 Review what the chosen phone app sends, and where, at a fixed commit
 - [ ] 1.3 Check each planned Garmin path with a real key, entered locally, and record which data exists
 
 ## 2. Foundation
@@ -26,61 +26,66 @@ No task starts before the plan is approved. Sections 5 and 6 depend on the phone
 
 ## 4. Garmin
 
-- [ ] 4.1 Add key entry, encryption, token exchange and expiry warning
-- [ ] 4.2 Add hourly sync and the paced, resumable history import, keeping the MIT notice for anything ported from the fork
-- [ ] 4.3 Choose a maintained Go library for FIT files and import activity files
+- [x] 4.1 Add key entry, encryption, token exchange and expiry warning
+- [x] 4.2 Add hourly sync and the paced, resumable history import, keeping the MIT notice for anything ported from the fork
+- [x] 4.3 Choose a maintained Go library for FIT files and import activity files
 - [ ] 4.4 Compare one week with Garmin Connect
 
 ## 5. Android
 
-- [ ] 5.1 Implement version, pairing, state and batch endpoints
-- [ ] 5.2 Test with recorded synthetic messages: retries, split records, deletions, limits
+- [x] 5.1 Implement version, pairing, state and batch endpoints
+- [x] 5.2 Test with recorded synthetic messages: retries, split records, deletions, limits
 - [ ] 5.3 Build the reviewed commit and sign it with the user's key
 - [ ] 5.4 Compare one week with Samsung Health, including which types are missing
 
 ## 6. iPhone
 
-- [ ] 6.1 Implement health, capabilities, pairing and batch endpoints
-- [ ] 6.2 Test against the published schema and its sample files
+- [x] 6.1 Implement health, capabilities, pairing and batch endpoints
+- [x] 6.2 Test against the published schema and its sample files
 - [ ] 6.3 Pair a real iPhone and compare one week with Apple Health
 
 ## 7. Generic format
 
 After the first phone works.
 
-- [ ] 7.1 Publish the versioned JSON format with examples
-- [ ] 7.2 Add its adapter, off by default, and test valid, invalid and repeated messages
+- [x] 7.1 Publish the versioned JSON format with examples
+- [x] 7.2 Add its adapter, off by default, and test valid, invalid and repeated messages
 
 ## 8. Charts and operations
 
-- [ ] 8.1 Create the Grafana organizations, database logins and dashboards per tenant
-- [ ] 8.2 Add optional single sign-on and test it with Kanidm and Authentik, including unmapped users and a provider that is down
-- [ ] 8.3 Add nightly encrypted backups and a copy on another device
-- [ ] 8.4 Test a full restore. Connect real phones only after this passes
+- [x] 8.1 Create the Grafana organizations, database logins and dashboards per tenant
+- [x] 8.2 Add optional single sign-on and test it with Kanidm and Authentik, including unmapped users and a provider that is down
+- [x] 8.3 Add nightly encrypted backups and a copy on another device
+- [x] 8.4 Test a full restore. Connect real phones only after this passes
 - [ ] 8.5 Set up private HTTPS and check that nothing else is reachable
 - [ ] 8.6 Record outbound traffic during a sync and confirm that only Garmin and the configured identity provider and backup target are contacted
-- [ ] 8.7 Measure RAM, CPU and disk use with one year of synthetic data for five tenants
+- [x] 8.7 Measure RAM, CPU and disk use with one year of synthetic data for five tenants
+- [x] 8.8 Add sign-in, sessions and the page frame of the web app
+- [x] 8.9 Add the today page and the heart, sleep, activity and body pages
+- [x] 8.10 Add devices, Garmin, settings and people
+- [x] 8.11 Add optional single sign-on to the web app
+- [x] 8.12 Test the web app in a browser on a small and a large screen, with two people
 
 ## 9. Insights
 
 Needs several weeks of real data. Imported Garmin history counts.
 
-- [ ] 9.1 Document each formula, its minimum amount of data and its limits
-- [ ] 9.2 Add normal ranges, trends and unusual days
-- [ ] 9.3 Add workout and sleep insights
-- [ ] 9.4 Add links between metrics with sample sizes
-- [ ] 9.5 Add an insights dashboard and test with known synthetic data
+- [x] 9.1 Document each formula, its minimum amount of data and its limits
+- [x] 9.2 Add normal ranges, trends and unusual days
+- [x] 9.3 Add workout and sleep insights
+- [x] 9.4 Add links between metrics with sample sizes
+- [x] 9.5 Add an insights dashboard and test with known synthetic data
 
 ## 10. Temporal option
 
 After sections 1 to 9 work on River.
 
-- [ ] 10.1 Add Temporal behind the same job interface, selected by configuration
-- [ ] 10.2 Run the same job tests on both engines, using a throwaway Temporal server in Podman
-- [ ] 10.3 Test changing engines with unfinished work, and an unreachable Temporal server
+- [x] 10.1 Add Temporal behind the same job interface, selected by configuration
+- [x] 10.2 Run the same job tests on both engines, using a throwaway Temporal server in Podman
+- [x] 10.3 Test changing engines with unfinished work, and an unreachable Temporal server
 
 ## 11. Finish
 
-- [ ] 11.1 Write setup, restore, key renewal and app update guides
+- [x] 11.1 Write setup, restore, key renewal and app update guides
 - [ ] 11.2 Remove test containers, volumes and images
 - [ ] 11.3 Archive this change

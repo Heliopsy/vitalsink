@@ -8,12 +8,12 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/thereisnotime/vitalsink/internal/db"
 	"github.com/thereisnotime/vitalsink/internal/identity"
 )
 
-// The functions in this file need the operator role.
+// The functions in this file need the operator role, or the transaction of the tenant.
 
 // DefaultSleepTarget is 7 hours in minutes, the least that sleep societies recommend for adults.
 const DefaultSleepTarget = 420
@@ -41,7 +41,7 @@ type State struct {
 }
 
 // Show returns the settings of a tenant.
-func Show(ctx context.Context, pool *pgxpool.Pool, tenant string) (Settings, error) {
+func Show(ctx context.Context, pool db.DB, tenant string) (Settings, error) {
 	var s Settings
 	id, err := identity.TenantID(ctx, pool, tenant)
 	if err != nil {
@@ -65,7 +65,7 @@ func Show(ctx context.Context, pool *pgxpool.Pool, tenant string) (Settings, err
 }
 
 // Turn switches one insight on or off. Off removes its results at once.
-func Turn(ctx context.Context, pool *pgxpool.Pool, tenant, name string, on bool) error {
+func Turn(ctx context.Context, pool db.DB, tenant, name string, on bool) error {
 	if !slices.ContainsFunc(formulas, func(f formula) bool { return f.name == name }) {
 		return fmt.Errorf("unknown insight or setting %q, see: vitalsink insights show <tenant>", name)
 	}
@@ -86,7 +86,7 @@ func Turn(ctx context.Context, pool *pgxpool.Pool, tenant, name string, on bool)
 }
 
 // SetSleepTarget changes the target in minutes. Nil is the default.
-func SetSleepTarget(ctx context.Context, pool *pgxpool.Pool, tenant string, minutes *int) error {
+func SetSleepTarget(ctx context.Context, pool db.DB, tenant string, minutes *int) error {
 	return change(ctx, pool, tenant, func(tx pgx.Tx, id string) error {
 		_, err := tx.Exec(ctx, "UPDATE insight_setting SET sleep_target_minutes = $2 WHERE tenant_id = $1", id, minutes)
 		return err
@@ -94,7 +94,7 @@ func SetSleepTarget(ctx context.Context, pool *pgxpool.Pool, tenant string, minu
 }
 
 // SetMaxHeartRate changes the maximum heart rate. Nil turns off what depends on it.
-func SetMaxHeartRate(ctx context.Context, pool *pgxpool.Pool, tenant string, bpm *int) error {
+func SetMaxHeartRate(ctx context.Context, pool db.DB, tenant string, bpm *int) error {
 	return change(ctx, pool, tenant, func(tx pgx.Tx, id string) error {
 		_, err := tx.Exec(ctx, "UPDATE insight_setting SET max_heart_rate = $2 WHERE tenant_id = $1", id, bpm)
 		return err
@@ -102,7 +102,7 @@ func SetMaxHeartRate(ctx context.Context, pool *pgxpool.Pool, tenant string, bpm
 }
 
 // change waits for a running calculation, which could otherwise bring back removed results.
-func change(ctx context.Context, pool *pgxpool.Pool, tenant string, fn func(tx pgx.Tx, id string) error) error {
+func change(ctx context.Context, pool db.DB, tenant string, fn func(tx pgx.Tx, id string) error) error {
 	id, err := identity.TenantID(ctx, pool, tenant)
 	if err != nil {
 		return err

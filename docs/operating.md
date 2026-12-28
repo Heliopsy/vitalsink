@@ -1,8 +1,6 @@
 # Operating
 
-Uploads are not built yet, so a phone cannot use a pairing code so far.
-
-With the [container setup](install.md), run them through `just admin`:
+Most daily tasks are in the [web app](web-app.md). The commands here do the same and more. With the [container setup](install.md), run them through `just admin`:
 
 ```sh
 just admin tenant add --time-zone Europe/Berlin anna
@@ -37,6 +35,8 @@ Without containers, run `vitalsink migrate` first, with `VITALSINK_MIGRATE_URL`.
 | `dashboards sync` | Creates or repairs the dashboards of all tenants |
 | `garmin connect <tenant>` | Enters or replaces a Garmin key, see [Garmin](garmin.md) |
 | `garmin disconnect <tenant>` | Forgets the key. The data stays |
+| `web password <tenant>` | Sets and prints a new password for the [web app](web-app.md) |
+| `web admin <tenant> on\|off` | Decides who may add people there |
 | `help`, `version` | Work without a database |
 
 ## Pairing
@@ -46,8 +46,6 @@ Adapters are `healthlog-sync`, `health-bridge` and `generic`. The label is for y
 A code works once, for 20 minutes, and locks after five wrong attempts. It is shown only once and is not written to the container log. If it is lost or locked, create another one.
 
 ## Messages
-
-No adapter exists yet, so both commands find nothing to show today.
 
 `status` lists per tenant and adapter the last message, how many are stored, waiting or failed, the number of rejected items, readings that came too late and the size of the originals. Too late means that [retention](#deleting-old-data) had already deleted the readings of that day. Types that vitalsink does not know are listed by name. A message waits when the service stopped or the database failed before it was parsed. A job parses it after 15 minutes.
 

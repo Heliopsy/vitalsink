@@ -1,0 +1,38 @@
+/* Devices, settings and people. Colors and basic shapes come from app.css. */
+.items { list-style: none; margin: 0; padding: 0; }
+.items > li { display: grid; gap: .3rem; padding: .8rem 0; border-top: 1px solid var(--line); }
+.items > li:first-child { border-top: 0; }
+
+.card ol:not(.order), .card ul:not(.items) { margin: 0; padding-left: 1.3rem; display: grid; gap: .4rem; }
+.field { max-width: 24rem; }
+.field input { font-weight: 400; }
+.button { min-height: 2.75rem; border-radius: .55rem; }
+.caution { color: var(--warn); border-left: 3px solid; padding-left: .8rem; }
+code, pre, .code { font-family: ui-monospace, monospace; }
+code { font-size: .92em; }
+pre { margin: 0; padding: .7rem; background: var(--ground); border-radius: .55rem; }
+
+summary { cursor: pointer; padding: .55rem 0; font-weight: 600; border-radius: .4rem; }
+summary .hint { font-weight: 400; margin-left: .4rem; }
+details[open] > summary { margin-bottom: .5rem; }
+.ask > summary { color: var(--soft); font-weight: 500; }
+.ask[open] { padding: 0 .9rem .9rem; border: 1px solid var(--line); border-radius: .6rem; }
+
+.choices { border: 0; margin: 0; padding: 0; min-width: 0; display: grid; gap: .3rem; }
+.choices legend { padding: 0 0 .3rem; font-weight: 600; }
+.choice { display: flex; gap: .7rem; align-items: flex-start; padding: .4rem 0; }
+.choice input { flex: none; margin: .1rem 0 0; padding: 0; accent-color: var(--accent); }
+.choice .hint { display: block; font-weight: 400; }
+
+.facts { margin: 0; display: grid; gap: .8rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); }
+.facts dt { color: var(--soft); font-size: .9rem; }
+.facts dd { margin: 0; font-weight: 600; }
+
+.order { margin: 0 0 .6rem; padding: 0; list-style: none; }
+.order li { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; padding: .4rem 0; border-top: 1px solid var(--line); }
+.order li > span { flex: 1 1 10rem; min-width: 0; }
+
+.pairing { display: grid; gap: var(--gap); grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); align-items: start; }
+.code { font-size: 1.25rem; font-weight: 700; letter-spacing: .04em; }
+/* Dark on light in both modes, because scanners expect that. */
+.qr { width: 100%; max-width: 26rem; border-radius: .4rem; forced-color-adjust: none; }

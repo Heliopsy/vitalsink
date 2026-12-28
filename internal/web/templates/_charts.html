@@ -1,0 +1,66 @@
+{{define "health-head"}}<link rel="stylesheet" href="{{asset "charts.css"}}">
+<script src="{{asset "charts.js"}}" defer></script>{{end}}
+
+{{define "marks"}}
+{{- range .Shaded}}<rect class="nodata" x="{{.X}}" width="{{.Width}}" y="0" height="{{$.Height}}"/>{{end}}
+{{- if .Bands}}<svg viewBox="0 0 1000 {{.Height}}" width="100%" height="{{.Height}}" preserveAspectRatio="none">{{range .Bands}}<path class="{{.Class}}" d="{{.D}}"/>{{end}}</svg>{{end}}
+{{- if .Bars}}<svg width="100%" height="{{.Height}}">{{range .Bars}}<rect class="bar {{.Class}}" x="{{.X}}" width="{{.Width}}" y="{{.Y}}" height="{{.Height}}" rx="{{if and $.Legend (eq $.Kind "bars")}}1.5{{else}}3{{end}}"/>{{end}}</svg>{{end}}
+{{- if .Lines}}<svg viewBox="0 0 1000 {{.Height}}" width="100%" height="{{.Height}}" preserveAspectRatio="none">{{range .Lines}}<path class="line {{.Class}}" d="{{.D}}" vector-effect="non-scaling-stroke"/>{{end}}</svg>{{end}}
+{{- range .Dots}}<circle class="dot {{.Class}}" cx="{{.X}}" cy="{{.Y}}" r="3"/>{{end}}
+{{- end}}
+
+{{define "headline"}}<p class="figure"><span class="value">{{.Value}}{{with .Unit}} <span class="unit">{{.}}</span>{{end}}</span> <span class="hint">{{.Text}}</span></p>{{end}}
+
+{{define "chart"}}<section class="card chart c-{{.Hue}} k-{{.Kind}}">
+<header><h2>{{.Title}}</h2>
+{{with .Headline}}{{template "headline" .}}{{end}}</header>
+<div class="picture">
+<div class="plot" data-slots="{{.Slots}}" data-label="{{.Title}}" role="img" aria-label="Chart: {{.Title}}. The values are in the table below it.">
+<svg width="100%" height="{{.Full}}" aria-hidden="true">
+{{range $i, $g := .Grid}}<line class="grid-line" x1="0" x2="100%" y1="{{.Y}}" y2="{{.Y}}"/>{{end}}
+{{template "marks" .}}
+{{with .Target}}<line class="target" x1="0" x2="100%" y1="{{.Y}}" y2="{{.Y}}"/>{{end}}
+{{range .Labels}}<text x="{{.X}}" y="{{$.Full}}" dy="-5" text-anchor="{{.Anchor}}">{{.Text}}</text>{{end}}
+</svg></div>
+<svg class="axis" height="{{.Full}}" aria-hidden="true">{{range .Grid}}<text x="100%" y="{{.TextY}}" text-anchor="end">{{.Text}}</text>{{end}}</svg>
+</div>
+{{if or .Legend .Missing .Target}}<ul class="legend">{{range .Legend}}<li><span class="key {{.Class}}"></span>{{.Text}}</li>{{end}}{{with .Target}}<li><span class="key dash"></span>{{.Text}}</li>{{end}}{{if .Missing}}<li><span class="key nodata"></span>No data</li>{{end}}</ul>{{end}}
+{{range .Notes}}<p class="hint">{{.}}</p>{{end}}
+<details class="values"><summary>Show as a table<span class="hidden">: {{.Title}}</span></summary>
+<div class="scroll" tabindex="0" role="region" aria-label="Values of {{.Title}}"><table>
+<thead><tr>{{range .Columns}}<th scope="col"{{with .Class}} data-key="{{.}}"{{end}}>{{.Text}}</th>{{end}}</tr></thead>
+<tbody>{{range .Rows}}<tr data-slot="{{.Slot}}"><th scope="row">{{.Label}}</th>{{range .Cells}}<td>{{.}}</td>{{else}}<td class="hint" colspan="{{$.Span}}">no data</td>{{end}}</tr>{{end}}</tbody>
+</table></div></details>
+</section>{{end}}
+
+{{define "spark"}}<svg class="spark k-{{.Kind}}" width="100%" height="{{.Height}}" aria-hidden="true">{{template "marks" .}}</svg>{{end}}
+
+{{define "night"}}<div class="night{{if .Lanes}} timed{{end}}">
+{{template "shares" .}}
+{{if .Lanes}}<svg class="lanes" width="100%" height="100" role="img" aria-label="{{.Text}}">{{range .Lanes}}<rect class="{{.Class}}" x="{{.X}}" width="{{.Width}}" y="{{.Y}}" height="22" rx="3"/>{{end}}</svg>{{end}}
+<p class="ends"><span>{{.From}}</span><span>{{.To}}</span></p>
+{{if .Legend}}<ul class="legend">{{range .Legend}}<li><span class="key {{.Class}}"></span>{{.Text}} <strong>{{.Time}}</strong></li>{{end}}</ul>{{end}}
+</div>{{end}}
+
+{{define "shares"}}{{if .Shares}}<svg class="shares" width="100%" height="10" role="img" aria-label="{{.Text}}">{{range .Shares}}<rect class="{{.Class}}" x="{{.X}}" width="{{.Width}}" height="10"/>{{end}}</svg>{{end}}{{end}}
+
+{{define "small-card"}}<article class="card small c-{{.Hue}}{{if .Night}} wide{{end}}">
+<header><span class="chip">{{template "icon" .Icon}}</span><h2>{{.Name}}</h2></header>
+<div class="now"><p class="value">{{.Value}}{{with .Unit}} <span class="unit">{{.}}</span>{{end}}</p><p class="when">{{.When}}</p>
+{{range .Lines}}<p class="hint">{{.}}</p>{{end}}
+{{if .Direction}}<p class="state">{{template "icon" .Direction}} {{if eq .Direction "up"}}Above{{else}}Below{{end}} your normal range</p>{{end}}
+{{with .Night}}{{template "night" .}}{{end}}</div>
+{{with .Spark}}<div class="before">{{template "spark" .}}{{if $.Night}}<p class="ends"><span>{{$.Since}}</span><span>{{$.Until}}</span></p>{{end}}</div>{{end}}
+</article>{{end}}
+
+{{define "card-table"}}<details class="card values"><summary>{{.Title}}</summary>
+<div class="scroll" tabindex="0" role="region" aria-label="Values as a table"><table>
+<thead><tr><th scope="col">{{.First}}</th>{{range .Columns}}<th scope="col">{{.}}</th>{{end}}</tr></thead>
+<tbody>{{range .Rows}}<tr><th scope="row">{{.Label}}</th>{{range .Cells}}<td>{{.}}</td>{{end}}</tr>{{end}}</tbody>
+</table></div></details>{{end}}
+
+{{define "periods"}}<nav class="periods" aria-label="Period">{{range .Choices}}<a href="{{.Address}}"{{if .On}} aria-current="true"{{end}}>{{.Text}}</a>{{end}}</nav>{{if .Weekly}}<p class="hint">Each bar or point stands for one week.</p>{{end}}{{end}}
+
+{{define "charts"}}{{if .Charts}}<div class="charts">{{range .Charts}}{{template "chart" .}}{{end}}</div>
+{{else if .Any}}<p class="card hint">Nothing was measured in this period. Try a longer one.</p>
+{{else}}<section class="card empty"><h2>No data here yet</h2><p>Your devices have not sent anything for this page.</p><p><a class="button" href="/devices">Go to your devices</a></p></section>{{end}}{{end}}

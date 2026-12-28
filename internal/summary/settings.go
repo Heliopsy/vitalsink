@@ -7,10 +7,11 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
-	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/thereisnotime/vitalsink/internal/db"
 )
 
-// The functions in this file need the operator role.
+// The functions in this file need the operator role, or the transaction of the tenant.
 
 // Setting says which summaries a metric gets.
 type Setting struct {
@@ -26,7 +27,7 @@ type Source struct {
 }
 
 // Settings returns the setting of every metric, defaults included.
-func Settings(ctx context.Context, pool *pgxpool.Pool, tenant string) ([]Setting, error) {
+func Settings(ctx context.Context, pool db.DB, tenant string) ([]Setting, error) {
 	id, err := tenantID(ctx, pool, tenant)
 	if err != nil {
 		return nil, err
@@ -38,7 +39,7 @@ func Settings(ctx context.Context, pool *pgxpool.Pool, tenant string) ([]Setting
 }
 
 // Set changes a setting and marks all days that have data, so the next rebuild applies it.
-func Set(ctx context.Context, pool *pgxpool.Pool, tenant string, s Setting) error {
+func Set(ctx context.Context, pool db.DB, tenant string, s Setting) error {
 	return pgx.BeginFunc(ctx, pool, func(tx pgx.Tx) error {
 		id, metric, err := lookup(ctx, tx, tenant, s.Metric)
 		if err != nil {
@@ -68,7 +69,7 @@ func Set(ctx context.Context, pool *pgxpool.Pool, tenant string, s Setting) erro
 }
 
 // Order returns all sources of a tenant, best first, as the combined views rank them.
-func Order(ctx context.Context, pool *pgxpool.Pool, tenant, metric string) ([]Source, error) {
+func Order(ctx context.Context, pool db.DB, tenant, metric string) ([]Source, error) {
 	id, metricID, err := lookup(ctx, pool, tenant, metric)
 	if err != nil {
 		return nil, err
@@ -81,7 +82,7 @@ func Order(ctx context.Context, pool *pgxpool.Pool, tenant, metric string) ([]So
 }
 
 // SetOrder replaces the order for one metric. No sources means the default order.
-func SetOrder(ctx context.Context, pool *pgxpool.Pool, tenant, metric string, sources []int64) error {
+func SetOrder(ctx context.Context, pool db.DB, tenant, metric string, sources []int64) error {
 	err := pgx.BeginFunc(ctx, pool, func(tx pgx.Tx) error {
 		id, metricID, err := lookup(ctx, tx, tenant, metric)
 		if err != nil {

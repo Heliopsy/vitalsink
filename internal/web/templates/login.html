@@ -1,0 +1,10 @@
+{{define "content"}}<section class="card narrow">
+<h1>vitalsink</h1>
+<form method="post" action="/login" class="stack">
+<label>Name <input name="name" value="{{.Data.Name}}" autocomplete="username" autocapitalize="none" spellcheck="false" required {{if not .Data.Name}}autofocus{{end}}></label>
+<label>Password <input name="password" type="password" autocomplete="current-password" required {{if .Data.Name}}autofocus{{end}}></label>
+<button>Sign in</button>
+</form>
+{{with .Data.Provider}}<a class="button quiet" href="/login/sso">Sign in with {{.}}</a>
+{{end}}<p class="hint">No password yet? The person who runs this server can make one.</p>
+</section>{{end}}

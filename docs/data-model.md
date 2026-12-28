@@ -29,7 +29,7 @@
 | `garmin_pace` | When the next request to Garmin may start, for all tenants together |
 | `backup_state` | One row: last backup, its size, last copy, last error |
 
-`internal/ingest` stores messages, readings and sessions. No adapter uses it yet, so the health tables stay empty. The full design is in the [build plan](../openspec/changes/build-vitalsink/design.md).
+`internal/ingest` stores messages, readings and sessions. The full design is in the [build plan](../openspec/changes/build-vitalsink/design.md).
 
 The schema `river` belongs to the job engine and holds its queue. Jobs have no arguments, so it contains only job names, times and error messages. Lost queue entries are no problem: jobs find their work in the tables above.
 
@@ -39,7 +39,7 @@ The schema `river` belongs to the job engine and holds its queue. Jobs have no a
 
 The service role has rights on the parent tables only, so reading a partition directly is refused. Partitions have the same policies as their parent.
 
-The service has to resolve a token or pairing code before it knows the tenant. It does so only through the functions `authenticate_token` and `redeem_pairing_code`. They belong to `vitalsink_identity`, a role without login that can reach nothing but these two tables and the ids of tenants. The functions `tenants_to_summarise`, `tenants_with_retention`, `tenants_with_waiting_messages`, `tenants_with_garmin` and `tenants_for_insights` return those ids.
+The service has to resolve a token or pairing code before it knows the tenant. It does so only through the functions `authenticate_token` and `redeem_pairing_code`. They belong to `vitalsink_identity`, a role without login that can reach nothing but these two tables and the ids of tenants. `web_person` turns the exact name of one tenant into its id, for people whom an identity provider has signed in. The functions `tenants_to_summarise`, `tenants_with_retention`, `tenants_with_waiting_messages`, `tenants_with_garmin` and `tenants_for_insights` return those ids.
 
 ## Dashboards
 

@@ -1,6 +1,6 @@
 # Install
 
-**Early.** It starts the database, the service and Grafana. What works so far is in the [README](../README.md).
+Starts the database, the service with the web app, and Grafana.
 
 ## Needs
 
@@ -30,7 +30,7 @@ The first run downloads the images, builds the service and creates passwords in 
 
 | Service | Address | Sign-in |
 |---|---|---|
-| vitalsink | `http://127.0.0.1:8080/readyz` | none, answers `ok` |
+| vitalsink | `http://127.0.0.1:8080` | a person and their password, see [web app](web-app.md) |
 | Grafana | `http://127.0.0.1:3001` | `admin`, password in `secrets/grafana_password` |
 | PostgreSQL | not reachable from outside the containers | |
 
@@ -58,6 +58,20 @@ just up
 ```
 
 If the update changes the database, `just up` makes a [backup](backup.md#before-updates) first, and stops if that fails.
+
+Each build leaves the image of the one before, about 1.6 GB, some of it shared. `podman image prune` removes all images on this machine that have no name.
+
+## Size
+
+Measured with a year of invented data for five people, 690,000 readings with a pulse every 5 minutes. A real watch can send much more.
+
+| Part | Memory | |
+|---|---|---|
+| vitalsink | 23 MB | |
+| PostgreSQL | 254 MB | 491 MB of data, plus up to about 1 GB for its log |
+| Grafana | 266 MB | |
+
+At rest all three together use about 4 percent of one processor core. The summaries and insights of that year took 6 seconds.
 
 ## Stop
 

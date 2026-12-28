@@ -1,0 +1,11 @@
+{{define "head"}}{{template "health-head"}}{{end}}
+{{define "content"}}{{with .Data}}<p class="back"><a href="/activity">All activity</a></p>
+<header class="page c-activity"><span class="chip">{{template "icon" .Icon}}</span><div><h1>{{.Name}}</h1><p class="hint">{{.When}}</p></div></header>
+<dl class="card facts">{{range .Figures}}<div><dt>{{.Text}}</dt><dd>{{.Value}}{{with .Unit}} <span class="unit">{{.}}</span>{{end}}</dd></div>{{end}}</dl>
+<div class="charts">{{range .Charts}}{{template "chart" .}}{{end}}
+{{if .Zones}}<section class="card c-heart"><h2>Time in pulse zones</h2>
+<ul class="zones">{{range .Zones}}<li><span>{{.Name}} <span class="hint">{{.Range}}</span></span><span>{{.Time}}</span><svg width="100%" height="8" aria-hidden="true"><rect class="track" width="100%" height="8" rx="4"/><rect class="s1" width="{{.Width}}" height="8" rx="4"/></svg></li>{{end}}</ul>
+<p class="hint">Calculated from your maximum pulse of {{.MaxHR}} bpm.</p></section>{{end}}</div>
+{{if not .HasPulse}}<p class="hint">{{.Device}} sent no pulse curve for this workout.</p>{{end}}
+<p class="hint">Recorded by {{.Device}}</p>
+{{end}}{{end}}

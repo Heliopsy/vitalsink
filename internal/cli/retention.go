@@ -81,8 +81,7 @@ func period(s string, old *int) (*int, error) {
 }
 
 func setRetention(ctx context.Context, pool *pgxpool.Pool, tenant string, old, p retention.Policy, confirm string, in io.Reader, out io.Writer) error {
-	shorter := func(days, before *int) bool { return days != nil && (before == nil || *days < *before) }
-	moreOriginals, moreReadings := shorter(p.Originals, old.Originals), shorter(p.Readings, old.Readings)
+	moreOriginals, moreReadings := p.Shorter(old)
 	if moreOriginals || moreReadings {
 		if err := printDue(ctx, pool, tenant, p, out); err != nil {
 			return err
@@ -108,7 +107,7 @@ func setRetention(ctx context.Context, pool *pgxpool.Pool, tenant string, old, p
 	if err := printf(out, "%s keeps originals %s and readings %s.\n", tenant, keep(p.Originals), keep(p.Readings)); err != nil {
 		return err
 	}
-	if shorter(old.Originals, p.Originals) || shorter(old.Readings, p.Readings) {
+	if a, b := old.Shorter(p); a || b {
 		return printf(out, "Data that was already deleted does not come back.\n")
 	}
 	return nil

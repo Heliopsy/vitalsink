@@ -21,6 +21,7 @@ import (
 	"github.com/thereisnotime/vitalsink/internal/jobs"
 	"github.com/thereisnotime/vitalsink/internal/retention"
 	"github.com/thereisnotime/vitalsink/internal/summary"
+	"github.com/thereisnotime/vitalsink/internal/web"
 )
 
 // Run serves until ctx is cancelled, then lets open requests finish and cancels running jobs.
@@ -44,7 +45,7 @@ func Run(ctx context.Context, cfg config.Config) error {
 			return err
 		}
 	}
-	h, err := handler(pool, cfg.Adapters, in)
+	h, err := handler(pool, cfg, in)
 	if err != nil {
 		return err
 	}
@@ -113,7 +114,7 @@ func checkRole(ctx context.Context, pool *pgxpool.Pool) error {
 	return nil
 }
 
-func handler(pool *pgxpool.Pool, enabled []string, in *ingest.Ingester) (http.Handler, error) {
+func handler(pool *pgxpool.Pool, cfg config.Config, in *ingest.Ingester) (http.Handler, error) {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {
 		_, _ = w.Write([]byte("ok\n"))
@@ -128,16 +129,20 @@ func handler(pool *pgxpool.Pool, enabled []string, in *ingest.Ingester) (http.Ha
 		}
 		_, _ = w.Write([]byte("ok\n"))
 	})
-	return mux, adapters.Mount(mux, enabled, pool, in)
+	if err := web.Routes(mux, pool, cfg); err != nil {
+		return nil, err
+	}
+	return mux, adapters.Mount(mux, cfg.Adapters, pool, in)
 }
 
 func serve(ctx context.Context, ln net.Listener, h http.Handler, engine jobs.Engine) error {
 	srv := &http.Server{
 		Handler:           h,
 		ReadHeaderTimeout: 5 * time.Second,
-		ReadTimeout:       30 * time.Second,
-		WriteTimeout:      30 * time.Second,
-		IdleTimeout:       time.Minute,
+		// A phone on a slow line may send years of history.
+		ReadTimeout:  5 * time.Minute,
+		WriteTimeout: 5 * time.Minute,
+		IdleTimeout:  time.Minute,
 	}
 	failed := make(chan error, 1)
 	go func() { failed <- srv.Serve(ln) }()

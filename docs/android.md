@@ -47,6 +47,8 @@ scripts/build-android-app.sh --accept-android-licenses
 
 The result is `bin/healthlog-sync.apk`, signed with a key in `secrets/android/` that is created on the first run. The key is never in the container that has network access.
 
+The script builds one reviewed version. After an update of vitalsink that names a newer one, run it again and install the new file over the old app.
+
 **Keep a copy of `secrets/android/`.** Android installs an update only if it has the same key. Without it you must uninstall the app and pair again. Nothing is lost on the server.
 
 The containers are removed. To free the space of the image too, use `podman rmi` with the name in the script.
@@ -64,6 +66,8 @@ VITALSINK_ADAPTERS=healthlog-sync
 The app refuses plain HTTP and certificates from a private authority, so the phone needs the [private HTTPS address](network.md). `https://<address>/api/version` must open in the phone's browser.
 
 ## 3. Pair
+
+The [web app](web-app.md) does this under **Devices**, with a QR code to scan. Or on the server:
 
 ```sh
 just admin pair anna healthlog-sync "Anna's phone" --url https://health.example.org

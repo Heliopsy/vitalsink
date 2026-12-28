@@ -15,6 +15,8 @@ Use one iPhone per person. Two phones with the same Apple account would send the
 
 ## Pair
 
+In the [web app](web-app.md), open **Devices**, or on the server:
+
 ```sh
 just admin pair --url https://vitalsink.example anna health-bridge "Anna's iPhone"
 ```

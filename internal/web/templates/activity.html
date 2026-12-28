@@ -1,0 +1,10 @@
+{{define "head"}}{{template "health-head"}}{{end}}
+{{define "content"}}{{with .Data}}<header class="page"><h1>Activity</h1></header>
+{{template "periods" .Period}}
+{{template "charts" .}}
+{{with .Workouts}}{{if .Rows}}<section class="card c-activity" id="workouts"><h2>Workouts</h2>
+<ul class="workouts">{{range .Rows}}<li><span class="chip">{{template "icon" .Icon}}</span><div class="what"><a href="{{.Address}}">{{.Name}}</a><span class="hint">{{.When}}</span></div>
+<dl><div><dt>Time</dt><dd>{{.Time}}</dd></div>{{with .Distance}}<div><dt>Distance</dt><dd>{{.}}</dd></div>{{end}}{{with .Pulse}}<div class="pulse"><dt>Average pulse</dt><dd>{{.}}</dd></div>{{end}}</dl></li>{{end}}</ul>
+{{if or .Newer .Older}}<nav class="row" aria-label="More workouts">{{with .Newer}}<a href="{{.}}">Newer</a>{{end}}<span class="hint">{{.First}} to {{.Last}} of {{.Total}}</span>{{with .Older}}<a href="{{.}}">Older</a>{{end}}</nav>{{end}}
+</section>{{end}}{{end}}
+{{end}}{{end}}

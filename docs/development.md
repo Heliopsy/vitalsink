@@ -31,6 +31,8 @@ A job is a `jobs.Job` in the list in `server.Run`. It must be safe to repeat, fi
 
 `just test-temporal` runs the tests of both engines with a throwaway Temporal server, in about a minute. `just test` skips the Temporal half. A test in `onEachEngine` runs on both.
 
+`just test-dashboards` tests the dashboards and Grafana's sign-in with a throwaway Grafana.
+
 ### Upgrading River
 
 River's tables come from our migrations, not from its own command, because the service must not own tables.
@@ -42,6 +44,17 @@ River's tables come from our migrations, not from its own command, because the s
    go run github.com/riverqueue/river/cmd/river@<version> migrate-get --version 9 --schema river --up
    ```
 4. Put them into a new migration. Wrap functions and `DO` blocks in `-- +goose StatementBegin` and `StatementEnd`. Grant `vitalsink_app` rights on new tables only if the tests need them.
+
+## Demo data
+
+```sh
+echo VITALSINK_ADAPTERS=generic >> .env   # or add generic to the list that is there
+just up
+just demo
+just admin web password demo
+```
+
+This fills a person `demo` with 120 days of invented data. `just admin tenant delete demo` removes it.
 
 ## Containers
 

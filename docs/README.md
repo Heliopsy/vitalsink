@@ -1,11 +1,10 @@
 # Documentation
 
-[Install](install.md) and [Operating](operating.md) describe what works today. The other pages also describe the plan and say what exists.
-
 | Page | Content |
 |---|---|
 | [Install](install.md) | Start it with Podman |
 | [Private network](network.md) | HTTPS for phones, checks of ports and outbound traffic |
+| [Web app](web-app.md) | Sign in, pair devices, settings, people |
 | [Backups](backup.md) | Nightly backup, copy, restore, what to keep |
 | [Android phone](android.md) | Build the app, pair it, what it sends |
 | [Architecture](architecture.md) | Parts and how data flows |
@@ -16,7 +15,8 @@
 | [iPhone](iphone.md) | Connect Apple Health, what the app sends, known gaps |
 | [Garmin](garmin.md) | Enter and renew a key, what arrives, what is missing |
 | [Dashboards](dashboards.md) | Give people access, what the charts show, how they are kept apart |
-| [Single sign-on](single-sign-on.md) | Sign in with Kanidm, Authentik or another provider |
+| [Single sign-on](single-sign-on.md) | Sign in to Grafana with Kanidm, Authentik or another provider |
+| [Single sign-on in the web app](web-sso.md) | Kanidm, Authentik or another provider, which group is which person |
 | [Security](security.md) | Isolation, secrets, sign-in, outbound traffic |
 | [Operating](operating.md) | Commands for tenants, devices, summaries and source order |
 | [Job engine](job-engine.md) | River or Temporal for background jobs |
