@@ -20,6 +20,8 @@ for name in owner app admin grafana; do
     password="$(openssl rand -hex 32)"
     write "${name}_password" "$password"
 done
+# Encrypts the Garmin keys in the database.
+write garmin_secret "$(openssl rand -hex 32)"
 for name in owner app admin; do
     password="$(cat "secrets/${name}_password")"
     write "${name}_url" "postgres://vitalsink_$name:$password@postgres:5432/vitalsink?sslmode=disable"

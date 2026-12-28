@@ -128,6 +128,9 @@ func operate(ctx context.Context, url string, args []string, in io.Reader, out i
 			if err := printf(out, "\n"); err != nil {
 				return err
 			}
+			if err := printGarmin(ctx, pool, out); err != nil {
+				return err
+			}
 			if err := printMessages(ctx, pool, out); err != nil {
 				return err
 			}

@@ -9,6 +9,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/thereisnotime/vitalsink/internal/adapters/garmin"
 	"github.com/thereisnotime/vitalsink/internal/adapters/generic"
 	"github.com/thereisnotime/vitalsink/internal/adapters/healthbridge"
 	"github.com/thereisnotime/vitalsink/internal/adapters/healthlog"
@@ -22,6 +23,7 @@ var Parsers = map[string]ingest.Parser{
 	"generic":         generic.Parser,
 	healthlog.Name:    healthlog.Parser,
 	healthbridge.Name: healthbridge.Parser,
+	garmin.Name:       garmin.Parser,
 }
 
 // routes adds the addresses of the adapters that receive data over HTTP.

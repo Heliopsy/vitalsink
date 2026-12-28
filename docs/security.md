@@ -7,7 +7,7 @@ The service refuses to start with a role that could see every tenant.
 | Tenants | Row-level security in PostgreSQL. The service role owns nothing and cannot bypass it | Built |
 | Deleting | The service role cannot delete originals or readings. It can only call two functions that check the tenant's setting and the age themselves | Built |
 | Phones | One-time pairing code, then a revocable token per device, stored as a hash | Codes and tokens built, uploads planned |
-| Garmin key | Encrypted with AES-256-GCM. The key file is outside the database | Planned |
+| Garmin key | Encrypted with AES-256-GCM. The key file `secrets/garmin_secret` is outside the database. The operator role can enter a key but not read it, not even encrypted | Built |
 | Dashboards | Local accounts, or optional OpenID Connect with Kanidm, Authentik and others | Planned. Grafana has one local administrator |
 | Network | Ports on localhost only. Phones connect through private HTTPS | Localhost built, HTTPS planned |
 | Passwords | Files in `secrets/`, made by `just up`, never in git or container settings | Built |
@@ -24,9 +24,9 @@ The service cannot change or delete frozen summaries, or reopen a deleted day.
 
 ## Outbound traffic
 
-Today: none while running. Installing downloads images and Go modules.
+While running: `https://personal.connectapi.garmin.com`, only for tenants with a [Garmin key](garmin.md). The address is fixed in the code and redirects are not followed. Installing downloads images and Go modules.
 
-Planned: Garmin, and whatever the operator configures: an identity provider, a backup target, Temporal. Nothing else.
+Planned: whatever the operator configures: an identity provider, a backup target, Temporal. Nothing else.
 
 ## Known limits
 

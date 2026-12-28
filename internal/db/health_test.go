@@ -27,6 +27,7 @@ var healthTables = []string{
 	"source", "raw_message", "reading", "session", "session_stage", "summary",
 	"insight", "dirty_period", "metric_setting", "source_priority", "deleted_record",
 	"retention", "expired_day", "expired_record", "kept_day",
+	"garmin_account", "garmin_key", "garmin_answer",
 }
 
 type person struct {
@@ -105,6 +106,9 @@ func (f fixture) addPerson(t *testing.T, name string) person {
 	mustExec(t, f.owner, "INSERT INTO expired_day VALUES ($1, $2, 1, $3::date)", p.id, p.source, day)
 	mustExec(t, f.owner, "INSERT INTO expired_record VALUES ($1, $2, 'r', now())", p.id, p.source)
 	mustExec(t, f.owner, "INSERT INTO kept_day VALUES ($1, $2, 1, $3::date, 1, 'test')", p.id, p.source, day)
+	mustExec(t, f.admin, "INSERT INTO garmin_account (tenant_id, key_expires_at, imported_from) VALUES ($1, now(), $2::date)", p.id, day)
+	mustExec(t, f.admin, "INSERT INTO garmin_key VALUES ($1, 'sealed')", p.id)
+	mustExec(t, f.owner, "INSERT INTO garmin_answer VALUES ($1, 'test', 'test', sha256('{}'))", p.id)
 	mustExec(t, f.admin, "INSERT INTO metric_setting (tenant_id, metric_id) VALUES ($1, 1)", p.id)
 	mustExec(t, f.admin, "INSERT INTO source_priority VALUES ($1, 1, $2, 1)", p.id, p.source)
 	return p

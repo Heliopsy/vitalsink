@@ -32,6 +32,8 @@ Without containers, run `vitalsink migrate` first, with `VITALSINK_MIGRATE_URL`.
 | `insights set <tenant> max-heart-rate <bpm>\|unset` | Needed for heart rate zones and training load |
 | `retention show <tenant>` | Shows the periods and what is due now |
 | `retention set <tenant> [--originals <days>\|off] [--readings <days>\|off]` | Changes them, see [deleting old data](#deleting-old-data) |
+| `garmin connect <tenant>` | Enters or replaces a Garmin key, see [Garmin](garmin.md) |
+| `garmin disconnect <tenant>` | Forgets the key. The data stays |
 | `help`, `version` | Work without a database |
 
 ## Pairing
@@ -94,7 +96,7 @@ The database reuses the freed space, but the files do not get smaller.
 
 ## Background jobs
 
-Jobs run inside the service, on a queue in PostgreSQL. Today there are four:
+Jobs run inside the service, on a queue in PostgreSQL. Garmin has its own two, see [Garmin](garmin.md#what-happens). The others:
 
 | Job | Interval | Work |
 |---|---|---|

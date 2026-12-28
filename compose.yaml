@@ -52,7 +52,8 @@ services:
       VITALSINK_LISTEN: 0.0.0.0:8080
       VITALSINK_DATABASE_URL_FILE: /run/secrets/app_url
       VITALSINK_ADAPTERS: ${VITALSINK_ADAPTERS:-}
-    secrets: [app_url]
+      VITALSINK_GARMIN_SECRET_FILE: /run/secrets/garmin_secret
+    secrets: [app_url, garmin_secret]
     ports: ["127.0.0.1:${VITALSINK_PORT:-8080}:8080"]
     depends_on:
       migrate: {condition: service_completed_successfully}
@@ -73,7 +74,8 @@ services:
       VITALSINK_ADMIN_URL_FILE: /run/secrets/admin_url
       # Only "replay" uses it, because the operator role cannot write readings.
       VITALSINK_DATABASE_URL_FILE: /run/secrets/app_url
-    secrets: [admin_url, app_url]
+      VITALSINK_GARMIN_SECRET_FILE: /run/secrets/garmin_secret
+    secrets: [admin_url, app_url, garmin_secret]
 
   grafana:
     <<: *hardening
@@ -114,4 +116,5 @@ secrets:
   app_url: {file: secrets/app_url}
   admin_password: {file: secrets/admin_password}
   admin_url: {file: secrets/admin_url}
+  garmin_secret: {file: secrets/garmin_secret}
   grafana_password: {file: secrets/grafana_password}

@@ -8,7 +8,7 @@
 | `metric` | Name, unit and kind: sample, total or score |
 | `raw_message` | Originals, compressed by PostgreSQL, with adapter, message kind and device for replay. Also what the last parsing left out: unknown types, the number of rejected items and the readings that came too late |
 | `reading` | One value with time, source and unit |
-| `session`, `session_stage` | Sleep and workouts. Route and workout curve are in `session.details` |
+| `session`, `session_stage` | Sleep and workouts. Totals, route and workout curve are in [`session.details`](#session-details) |
 | `deleted_record` | Record ids a source reported as deleted, also those never seen |
 | `summary` | Hourly and daily figures per source. `hour_at` is empty for the whole day |
 | `insight` | Calculated patterns with a formula version, see [insights](insights.md) |
@@ -23,6 +23,10 @@
 | `expired_record` | Newest version of a deleted record, if an older one is still hidden on another day |
 | `kept_day` | Days that are old enough but could not be deleted in the last run |
 | `job_state` | Last success and last error of each background job |
+| `garmin_account` | State of a person's [Garmin connection](garmin.md#state): end of the key, last success, last error, progress of the history. Holds no secret |
+| `garmin_key` | The encrypted key. Only the service can read it |
+| `garmin_answer` | Hash of the last answer per question, so that unchanged ones are not stored again |
+| `garmin_pace` | When the next request to Garmin may start, for all tenants together |
 
 `internal/ingest` stores messages, readings and sessions. No adapter uses it yet, so the health tables stay empty. The full design is in the [build plan](../openspec/changes/build-vitalsink/design.md).
 
@@ -34,7 +38,7 @@ The schema `river` belongs to the job engine and holds its queue. Jobs have no a
 
 The service role has rights on the parent tables only, so reading a partition directly is refused. Partitions have the same policies as their parent.
 
-The service has to resolve a token or pairing code before it knows the tenant. It does so only through the functions `authenticate_token` and `redeem_pairing_code`. They belong to `vitalsink_identity`, a role without login that can reach nothing but these two tables and the ids of tenants. The functions `tenants_to_summarise`, `tenants_with_retention`, `tenants_with_waiting_messages` and `tenants_for_insights` return those ids.
+The service has to resolve a token or pairing code before it knows the tenant. It does so only through the functions `authenticate_token` and `redeem_pairing_code`. They belong to `vitalsink_identity`, a role without login that can reach nothing but these two tables and the ids of tenants. The functions `tenants_to_summarise`, `tenants_with_retention`, `tenants_with_waiting_messages`, `tenants_with_garmin` and `tenants_for_insights` return those ids.
 
 ## Rules
 
@@ -50,6 +54,32 @@ The service has to resolve a token or pairing code before it knows the tenant. I
 - **Days** follow the reading's local time. `offset_minutes` is empty when the source gave none, and the tenant's time zone applies.
 - **Retention** is off by default, see [below](#retention).
 
+## Session details
+
+`session.details` is one JSON object. Every field is optional, and a source leaves out what it does not know.
+
+| Field | Content |
+|---|---|
+| `totals` | Workout: `distance_m`, `energy_kcal`, `avg_hr`, `max_hr`, `elevation_gain_m`. Sleep: `asleep_s`, `deep_s`, `light_s`, `rem_s`, `awake_s` |
+| `curve` | Workout: a list of points in the order they were recorded |
+
+A point has `t`, the seconds since the start of the session, and what was measured then:
+
+| Field | Unit |
+|---|---|
+| `hr` | beats per minute |
+| `speed` | m/s |
+| `power` | W |
+| `cadence` | per minute. Steps of both feet when running, walking or hiking, turns when cycling |
+| `lat`, `lon` | degrees, always both or none |
+| `alt` | m |
+
+```json
+{"totals": {"distance_m": 5000, "avg_hr": 140}, "curve": [{"t": 0, "hr": 120, "speed": 2.5}, {"t": 1, "hr": 121}]}
+```
+
+Points are not evenly spaced: some watches record only changes, and pauses leave gaps.
+
 ## Summaries
 
 `summary.Rebuild` calculates marked days again, per source, from all readings and sessions that are not deleted. A background job runs it every five minutes.
@@ -57,7 +87,7 @@ The service has to resolve a token or pairing code before it knows the tenant. I
 - Whoever stores or deletes data adds a mark in the same transaction, with `ON CONFLICT DO NOTHING` and no column list. Data that arrives during a rebuild keeps its own mark for the next one.
 - Samples and scores have lowest, highest, sum and count, totals have sum and count. For the average of a longer period, divide the sums by the counts.
 - Hours start on the full hour in the tenant's time zone. Readings longer than one hour, scores, sleep and workouts only have a day.
-- `sleep_duration` is the time asleep on the day the sleep ends, naps included. Time awake is left out. A session without sleep stages counts whole. `workout_duration` counts on the day the workout starts. Overlapping sessions of one source count once per day.
+- `sleep_duration` is the time asleep on the day the sleep ends, naps included. Time awake is left out. A session without sleep stages counts whole, or with `totals.asleep_s` if the source gives it. `workout_duration` counts on the day the workout starts. Overlapping sessions of one source count once per day.
 - `vitalsink summary set` chooses hourly, daily, both or none and marks all days with data, so the next rebuild applies it to the past. Sleep and workouts need daily.
 - A day in `expired_day` is never calculated again, and its summaries are frozen.
 
