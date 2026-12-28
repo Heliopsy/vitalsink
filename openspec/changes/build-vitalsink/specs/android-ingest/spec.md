@@ -10,6 +10,21 @@ A supported version of HealthLog Sync SHALL be able to pair and sync without cha
 - **WHEN** the user pairs the app with a one-time code
 - **THEN** the history is imported and new data follows in the background
 
+### Requirement: Everything the app can send
+The server SHALL ask the app for every record type and day total it can send, also those without a metric, except the use of the screen and of apps. An item without a metric SHALL be answered as stored once its original is stored.
+
+#### Scenario: A type without a metric
+- **WHEN** the app sends a meal
+- **THEN** its original is kept, the app is told that it is stored and goes on, and no value is shown
+
+#### Scenario: A phone that was paired before
+- **WHEN** the server starts to ask for a type and the user has allowed it
+- **THEN** the app sends the whole history of that type, and nothing of the other types arrives twice
+
+#### Scenario: Use of the screen
+- **WHEN** the app asks what it shall send
+- **THEN** the answer does not name screen time, so the app does not send it
+
 ### Requirement: Full heart rate detail
 The server SHALL ask the app for individual heart rate and oxygen readings for the whole available history.
 

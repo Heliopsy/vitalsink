@@ -242,7 +242,19 @@ Each person SHALL be able to change their own time zone. The page SHALL say befo
 - **THEN** the zone of the browser is suggested, or the zone of the administrator without JavaScript
 
 ### Requirement: Download your data
-Each person SHALL be able to download all their health data as one ZIP file from the settings. It SHALL contain spreadsheets of daily figures, readings, sleep and workouts, the complete export, the original messages as they arrived, and a text that explains them. The page SHALL say that the file is not encrypted.
+Each person SHALL be able to download all their health data as one ZIP file from the settings. It SHALL contain spreadsheets of daily figures, readings, sleep and workouts, the complete export, all original messages as they arrived, and a text that explains the files, kinds, times and units. The page SHALL say that the file is not encrypted.
+
+#### Scenario: Every source
+- **WHEN** a person has originals from every adapter and of every kind, read or not
+- **THEN** each one is in the file, unchanged, in a folder per source and kind, and the text says what each folder holds
+
+#### Scenario: Something was deleted before
+- **WHEN** the person let vitalsink delete old originals or readings
+- **THEN** the text says which period is missing, and the complete export lists each day whose readings were deleted
+
+#### Scenario: Many gigabytes
+- **WHEN** the originals are larger than the memory of the server
+- **THEN** the download is written while it is read, and memory use does not grow with its size
 
 #### Scenario: Two people
 - **WHEN** a person downloads their data
@@ -309,6 +321,10 @@ Each person SHALL see what arrived from each of their sources, when, and whether
 #### Scenario: Nothing new
 - **WHEN** Garmin was asked and had nothing new, or did not answer
 - **THEN** the history shows that too
+
+#### Scenario: Kept but not shown
+- **WHEN** a message holds only items of kinds that have no metric
+- **THEN** its entry says that they are kept and not shown, and it does not count as a problem
 
 ### Requirement: Try again
 The app SHALL let each person fetch from Garmin at once and read their failed messages again. This SHALL NOT store a value twice, and SHALL NOT ask Garmin earlier than Garmin allowed.

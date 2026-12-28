@@ -42,6 +42,10 @@ Data types the system does not know SHALL NOT cause the rest of a message to be 
 - **WHEN** a message contains an unknown type
 - **THEN** known types are stored and the unknown type is counted in the status output
 
+#### Scenario: A later version knows the type
+- **WHEN** the stored messages are replayed with a version that has a metric for the type
+- **THEN** its values appear with their original times, except those the source has deleted since
+
 ### Requirement: Local time
 Each reading SHALL keep its instant and local offset, and use the tenant's time zone when the source gives no offset.
 

@@ -17,6 +17,13 @@ The server SHALL accept version 1 batches that match the published schema and re
 - **WHEN** an authenticated batch breaks the schema
 - **THEN** it is rejected and its original is kept for diagnosis
 
+### Requirement: Everything the app can send
+The server SHALL declare support for food, so that the app holds back none of its types. Types without a metric SHALL be confirmed and kept as originals.
+
+#### Scenario: Food
+- **WHEN** the app sends protein and energy of a meal
+- **THEN** the batch is confirmed, its original is kept and no value is shown
+
 ### Requirement: Limits are visible
 The documentation SHALL state that iOS decides when background sync runs and that this app sends workout summaries only.
 
