@@ -106,3 +106,15 @@ func TestExportHoldsEverythingOfOneTenant(t *testing.T) {
 		t.Error("an unknown name must fail")
 	}
 }
+
+// spec: web-app/Download your data
+func TestTextIsNoFormula(t *testing.T) {
+	for in, want := range map[string]string{
+		"": "", "Pixel 9": "Pixel 9", "a=b": "a=b", "=1+1": "'=1+1", "+1": "'+1", "-1": "'-1", "@SUM(A1)": "'@SUM(A1)",
+		" \t\r\n=1": "'=1", "\u00a0=1": "'=1", "x;=1": "x =1", "x\n=1": "x =1", "＝1": "'＝1", "\x00=1": "'=1",
+	} {
+		if got := text(in); got != want {
+			t.Errorf("%q: got %q, want %q", in, got, want)
+		}
+	}
+}

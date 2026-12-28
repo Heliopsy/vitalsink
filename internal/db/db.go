@@ -32,10 +32,20 @@ type DB interface {
 // InTenant runs fn in a transaction that can only see one tenant's rows.
 // The setting ends with the transaction, so a pooled connection never keeps it.
 func InTenant(ctx context.Context, pool *pgxpool.Pool, tenantID string, fn func(pgx.Tx) error) error {
+	return inTenant(ctx, pool, tenantID, pgx.TxOptions{}, fn)
+}
+
+// Snapshot is InTenant for long reading: fn cannot write and sees one moment, however many
+// queries it makes. Uploads and jobs go on meanwhile.
+func Snapshot(ctx context.Context, pool *pgxpool.Pool, tenantID string, fn func(pgx.Tx) error) error {
+	return inTenant(ctx, pool, tenantID, pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly}, fn)
+}
+
+func inTenant(ctx context.Context, pool *pgxpool.Pool, tenantID string, o pgx.TxOptions, fn func(pgx.Tx) error) error {
 	if tenantID == "" {
 		return errors.New("tenant id is empty")
 	}
-	return pgx.BeginFunc(ctx, pool, func(tx pgx.Tx) error {
+	return pgx.BeginTxFunc(ctx, pool, o, func(tx pgx.Tx) error {
 		if _, err := tx.Exec(ctx, "SELECT set_config('app.tenant_id', $1, true)", tenantID); err != nil {
 			return fmt.Errorf("set tenant: %w", err)
 		}

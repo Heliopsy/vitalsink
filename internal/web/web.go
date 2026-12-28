@@ -37,17 +37,18 @@ const policy = "default-src 'none'; script-src 'self'; style-src 'self'; img-src
 const maxForm = 64 << 10
 
 type app struct {
-	pool     *pgxpool.Pool
-	cfg      config.Config
-	pages    map[string]*template.Template
-	assets   map[string]string // file name to address with its hash
-	scripts  map[string]string // the commands shown to connect something
-	mux      *http.ServeMux
-	guesses  throttle
-	zones    zoneList
-	hashing  chan struct{} // limits how many passwords are checked at once
-	unlikely string        // the hash compared for names that do not exist
-	sso      *sso          // nil without an identity provider
+	pool      *pgxpool.Pool
+	cfg       config.Config
+	pages     map[string]*template.Template
+	assets    map[string]string // file name to address with its hash
+	scripts   map[string]string // the commands shown to connect something
+	mux       *http.ServeMux
+	guesses   throttle
+	downloads downloads
+	zones     zoneList
+	hashing   chan struct{} // limits how many passwords are checked at once
+	unlikely  string        // the hash compared for names that do not exist
+	sso       *sso          // nil without an identity provider
 }
 
 // visitor is the signed-in person.
@@ -61,7 +62,8 @@ type visitor struct {
 
 // Routes adds the pages. They leave every other address to the adapters.
 func Routes(mux *http.ServeMux, pool *pgxpool.Pool, cfg config.Config) error {
-	a := &app{pool: pool, cfg: cfg, mux: mux, hashing: make(chan struct{}, 2), guesses: throttle{names: map[string]attempts{}}}
+	a := &app{pool: pool, cfg: cfg, mux: mux, hashing: make(chan struct{}, 2), guesses: throttle{names: map[string]attempts{}},
+		downloads: downloads{people: map[string]bool{}}}
 	var err error
 	if a.unlikely, err = hashPassword("nobody"); err != nil {
 		return err

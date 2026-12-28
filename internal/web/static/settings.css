@@ -28,7 +28,7 @@
 .items { list-style: none; margin: 0; padding: 0; }
 .items > li { display: grid; gap: .3rem; padding: .8rem 0; border-top: 1px solid var(--line); }
 .items > li:first-child { border-top: 0; }
-.card ol:not([class]), .card ul:not([class]) { margin: 0; padding-left: 1.3rem; display: grid; gap: .4rem; }
+.card ol:not([class]), .card ul:not([class]), .chapter > ul { margin: 0; padding-left: 1.3rem; display: grid; gap: .4rem; }
 
 /* Numbered steps, for forms and for lists */
 .steps { counter-reset: step; list-style: none; margin: 0; padding: 0; display: grid; gap: 1.75rem; }

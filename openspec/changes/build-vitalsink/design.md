@@ -113,6 +113,13 @@ Added after the first plan, because Grafana shows charts but cannot pair a phone
 - The time zone stays with the tenant, because it decides what a day is. A change marks all days with figures and lets the normal rebuild do the work, instead of moving figures.
 - A day that would mix with one whose readings were deleted is closed with the figures it has. Showing one day in the old zone is better than a day that lacks some hours and does not say so.
 
+### 18. Download of all data
+
+- Written straight to the browser from one read-only snapshot, under the same row-level security as the pages. The service writes no file, because that would be a second copy of health data to protect and delete. PostgreSQL may sort in temporary files inside its own data directory, as for any query.
+- The size is not known in advance, so a failure can only be shown by breaking off the connection. The table of contents of a ZIP is at its end, so a cut file does not open.
+- A download keeps a database connection for as long as it runs. So there is one per person and two in total.
+- Not encrypted: a password on a ZIP is weak or not supported everywhere. The page says so.
+
 ## Risks / Trade-offs
 
 - **An app changes its format** → recorded sample messages in tests, unknown fields kept in the archive, app version pinned on Android.

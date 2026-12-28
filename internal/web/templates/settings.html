@@ -8,6 +8,7 @@
 <li><a href="#region">Region and format</a></li>
 <li><a href="#sources">Which source counts</a></li>
 <li><a href="#insights">Insights</a></li>
+<li><a href="#download">Download your data</a></li>
 <li><a href="#keep">Keep or delete data</a></li>
 <li><a href="#password">Password</a></li>
 <li><a href="#server">State of the server</a></li>
@@ -57,6 +58,22 @@
 <div><label class="field">Maximum heart rate in beats per minute <input name="rate" inputmode="numeric" value="{{.MaxHeartRate}}" autocomplete="off" aria-describedby="rate-hint"></label>
 <p class="hint" id="rate-hint">{{.MinRate}} to {{.MaxRate}}. Use a measured value if you have one. Without it there are no heart rate zones and no training load.</p></div></div>
 <div><button>Save insights</button></div>
+</form>
+</section>
+
+<section class="chapter" aria-labelledby="download">
+<h2 id="download">Download your data</h2>
+<p>All your health data in one ZIP file:</p>
+<ul>
+<li>Spreadsheets of your daily figures, readings, sleep and workouts</li>
+<li>Everything in one file for programs, with sleep stages and workout routes</li>
+<li>The messages of your devices, exactly as they arrived</li>
+<li>A text that explains the files, units and times</li>
+</ul>
+<p class="caution">The file is not encrypted. Whoever has it can read your health data, so keep it in a safe place.</p>
+<form method="post" action="/settings/download" class="stack" data-download>
+<div><button>Download your data</button></div>
+<p class="hint">One year of a watch can be 100 MB or more, and years can take some minutes. If the download breaks off, start it again: half a file does not open. Passwords, tokens and your Garmin key are not in it.</p>
 </form>
 </section>
 

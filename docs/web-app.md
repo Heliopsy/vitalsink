@@ -50,6 +50,12 @@ The first line says whether something needs attention. Below it is each phone, s
 - **Password:** at least 12 characters. All other sessions end.
 - **Which source counts:** for values that more than one source measured. The first source in the list that has data for a day is shown. The others stay stored.
 - **Insights:** turn each one on or off, set the sleep target and the maximum heart rate, see [Insights](insights.md).
+- **Download your data:** one ZIP file with all your health data. `README.txt` in it explains the files, units and times.
+  - **For a spreadsheet:** `daily-summaries.csv`, `readings.csv`, `sleep.csv` and `workouts.csv`, without what a device deleted or corrected. A name that starts like a formula gets a `'` in front.
+  - **Everything:** `complete.jsonl`, the same as [the export on the server](operating.md#export), and `originals/` with each message exactly as it arrived.
+  - **Not encrypted.** Keep it in a safe place, or delete it after use.
+  - **Size:** 118 MB and 22 seconds in a test with one invented year: 1 million readings and 35,000 messages.
+  - If it breaks off, the browser reports an error and the file does not open. Start it again. One download per person runs at a time, and two for the whole server.
 - **Keep or delete data:** everything is kept forever unless you change this. The app first shows what would be deleted now and asks for confirmation. See [deleting old data](operating.md#deleting-old-data).
 - **State of the server:** the last backup and background jobs that fail. It is the same for everybody.
 
@@ -99,6 +105,7 @@ Differences too small to matter count as the same: 10 minutes of sleep, 5% of th
 - A new code or password travels to the next page in an encrypted cookie. It ends after a minute, or when it is shown. The database has only the hash.
 - A Garmin key goes to Garmin for the check and is then stored encrypted. The service can read it, because it fetches with it, but no page shows it.
 - Nothing is loaded from other hosts, and forms of other sites are refused.
+- A download contains only what row-level security shows that person. Tokens, password hashes, sessions and the Garmin key are not in it.
 - Browsers are told to store no page, and the policy of the pages refuses a service worker. The icons and the manifest for the home screen are open to everybody and hold nothing personal.
 
 ## Limits
