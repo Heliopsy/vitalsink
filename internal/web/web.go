@@ -1,0 +1,260 @@
+// Package web is the app that people open in the browser. Each page runs as the signed-in
+// person, so row-level security limits what it can read and change.
+package web
+
+import (
+	"context"
+	"crypto/sha256"
+	"embed"
+	"encoding/hex"
+	"errors"
+	"html/template"
+	"io/fs"
+	"log/slog"
+	"net"
+	"net/http"
+	"slices"
+	"strings"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/thereisnotime/vitalsink/internal/config"
+	"github.com/thereisnotime/vitalsink/internal/db"
+)
+
+//go:embed templates/*.html static/*
+var files embed.FS
+
+// Nothing from another host, no inline script or style, and no other site may frame a page.
+const policy = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; " +
+	"connect-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"
+
+// Forms are small. Uploads of health data have their own addresses.
+const maxForm = 64 << 10
+
+type app struct {
+	pool     *pgxpool.Pool
+	cfg      config.Config
+	pages    map[string]*template.Template
+	assets   map[string]string // file name to address with its hash
+	mux      *http.ServeMux
+	guesses  throttle
+	hashing  chan struct{} // limits how many passwords are checked at once
+	unlikely string        // the hash compared for names that do not exist
+}
+
+// visitor is the signed-in person.
+type visitor struct {
+	TenantID, Name, TimeZone string
+	Admin                    bool
+
+	session []byte
+}
+
+// Routes adds the pages. They leave every other address to the adapters.
+func Routes(mux *http.ServeMux, pool *pgxpool.Pool, cfg config.Config) error {
+	a := &app{pool: pool, cfg: cfg, mux: mux, hashing: make(chan struct{}, 2), guesses: throttle{names: map[string]attempts{}}}
+	var err error
+	if a.unlikely, err = hashPassword("nobody"); err != nil {
+		return err
+	}
+	if err := a.load(); err != nil {
+		return err
+	}
+	static, err := fs.Sub(files, "static")
+	if err != nil {
+		return err
+	}
+	server := http.StripPrefix("/static/", http.FileServerFS(static))
+	mux.HandleFunc("GET /static/{file}", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("X-Content-Type-Options", "nosniff")
+		w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
+		server.ServeHTTP(w, r)
+	})
+	a.signInRoutes()
+	a.healthRoutes()
+	a.deviceRoutes()
+	a.settingRoutes()
+	a.peopleRoutes()
+	return nil
+}
+
+func (a *app) load() error {
+	a.assets = map[string]string{}
+	names, err := fs.Glob(files, "static/*")
+	if err != nil {
+		return err
+	}
+	for _, name := range names {
+		b, err := files.ReadFile(name)
+		if err != nil {
+			return err
+		}
+		h := sha256.Sum256(b)
+		a.assets[strings.TrimPrefix(name, "static/")] = "/" + name + "?v=" + hex.EncodeToString(h[:6])
+	}
+	funcs := template.FuncMap{
+		"asset": func(name string) (string, error) {
+			if a.assets[name] == "" {
+				return "", errors.New("no asset " + name)
+			}
+			return a.assets[name], nil
+		},
+	}
+	// Files that start with an underscore are parts for all pages.
+	shared, err := template.New("").Funcs(funcs).ParseFS(files, "templates/_*.html")
+	if err != nil {
+		return err
+	}
+	names, err = fs.Glob(files, "templates/*.html")
+	if err != nil {
+		return err
+	}
+	a.pages = map[string]*template.Template{}
+	for _, name := range names {
+		short := strings.TrimSuffix(strings.TrimPrefix(name, "templates/"), ".html")
+		if strings.HasPrefix(short, "_") {
+			continue
+		}
+		t, err := shared.Clone()
+		if err != nil {
+			return err
+		}
+		if a.pages[short], err = t.ParseFS(files, name); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// view is what every template gets. Data belongs to the page.
+type view struct {
+	Title, Page   string
+	Visitor       *visitor
+	Notice, Error string
+	Data          any
+}
+
+// render writes a page. The template file has the name of view.Page and defines "content".
+func (a *app) render(w http.ResponseWriter, status int, v view) error {
+	t := a.pages[v.Page]
+	if t == nil {
+		return errors.New("no template " + v.Page)
+	}
+	// A failure halfway must not look like a complete page.
+	var b strings.Builder
+	if err := t.ExecuteTemplate(&b, "layout", v); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	w.WriteHeader(status)
+	_, _ = w.Write([]byte(b.String()))
+	return nil
+}
+
+// open adds an address that needs no session.
+func (a *app) open(pattern string, fn func(http.ResponseWriter, *http.Request) error) {
+	foreign := http.NewCrossOriginProtection()
+	a.mux.Handle(pattern, foreign.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		h := w.Header()
+		h.Set("Content-Security-Policy", policy)
+		h.Set("X-Content-Type-Options", "nosniff")
+		h.Set("Referrer-Policy", "no-referrer")
+		h.Set("Cache-Control", "no-store")
+		r.Body = http.MaxBytesReader(w, r.Body, maxForm)
+		if err := fn(w, r); err != nil {
+			a.failed(w, r, err)
+		}
+	})))
+}
+
+// page adds an address for signed-in people. Everybody else is sent to the sign-in.
+func (a *app) page(pattern string, fn func(http.ResponseWriter, *http.Request, visitor) error) {
+	a.open(pattern, func(w http.ResponseWriter, r *http.Request) error {
+		v, ok, err := a.visitor(r)
+		if err != nil {
+			return err
+		}
+		if !ok {
+			http.Redirect(w, r, "/login", http.StatusSeeOther)
+			return nil
+		}
+		return fn(w, r, v)
+	})
+}
+
+// in runs fn in a transaction that sees only the data of the visitor.
+func (a *app) in(ctx context.Context, v visitor, fn func(pgx.Tx) error) error {
+	return db.InTenant(ctx, a.pool, v.TenantID, fn)
+}
+
+func (a *app) failed(w http.ResponseWriter, r *http.Request, err error) {
+	if r.Context().Err() != nil {
+		return // the browser has gone
+	}
+	status, text := http.StatusInternalServerError, "Something went wrong. The log of vitalsink says more."
+	if pg, ok := errors.AsType[*pgconn.PgError](err); ok && pg.Code == "42501" {
+		status, text = http.StatusForbidden, "Only an administrator can do this."
+	}
+	slog.Warn("page failed", "page", r.Pattern, "error", db.Safe(err))
+	if a.render(w, status, view{Title: "Error", Page: "error", Error: text}) != nil {
+		http.Error(w, text, status)
+	}
+}
+
+// problem returns the text for the person if err is about what they entered. Errors of the
+// database or network are not: they go to failed.
+func problem(err error) (string, bool) {
+	_, pg := errors.AsType[*pgconn.PgError](err)
+	_, connect := errors.AsType[*pgconn.ConnectError](err)
+	_, network := errors.AsType[net.Error](err)
+	if err == nil || pg || connect || network || errors.Is(err, pgx.ErrNoRows) || errors.Is(err, context.Canceled) {
+		return "", false
+	}
+	s := err.Error()
+	return strings.ToUpper(s[:1]) + s[1:] + ".", true
+}
+
+// secure reports whether the browser used HTTPS. The proxy in front of us says so. A client
+// that lies about it only changes its own cookie.
+func secure(r *http.Request) bool {
+	return r.TLS != nil || r.Header.Get("X-Forwarded-Proto") == "https"
+}
+
+// address is where the browser reached us, for links that a phone or provider needs.
+func address(r *http.Request) string {
+	host := r.Host
+	if h := r.Header.Get("X-Forwarded-Host"); h != "" {
+		host = h
+	}
+	if secure(r) {
+		return "https://" + host
+	}
+	return "http://" + host
+}
+
+// location is the time zone of the visitor.
+func (v visitor) location() *time.Location {
+	l, err := time.LoadLocation(v.TimeZone)
+	if err != nil {
+		return time.UTC
+	}
+	return l
+}
+
+// Links returns the menu for the template.
+func (v visitor) Links() []Link {
+	l := []Link{{"today", "/", "Today"}, {"heart", "/heart", "Heart"}, {"sleep", "/sleep", "Sleep"},
+		{"activity", "/activity", "Activity"}, {"body", "/body", "Body"}, {"devices", "/devices", "Devices"},
+		{"settings", "/settings", "Settings"}}
+	if v.Admin {
+		l = append(l, Link{"people", "/people", "People"})
+	}
+	return slices.Clip(l)
+}
+
+// Link is one entry of the menu.
+type Link struct{ Page, Address, Text string }

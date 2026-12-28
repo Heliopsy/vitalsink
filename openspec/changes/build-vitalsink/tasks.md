@@ -61,6 +61,12 @@ After the first phone works.
 - [ ] 8.6 Record outbound traffic during a sync and confirm that only Garmin and the configured identity provider and backup target are contacted
 - [ ] 8.7 Measure RAM, CPU and disk use with one year of synthetic data for five tenants
 
+- [ ] 8.8 Add sign-in, sessions and the page frame of the web app
+- [ ] 8.9 Add the today page and the heart, sleep, activity and body pages
+- [ ] 8.10 Add devices, Garmin, settings and people
+- [ ] 8.11 Add optional single sign-on to the web app
+- [ ] 8.12 Test the web app in a browser on a small and a large screen, with two people
+
 ## 9. Insights
 
 Needs several weeks of real data. Imported Garmin history counts.

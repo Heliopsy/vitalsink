@@ -20,6 +20,15 @@ import (
 //go:embed migrations/*.sql
 var files embed.FS
 
+// DB is a pool or a transaction. Functions that take it work for the operator, who passes a
+// pool, and for one person inside InTenant.
+type DB interface {
+	Begin(ctx context.Context) (pgx.Tx, error)
+	Exec(ctx context.Context, sql string, args ...any) (pgconn.CommandTag, error)
+	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
+	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
+}
+
 // InTenant runs fn in a transaction that can only see one tenant's rows.
 // The setting ends with the transaction, so a pooled connection never keeps it.
 func InTenant(ctx context.Context, pool *pgxpool.Pool, tenantID string, fn func(pgx.Tx) error) error {

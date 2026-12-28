@@ -7,12 +7,12 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/thereisnotime/vitalsink/internal/db"
 	"github.com/thereisnotime/vitalsink/internal/identity"
 )
 
-// The functions in this file need the operator role.
+// The functions in this file need the operator role, or the transaction of the tenant.
 
 // The shortest and longest period in days, as in the table retention.
 const (
@@ -24,7 +24,7 @@ const (
 type Policy struct{ Originals, Readings *int }
 
 // Get returns the policy of a tenant.
-func Get(ctx context.Context, pool *pgxpool.Pool, tenant string) (Policy, error) {
+func Get(ctx context.Context, pool db.DB, tenant string) (Policy, error) {
 	var p Policy
 	id, err := identity.TenantID(ctx, pool, tenant)
 	if err != nil {
@@ -38,7 +38,7 @@ func Get(ctx context.Context, pool *pgxpool.Pool, tenant string) (Policy, error)
 }
 
 // Set changes the policy. When it returns, nothing is deleted under the old one any more.
-func Set(ctx context.Context, pool *pgxpool.Pool, tenant string, p Policy) error {
+func Set(ctx context.Context, pool db.DB, tenant string, p Policy) error {
 	for _, days := range []*int{p.Originals, p.Readings} {
 		if days != nil && (*days < MinDays || *days > MaxDays) {
 			return fmt.Errorf("a period needs %d to %d days", MinDays, MaxDays)
@@ -79,7 +79,7 @@ type Preview struct {
 }
 
 // Look calculates the preview.
-func Look(ctx context.Context, pool *pgxpool.Pool, tenant string, p Policy) (Preview, error) {
+func Look(ctx context.Context, pool db.DB, tenant string, p Policy) (Preview, error) {
 	var v Preview
 	id, err := identity.TenantID(ctx, pool, tenant)
 	if err != nil {
@@ -116,7 +116,7 @@ type Kept struct {
 }
 
 // Status reads all tenants.
-func Status(ctx context.Context, pool *pgxpool.Pool) ([]Kept, error) {
+func Status(ctx context.Context, pool db.DB) ([]Kept, error) {
 	rows, err := pool.Query(ctx, `
 		SELECT t.name, m.name, k.source_id, k.reason, count(*), sum(k.readings)::bigint, min(k.day), max(k.day)
 		FROM kept_day k JOIN tenant t ON t.id = k.tenant_id JOIN metric m ON m.id = k.metric_id

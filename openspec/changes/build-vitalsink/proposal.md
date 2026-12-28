@@ -11,7 +11,7 @@ Health data is spread over Garmin, Samsung, Google and Apple, and no existing se
 - Optional insights calculated locally from the summaries, without changing source data.
 - Overlapping devices are all kept. A priority rule picks which one is shown.
 - Several tenants share one install, separated by row-level security.
-- Charts in Grafana, nightly encrypted backups, no telemetry.
+- Our own small web app for daily use and settings, Grafana for deeper charts, nightly encrypted backups, no telemetry.
 - Background jobs run on River inside PostgreSQL by default. Temporal can be selected instead for larger installs.
 - Optional single sign-on for the dashboards through Kanidm, Authentik or another OpenID Connect provider.
 
@@ -30,6 +30,7 @@ Health data is spread over Garmin, Samsung, Google and Apple, and no existing se
 - `android-ingest`: the server side of HealthLog Sync
 - `iphone-ingest`: the server side of Health Bridge
 - `dashboards`: Grafana access limited to one tenant
+- `web-app`: daily view, devices and settings in the browser
 - `single-sign-on`: optional dashboard sign-in through an identity provider
 - `operations`: deployment, network exposure and backups
 
@@ -40,7 +41,7 @@ None. This is a new project.
 ## Out of Scope
 
 - Changing or publishing the phone apps
-- Our own web app, sign-up pages or billing
+- Sign-up pages or billing
 - Direct Google Health, Oura, Strava and similar connections
 - AI features
 - Running the identity provider itself

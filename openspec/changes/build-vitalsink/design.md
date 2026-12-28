@@ -66,7 +66,7 @@ Garmin keys are encrypted with AES-256-GCM using a key file outside the database
 - We write the server side from the Apache-licensed clients. HealthLog's server code is under a noncommercial license and is not copied.
 
 ### 11. Optional single sign-on
-Grafana is the only part people sign in to, so it is the OpenID Connect client. Kanidm and Authentik both speak the standard, so no provider-specific code is needed. PKCE is always on. Provider groups map to Grafana organizations, unmapped users are refused, and automatic assignment to a default organization is off. The provider never grants server administrator rights, and one local administrator remains for emergencies.
+People sign in to Grafana and to our web app, so both are OpenID Connect clients. Kanidm and Authentik both speak the standard, so no provider-specific code is needed. PKCE is always on. Provider groups map to Grafana organizations, unmapped users are refused, and automatic assignment to a default organization is off. The provider never grants server administrator rights, and one local administrator remains for emergencies.
 
 Phone uploads and the Garmin key do not use single sign-on: the apps support only their own pairing tokens. Disabling a person at the provider therefore does not stop their phone. Its credential has to be revoked too, and the setup guide says so.
 
@@ -89,6 +89,14 @@ An adapter checks the credential, stores the original and turns it into common r
 
 ### 14. Insights
 Insights read the best-source view and summaries, plus workout curves, and write to their own `insight` table with a formula version. They run as jobs after summaries change. Formulas use published, simple statistics and are documented. Weather and other outside data are left out, because they would reveal the person's location.
+
+### 15. Web app
+Added after the first plan, because Grafana shows charts but cannot pair a phone, and is made for large screens.
+- Part of the service, on the same port. Pages are Go templates with charts drawn as SVG on the server, plus a little script of our own. No JavaScript framework, no build step, nothing from other hosts. A strict content security policy enforces the last point.
+- The service keeps its limited database role. A person changes their own settings under the same row-level security that protects their data, so the operator role is not needed in a process that answers the network.
+- Managing people crosses tenants. It uses database functions that check the session of an administrator themselves.
+- One login per tenant. Its name is the tenant name.
+- An administrator can set a new password for somebody and could then sign in as them. The operator of the server can read everything anyway. The other sessions of that person end, so it is noticed.
 
 ## Risks / Trade-offs
 

@@ -29,7 +29,7 @@ func get(t *testing.T, h http.Handler, path string) *httptest.ResponseRecorder {
 func newHandler(t *testing.T, url string) http.Handler {
 	t.Helper()
 	pool := testdb.Pool(t, url)
-	h, err := handler(pool, nil, &ingest.Ingester{Pool: pool})
+	h, err := handler(pool, config.Config{}, &ingest.Ingester{Pool: pool})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -38,7 +38,7 @@ func newHandler(t *testing.T, url string) http.Handler {
 
 func TestUnknownAdapterStopsTheStart(t *testing.T) {
 	t.Parallel()
-	if _, err := handler(nil, []string{"nonsense"}, nil); err == nil || !strings.Contains(err.Error(), "nonsense") {
+	if _, err := handler(nil, config.Config{Adapters: []string{"nonsense"}}, nil); err == nil || !strings.Contains(err.Error(), "nonsense") {
 		t.Errorf("got %v", err)
 	}
 }

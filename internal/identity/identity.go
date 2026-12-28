@@ -1,7 +1,7 @@
 // Package identity manages tenants, pairing codes and device credentials.
 //
-// Redeem and Authenticate work with the service role. Everything else needs the
-// operator role, because row-level security hides other tenants from the service.
+// Redeem and Authenticate work with the service role. Everything else needs the operator
+// role, or for one tenant its transaction, because row-level security hides the others.
 package identity
 
 import (
@@ -18,6 +18,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/thereisnotime/vitalsink/internal/db"
 )
 
 // Adapters are the sources a device can be paired with. Garmin is missing because it uses a key.
@@ -42,21 +44,30 @@ type Device struct {
 type Principal struct{ DeviceID, TenantID string }
 
 // CreateTenant adds a tenant.
-func CreateTenant(ctx context.Context, pool *pgxpool.Pool, name, timeZone string) error {
-	// PostgreSQL calculates local days, so its list decides. The excluded names depend on the host.
+func CreateTenant(ctx context.Context, pool db.DB, name, timeZone string) error {
+	if err := CheckTimeZone(ctx, pool, timeZone); err != nil {
+		return err
+	}
+	_, err := pool.Exec(ctx, "INSERT INTO tenant (name, time_zone) VALUES ($1, $2)", name, timeZone)
+	return NameError(err, name)
+}
+
+// CheckTimeZone asks PostgreSQL, which calculates local days, so its list decides.
+func CheckTimeZone(ctx context.Context, pool db.DB, timeZone string) error {
 	var known bool
+	// The excluded names depend on the host.
 	err := pool.QueryRow(ctx, `SELECT EXISTS (SELECT FROM pg_timezone_names
 		WHERE name = $1 AND name !~ '^(posix|right)/' AND name NOT IN ('localtime', 'posixrules', 'Factory'))`,
 		timeZone).Scan(&known)
-	if err != nil {
-		return err
+	if err == nil && !known {
+		err = fmt.Errorf("unknown time zone %q, use a name like Europe/Berlin", timeZone)
 	}
-	if !known {
-		return fmt.Errorf("unknown time zone %q, use a name like Europe/Berlin", timeZone)
-	}
-	_, err = pool.Exec(ctx, "INSERT INTO tenant (name, time_zone) VALUES ($1, $2)", name, timeZone)
-	var pgErr *pgconn.PgError
-	if errors.As(err, &pgErr) {
+	return err
+}
+
+// NameError explains why a new tenant was refused.
+func NameError(err error, name string) error {
+	if pgErr, ok := errors.AsType[*pgconn.PgError](err); ok {
 		switch pgErr.Code {
 		case "23505":
 			return fmt.Errorf("tenant %q already exists", name)
@@ -68,7 +79,7 @@ func CreateTenant(ctx context.Context, pool *pgxpool.Pool, name, timeZone string
 }
 
 // ListTenants returns all tenants by name.
-func ListTenants(ctx context.Context, pool *pgxpool.Pool) ([]Tenant, error) {
+func ListTenants(ctx context.Context, pool db.DB) ([]Tenant, error) {
 	rows, err := pool.Query(ctx, "SELECT name, time_zone FROM tenant ORDER BY name")
 	if err != nil {
 		return nil, err
@@ -77,7 +88,7 @@ func ListTenants(ctx context.Context, pool *pgxpool.Pool) ([]Tenant, error) {
 }
 
 // TenantID finds a tenant by name.
-func TenantID(ctx context.Context, pool *pgxpool.Pool, name string) (string, error) {
+func TenantID(ctx context.Context, pool db.DB, name string) (string, error) {
 	var id string
 	err := pool.QueryRow(ctx, "SELECT id::text FROM tenant WHERE name = $1", name).Scan(&id)
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -87,7 +98,7 @@ func TenantID(ctx context.Context, pool *pgxpool.Pool, name string) (string, err
 }
 
 // DeleteTenant removes a tenant and everything that references it.
-func DeleteTenant(ctx context.Context, pool *pgxpool.Pool, name string) error {
+func DeleteTenant(ctx context.Context, pool db.DB, name string) error {
 	tag, err := pool.Exec(ctx, "DELETE FROM tenant WHERE name = $1", name)
 	if err == nil && tag.RowsAffected() == 0 {
 		return noTenant(name)
@@ -96,7 +107,7 @@ func DeleteTenant(ctx context.Context, pool *pgxpool.Pool, name string) error {
 }
 
 // CreateCode returns a new pairing code. Only its hash is stored.
-func CreateCode(ctx context.Context, pool *pgxpool.Pool, tenant, adapter, label string) (string, error) {
+func CreateCode(ctx context.Context, pool db.DB, tenant, adapter, label string) (string, error) {
 	if !slices.Contains(Adapters, adapter) {
 		return "", fmt.Errorf("unknown adapter %q, use one of: %s", adapter, strings.Join(Adapters, ", "))
 	}
@@ -163,7 +174,7 @@ func Authenticate(ctx context.Context, pool *pgxpool.Pool, adapter, token string
 }
 
 // ListDevices returns the devices of all tenants, including expired and revoked ones.
-func ListDevices(ctx context.Context, pool *pgxpool.Pool) ([]Device, error) {
+func ListDevices(ctx context.Context, pool db.DB) ([]Device, error) {
 	rows, err := pool.Query(ctx, `SELECT c.id::text, t.name, c.adapter, c.label,
 			CASE WHEN c.revoked_at IS NOT NULL THEN 'revoked'
 				WHEN c.expires_at <= now() THEN 'expired'
@@ -178,7 +189,7 @@ func ListDevices(ctx context.Context, pool *pgxpool.Pool) ([]Device, error) {
 }
 
 // RevokeDevice blocks a device's token for good. Repeating it keeps the first time.
-func RevokeDevice(ctx context.Context, pool *pgxpool.Pool, id string) error {
+func RevokeDevice(ctx context.Context, pool db.DB, id string) error {
 	// Comparing as text makes a malformed id simply unknown.
 	tag, err := pool.Exec(ctx,
 		"UPDATE credential SET revoked_at = coalesce(revoked_at, now()) WHERE id::text = lower($1)", id)
