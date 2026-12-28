@@ -40,6 +40,7 @@ type prepared struct {
 	readings  []readingRow
 	sessions  []sessionRow
 	deletions []Deletion
+	snapshots []Snapshot
 	versions  map[recordKey]time.Time
 	result    Result
 }
@@ -121,6 +122,11 @@ func prepare(b Batch, metrics map[string]metric, now time.Time) prepared {
 			continue
 		}
 		p.deletions = append(p.deletions, d)
+	}
+
+	for _, s := range b.Snapshots {
+		s.Start, s.End, s.Version = micro(s.Start), micro(s.End), micro(s.Version)
+		p.snapshots = append(p.snapshots, s)
 	}
 
 	p.addReadings(readings)

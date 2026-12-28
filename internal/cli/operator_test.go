@@ -105,6 +105,23 @@ func TestDeviceCommands(t *testing.T) {
 	}
 }
 
+// spec: iphone-ingest/Compatible with an unchanged app
+func TestPairWithLink(t *testing.T) {
+	t.Setenv("VITALSINK_ADMIN_URL", testdb.New(t).AdminURL)
+	ok(t, "", "tenant", "add", "anna")
+	fails(t, "only for health-bridge", "", "pair", "anna", "generic", "phone", "--url", "https://vitalsink.example")
+	for _, address := range []string{"http://vitalsink.example", "vitalsink.example", "https://user@vitalsink.example", "https://vitalsink.example/?a=b", "https://"} {
+		fails(t, "must look like", "", "pair", "anna", "health-bridge", "phone", "--url", address)
+	}
+	out := ok(t, "", "pair", "anna", "health-bridge", "Anna's iPhone", "--url", "https://vitalsink.example")
+	if !strings.Contains(out, "\nhealthbridge://pair?payload=") || !strings.Contains(out, "▀") {
+		t.Fatal("no link or no QR code")
+	}
+	if out := ok(t, "", "pair", "anna", "health-bridge", "Anna's iPhone"); strings.Contains(out, "healthbridge:") {
+		t.Fatal("a link without an address")
+	}
+}
+
 func TestErrorsHideTheURL(t *testing.T) {
 	base := testdb.New(t).AdminURL
 	for name, url := range map[string]string{ //nolint:gosec // made-up passwords

@@ -35,6 +35,7 @@ type Batch struct {
 	Readings  []Reading
 	Sessions  []Session
 	Deletions []Deletion
+	Snapshots []Snapshot
 	Unknown   map[string]int // types the parser does not know, and how often they occurred
 }
 
@@ -100,6 +101,16 @@ const (
 
 // Deletion hides a record. Phones report nothing but its id.
 type Deletion struct{ Provider, RecordID string }
+
+// Snapshot says that the batch holds every session of one source in a period. Older ones
+// that lie fully inside and that the batch does not repeat get deleted. It is for sources that start again with new
+// record ids and cannot name the old ones.
+type Snapshot struct {
+	Source     Source
+	Kind       string // Sleep or Workout
+	Start, End time.Time
+	Version    time.Time // the version of the sessions in the batch
+}
 
 // Result says what became of the items of a stored and parsed message.
 // Everything that is not listed was accepted.

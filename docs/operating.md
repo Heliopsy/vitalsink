@@ -17,7 +17,7 @@ Without containers, run `vitalsink migrate` first, with `VITALSINK_MIGRATE_URL`.
 | `tenant add [--time-zone <zone>] <name>` | Adds a person. The zone is a name like `Europe/Berlin`, default `UTC` |
 | `tenant list` | Shows names and time zones |
 | `tenant delete [--confirm <name>] <name>` | Deletes a tenant with all devices and data |
-| `pair <tenant> <adapter> <label>` | Prints a pairing code |
+| `pair [--url <https address>] <tenant> <adapter> <label>` | Prints a pairing code. With the address, Health Bridge also gets a [link and a QR code](iphone.md#pair) |
 | `device list` | Shows all devices with their ids |
 | `device revoke <id>` | Blocks a device for good. Pair it again to undo |
 | `status` | Shows tenants, devices, the messages of each adapter and the background jobs |
