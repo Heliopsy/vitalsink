@@ -20,7 +20,7 @@
 <ol class="todo">{{range .Steps}}<li class="do"><p>{{.}}</p></li>
 {{end}}{{if .Format}}<li class="do">{{if $page.CanUpload}}<form method="post" action="/devices/import" enctype="multipart/form-data">
 <label>Upload the ZIP file here <input type="file" name="file" accept=".zip,application/zip" required></label>
-<p><button>Upload<span class="hidden"> for {{.Title}}</span></button></p>
+<p><button aria-label="Upload for {{.Title}}">Upload</button></p>
 <p class="hint">Up to 4 GB. Keep this page open until the file is sent. For a larger file, ask the person who runs this server.</p>
 </form>{{else if $page.Off}}<p>Upload the file here once this server takes files, see the top of the page.</p>
 {{else}}<p>Your last file is still being read. <a href="#result">See how far it is</a>, then upload the next one here.</p>{{end}}</li>{{end}}</ol>
@@ -51,9 +51,9 @@
 <p class="lead">{{.Lead}}</p>
 {{range .Notes}}<p>{{.}}</p>{{end}}
 {{if eq .State "reading"}}<p><a href="/devices/import">Look again</a></p>{{end}}
-{{with .Kept}}<details><summary>Kept, but not shown yet ({{len .}} kinds)</summary>
+{{with .Kept}}<details><summary>Kept, but not shown yet ({{len .}})</summary>
 <p>This is stored with your data and in every download of it.</p>{{template "import-names" .}}</details>{{end}}
-{{with .Left}}<details><summary>Left out ({{len .}} kinds)</summary>
+{{with .Left}}<details><summary>Left out ({{len .}})</summary>
 <p>This is not stored: not about health, or damaged.</p>{{template "import-names" .}}</details>{{end}}
 </div>{{end}}
 
