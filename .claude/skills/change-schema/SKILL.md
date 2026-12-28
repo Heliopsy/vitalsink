@@ -9,5 +9,6 @@ description: Change vitalsink PostgreSQL tables, partitions, roles or row-level 
 4. Unique keys on partitioned tables include the partition column.
 5. Service role owns nothing and has no `BYPASSRLS`. Work before the tenant is known: one narrow function, as in `00003`.
 6. Test in `internal/db`: no tenant filter, no tenant set, direct partition read, dashboard login changing settings.
-7. Large table: check the plan with synthetic data. Avoid long locks.
-8. Update `docs/data-model.md`.
+7. Shown on a dashboard: `GRANT SELECT` to `vitalsink_dashboard`, without secret columns, and add it to the list in `internal/db/dashboards_test.go`.
+8. Large table: check the plan with synthetic data. Avoid long locks.
+9. Update `docs/data-model.md`.

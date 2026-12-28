@@ -41,6 +41,12 @@ The service role has rights on the parent tables only, so reading a partition di
 
 The service has to resolve a token or pairing code before it knows the tenant. It does so only through the functions `authenticate_token` and `redeem_pairing_code`. They belong to `vitalsink_identity`, a role without login that can reach nothing but these two tables and the ids of tenants. `web_person` turns the exact name of one tenant into its id, for people whom an identity provider has signed in. The functions `tenants_to_summarise`, `tenants_with_retention`, `tenants_with_waiting_messages`, `tenants_with_garmin` and `tenants_for_insights` return those ids.
 
+## Dashboards
+
+Each tenant has a read-only login for Grafana, see [how tenants are kept apart](dashboards.md#how-tenants-are-kept-apart). It sees what is granted to `vitalsink_dashboard`, and a new table is not until its migration says so. The [views for charts](dashboards.md#for-developers) follow the same rules.
+
+`protect()` also leaves numbers (`float8`), JSON, activities and sleep stages out of the planner statistics. A granted table that keeps health values in a column of another type needs `SET STATISTICS 0` for it.
+
 ## Rules
 
 - **Repeats** are blocked by a unique key: tenant, source, metric, start, record id.

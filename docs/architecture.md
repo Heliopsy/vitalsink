@@ -1,6 +1,6 @@
 # Architecture
 
-This is the whole plan. Today the service, PostgreSQL and an empty Grafana run. Dashed arrows do not exist yet.
+This is the whole plan. Dashed arrows do not exist yet.
 
 `just diagram` shows a [more detailed page](architecture/index.html) at `http://127.0.0.1:8765`.
 
@@ -12,18 +12,18 @@ flowchart LR
   G[Garmin Connect] -->|hourly pull| V
   subgraph host[Your machine]
     V[vitalsink service] --> D[(PostgreSQL)]
-    D -.-> F[Grafana]
+    D --> F[Grafana]
     D -.-> B[Encrypted backup]
   end
-  F -.-> W[Browser]
-  S[Kanidm or Authentik, optional] -.-> F
+  F --> W[Browser]
+  S[Kanidm or Authentik, optional] --> F
 ```
 
 | Part | Job |
 |---|---|
 | vitalsink service | Receives uploads, pulls Garmin, parses, summarises. One Go binary |
 | PostgreSQL | Originals, clean data, summaries, job queue |
-| Grafana | Dashboards, one organization per tenant |
+| Grafana | [Dashboards](dashboards.md), one organization per tenant |
 
 ## Path of a message
 

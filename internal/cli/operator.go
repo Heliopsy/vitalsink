@@ -16,6 +16,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/thereisnotime/vitalsink/internal/config"
+	"github.com/thereisnotime/vitalsink/internal/export"
 	"github.com/thereisnotime/vitalsink/internal/identity"
 	"github.com/thereisnotime/vitalsink/internal/jobs"
 )
@@ -23,6 +24,7 @@ import (
 const operatorUsage = `People and devices:
   tenant add [--time-zone <zone>] <name>   add a person, the default zone is UTC
   tenant list                              show names and time zones
+  tenant export <name>                     print all data of a person as JSON lines
   tenant delete [--confirm <name>] <name>  delete a person with all devices and data
   pair [--url <https address>] <tenant> <adapter> <label>
                                            print a pairing code for a device. With the address
@@ -52,13 +54,22 @@ func operate(ctx context.Context, cfg config.Config, args []string, in io.Reader
 			if err := identity.CreateTenant(ctx, pool, pos[0], *zone); err != nil {
 				return err
 			}
-			return printf(out, "added tenant %s, time zone %s\n", pos[0], *zone)
+			if err := printf(out, "added tenant %s, time zone %s\n", pos[0], *zone); err != nil {
+				return err
+			}
+			return syncAfter(ctx, pool, cfg.Grafana, out, "The dashboards are ready. For the password, run: dashboards password "+pos[0]+"\n")
 		})
 	case "tenant list":
 		if _, err := parse(flag.NewFlagSet(name, flag.ContinueOnError), args, "", 0); err != nil {
 			return err
 		}
 		return withPool(ctx, url, func(pool *pgxpool.Pool) error { return printTenants(ctx, pool, out) })
+	case "tenant export":
+		pos, err := parse(flag.NewFlagSet(name, flag.ContinueOnError), args, "<name>", 1)
+		if err != nil {
+			return err
+		}
+		return withPool(ctx, url, func(pool *pgxpool.Pool) error { return export.Write(ctx, pool, pos[0], out) })
 	case "tenant delete":
 		fs := flag.NewFlagSet(name, flag.ContinueOnError)
 		confirm := fs.String("confirm", "", "")
@@ -66,7 +77,7 @@ func operate(ctx context.Context, cfg config.Config, args []string, in io.Reader
 		if err != nil {
 			return err
 		}
-		return deleteTenant(ctx, url, pos[0], *confirm, in, out)
+		return deleteTenant(ctx, cfg, pos[0], *confirm, in, out)
 	case "pair":
 		fs := flag.NewFlagSet(name, flag.ContinueOnError)
 		address := fs.String("url", "", "")
@@ -150,7 +161,7 @@ func operate(ctx context.Context, cfg config.Config, args []string, in io.Reader
 			return printBackup(ctx, pool, out)
 		})
 	case "tenant":
-		return errors.New("usage: vitalsink tenant add|list|delete")
+		return errors.New("usage: vitalsink tenant add|list|export|delete")
 	case "device":
 		return errors.New("usage: vitalsink device list|revoke")
 	default:
@@ -158,7 +169,7 @@ func operate(ctx context.Context, cfg config.Config, args []string, in io.Reader
 	}
 }
 
-func deleteTenant(ctx context.Context, url, name, confirm string, in io.Reader, out io.Writer) error {
+func deleteTenant(ctx context.Context, cfg config.Config, name, confirm string, in io.Reader, out io.Writer) error {
 	if confirm == "" {
 		if err := printf(out, "This deletes tenant %s with all its devices and data.\n", name); err != nil {
 			return err
@@ -167,11 +178,14 @@ func deleteTenant(ctx context.Context, url, name, confirm string, in io.Reader, 
 	if err := confirmName(ctx, in, out, name, confirm, "nothing was deleted"); err != nil {
 		return err
 	}
-	return withPool(ctx, url, func(pool *pgxpool.Pool) error {
+	return withPool(ctx, cfg.AdminURL, func(pool *pgxpool.Pool) error {
 		if err := identity.DeleteTenant(ctx, pool, name); err != nil {
 			return err
 		}
-		return printf(out, "deleted tenant %s\nOlder backups still contain its data until they expire.\n", name)
+		if err := printf(out, "deleted tenant %s\nOlder backups still contain its data until they expire.\n", name); err != nil {
+			return err
+		}
+		return syncAfter(ctx, pool, cfg.Grafana, out, "")
 	})
 }
 

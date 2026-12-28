@@ -82,8 +82,10 @@ services:
       VITALSINK_ADMIN_URL_FILE: /run/secrets/admin_url
       # Only "replay" uses it, because the operator role cannot write readings.
       VITALSINK_DATABASE_URL_FILE: /run/secrets/app_url
+      VITALSINK_GRAFANA_URL: http://grafana:3000
+      VITALSINK_GRAFANA_PASSWORD_FILE: /run/secrets/grafana_password
       VITALSINK_GARMIN_SECRET_FILE: /run/secrets/garmin_secret
-    secrets: [admin_url, app_url, garmin_secret]
+    secrets: [admin_url, app_url, garmin_secret, grafana_password]
 
   grafana:
     <<: *hardening

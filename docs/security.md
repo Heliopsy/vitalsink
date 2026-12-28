@@ -8,7 +8,7 @@ The service refuses to start with a role that could see every tenant.
 | Deleting | The service role cannot delete originals or readings. It can only call two functions that check the tenant's setting and the age themselves | Built |
 | Phones | One-time pairing code, then a revocable token per device, stored as a hash | Codes and tokens built, uploads planned |
 | Garmin key | Encrypted with AES-256-GCM. The key file `secrets/garmin_secret` is outside the database. The operator role can enter a key but not read it, not even encrypted | Built |
-| Dashboards | Local accounts, or optional OpenID Connect with Kanidm, Authentik and others | Planned. Grafana has one local administrator |
+| Dashboards | One organization and one read-only database login per tenant, see [Dashboards](dashboards.md). Local accounts, or optional [OpenID Connect](single-sign-on.md) | Built |
 | Network | Ports on localhost only, `just check-ports` proves it. Phones connect through [private HTTPS](network.md) | Localhost built, HTTPS described but not tested with a phone |
 | Passwords | Files in `secrets/`, made by `just up`, never in git or container settings | Built |
 | Backups | [Encrypted every night](backup.md) with a public key. The private key is never on the machine. `just restore-test` tests the restore | Built, copy over ssh not tested |

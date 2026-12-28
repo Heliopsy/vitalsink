@@ -15,7 +15,7 @@ import (
 
 const usage = `usage: vitalsink <command>
 
-` + operatorUsage + replayUsage + summaryUsage + insightsUsage + retentionUsage + garminUsage + webUsage + `
+` + operatorUsage + replayUsage + summaryUsage + insightsUsage + retentionUsage + garminUsage + dashboardsUsage + webUsage + `
 Server:
   migrate                                  create or update the database schema
   serve                                    run the server
@@ -60,6 +60,8 @@ func Run(ctx context.Context, args []string, in io.Reader, out io.Writer) error 
 		return retain(ctx, cfg.AdminURL, args[1:], in, out)
 	case "web":
 		return webAccess(ctx, cfg.AdminURL, args[1:], out)
+	case "dashboards":
+		return dashboard(ctx, cfg, args[1:], out)
 	case "garmin":
 		return connections(ctx, cfg, args[1:], in, out)
 	case "serve":

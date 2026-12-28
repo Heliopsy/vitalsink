@@ -13,12 +13,27 @@
     "to": "now"
   },
   "refresh": "",
-  "timezone": "browser",
+  "timezone": "",
   "weekStart": "monday",
   "annotations": {
     "list": []
   },
-  "links": [],
+  "links": [
+    {
+      "type": "dashboards",
+      "tags": [
+        "vitalsink"
+      ],
+      "title": "Dashboards",
+      "asDropdown": false,
+      "includeVars": true,
+      "keepTime": true,
+      "targetBlank": false,
+      "icon": "external link",
+      "tooltip": "",
+      "url": ""
+    }
+  ],
   "templating": {
     "list": [
       {
@@ -130,7 +145,8 @@
           "color": {
             "mode": "fixed",
             "fixedColor": "#338ced"
-          }
+          },
+          "noValue": "Nothing here yet. The table \"Still missing\" says what is needed."
         },
         "overrides": [
           {

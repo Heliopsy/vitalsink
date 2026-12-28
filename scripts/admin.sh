@@ -35,4 +35,8 @@ if [ "${1:-}" = garmin ]; then
         exec scripts/compose.sh run --rm -T admin "$@"
     fi
 fi
+# A terminal would change the line ends of a file.
+if [ "${1:-} ${2:-}" = "tenant export" ]; then
+    exec scripts/compose.sh run --rm -T admin "$@"
+fi
 exec scripts/compose.sh run --rm admin "$@"
