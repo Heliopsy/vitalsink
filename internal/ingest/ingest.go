@@ -129,7 +129,7 @@ func setStatus(ctx context.Context, tx pgx.Tx, tenantID string, m Message, statu
 		unknown = r.Unknown
 	}
 	tag, err := tx.Exec(ctx, `UPDATE raw_message SET status = $4, parser_version = $5, unknown = $6::jsonb, rejected = $7, expired = $8,
-			readings = $9, sleeps = $10, workouts = $11
+			readings = $9, sleeps = $10, workouts = $11, stored_size = pg_column_size(body)
 		WHERE tenant_id = $1 AND received_at = $2 AND id = $3::uuid`,
 		tenantID, m.ReceivedAt, m.id, status, parser.Version, unknown, len(r.Rejected), r.Expired, f.readings, f.sleeps, f.workouts)
 	if err == nil && tag.RowsAffected() != 1 {

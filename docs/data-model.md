@@ -6,7 +6,7 @@
 | `pairing_code` | One-time codes, hashed |
 | `source` | One provider, device and app |
 | `metric` | Name, unit and kind: sample, total or score |
-| `raw_message` | Originals, compressed by PostgreSQL, with adapter, message kind and device for replay. Also what the last parsing found: how many readings, sleeps and workouts, unknown types, the number of rejected items and the readings that came too late |
+| `raw_message` | Originals, compressed by PostgreSQL, with adapter, message kind and device for replay. Also what the last parsing found: how many readings, sleeps and workouts, unknown types, the number of rejected items and the readings that came too late. `stored_size` is the size of the compressed original, empty until the message is parsed or has failed |
 | `reading` | One value with time, source and unit |
 | `session`, `session_stage` | Sleep and workouts. Totals, route and workout curve are in [`session.details`](#session-details) |
 | `deleted_record` | Record ids a source reported as deleted, also those never seen |
