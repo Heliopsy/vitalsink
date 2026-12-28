@@ -5,6 +5,7 @@
 | Page | Content |
 |---|---|
 | [Install](install.md) | Start it with Podman |
+| [Android phone](android.md) | Build the app, pair it, what it sends |
 | [Architecture](architecture.md) | Parts and how data flows |
 | [Data model](data-model.md) | Tables, corrections, summaries |
 | [Sources](sources.md) | What each source gives, and what it does not |

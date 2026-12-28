@@ -3,6 +3,7 @@ package ingest
 import (
 	"bytes"
 	"encoding/json"
+	"maps"
 	"math"
 	"strings"
 	"time"
@@ -186,15 +187,30 @@ func (p *prepared) addSessions(rows []sessionRow) {
 		if s.offset == nil {
 			s.offset = old.offset
 		}
-		if s.Details == nil {
-			s.Details = old.Details
-		}
+		s.Details = joinDetails(old.Details, s.Details)
 		s.Stages = append(old.Stages, s.Stages...)
 		p.sessions[i] = s
 	}
 	for i := range p.sessions {
 		p.sessions[i].Stages = lastPerStart(p.sessions[i].Stages)
 	}
+}
+
+// joinDetails adds what only the older part has.
+func joinDetails(old, details json.RawMessage) json.RawMessage {
+	if details == nil {
+		return old
+	}
+	var a, b map[string]json.RawMessage
+	if json.Unmarshal(old, &a) != nil || json.Unmarshal(details, &b) != nil || a == nil || b == nil {
+		return details
+	}
+	maps.Copy(a, b)
+	joined, err := json.Marshal(a)
+	if err != nil {
+		return details
+	}
+	return joined
 }
 
 func lastPerStart(stages []Stage) []Stage {

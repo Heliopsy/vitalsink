@@ -567,3 +567,25 @@ func exec(t *testing.T, pool *pgxpool.Pool, sql string) {
 		t.Fatal(err)
 	}
 }
+
+// spec: health-data/Corrections
+func TestPartsJoinTheirDetails(t *testing.T) {
+	t.Parallel()
+	f := setup(t)
+	part := func(v int, details string) Session {
+		return Session{Record: Record{phone, "run", version(v)}, Kind: Workout, Start: at("2026-03-10 12:00"), End: at("2026-03-10 13:00"), Details: json.RawMessage(details)}
+	}
+	const details = "SELECT details::text FROM session"
+	f.send(t, "one message", Batch{Sessions: []Session{part(1, `{"route": 1, "steps": 1}`), part(1, `{"steps": 2}`)}})
+	f.want(t, details, `{"route": 1, "steps": 2}`)
+	f.send(t, "another", Batch{Sessions: []Session{part(1, `{"steps": 3, "curve": 3}`)}})
+	f.want(t, details, `{"curve": 3, "route": 1, "steps": 3}`)
+	f.send(t, "newer", Batch{Sessions: []Session{part(2, `{"steps": 4}`)}})
+	f.want(t, details, `{"steps": 4}`)
+
+	res, err := f.receive("older", Batch{Sessions: []Session{part(1, `{"steps": 1}`)}})
+	if err != nil || !slices.Equal(res.Outdated, []string{"run"}) {
+		t.Fatalf("got %+v, %v", res, err)
+	}
+	f.want(t, details, `{"steps": 4}`)
+}

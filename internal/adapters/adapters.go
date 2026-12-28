@@ -10,6 +10,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/thereisnotime/vitalsink/internal/adapters/generic"
+	"github.com/thereisnotime/vitalsink/internal/adapters/healthlog"
 	"github.com/thereisnotime/vitalsink/internal/identity"
 	"github.com/thereisnotime/vitalsink/internal/ingest"
 )
@@ -18,11 +19,13 @@ import (
 // stored messages can still be replayed.
 var Parsers = map[string]ingest.Parser{
 	"generic": generic.Parser,
+	healthlog.Name: healthlog.Parser,
 }
 
 // routes adds the addresses of the adapters that receive data over HTTP.
 var routes = map[string]func(*http.ServeMux, *pgxpool.Pool, *ingest.Ingester){
 	"generic": generic.Routes,
+	healthlog.Name: healthlog.Routes,
 }
 
 // Mount adds the addresses of the enabled adapters. The others answer 404.
