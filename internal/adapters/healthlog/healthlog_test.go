@@ -334,8 +334,8 @@ func TestFirstSync(t *testing.T) {
 	)
 	p.rows(t, "SELECT DISTINCT concat_ws('/', provider, device, app) FROM source ORDER BY 1",
 		"health-connect//", "health-connect/Example Watch/com.example.health")
-	p.rows(t, "SELECT concat_ws(' ', activity, details->>'title', details->'totals'->>'distanceM', jsonb_array_length(details->'samples'), jsonb_array_length(details->'route')) FROM session WHERE kind = 'workout'",
-		"running Lunch 5000.0 1 1")
+	p.rows(t, "SELECT concat_ws(' ', activity, details->>'title', details->'totals'->>'distance_m', jsonb_array_length(details->'curve'), jsonb_array_length(details->'route')) FROM session WHERE kind = 'workout'",
+		"running Lunch 5000 1 1")
 
 	if err := summary.Rebuild(t.Context(), p.app); err != nil {
 		t.Fatal(err)
@@ -421,9 +421,34 @@ func TestWorkoutKeepsItsRoute(t *testing.T) {
 		return records(rec("run", "ExerciseSessionRecord", v1, `"start":"2026-06-01T16:00:00Z","end":"2026-06-01T16:30:00Z","exerciseType":999,`+rest))
 	}
 	p.sync(t, run(`"totals":{"steps":10},"route":[{"time":"2026-06-01T16:00:00Z","lat":1.5,"lon":2.5}]`), "record 0 inserted")
-	p.sync(t, run(`"totals":{"steps":20},"samples":[{"time":"2026-06-01T16:00:00Z","bpm":120.0}]`), "record 0 inserted")
-	p.rows(t, "SELECT concat_ws(' ', activity, details->>'exerciseType', details->'totals'->>'steps', details->'samples'->0->>'bpm', details->'route'->0->>'lat') FROM session",
+	p.sync(t, run(`"totals":{"steps":20},"samples":[{"time":"2026-06-01T16:00:05Z","bpm":120.0}]`), "record 0 inserted")
+	p.rows(t, "SELECT concat_ws(' ', activity, details->>'exerciseType', details->'totals'->>'steps', details->'curve'->0->>'hr', details->'route'->0->>'lat') FROM session",
 		"other 999 20 120 1.5")
+}
+
+// Insights and dashboards read curve and totals in the shape all sources share.
+//
+// spec: health-data/One format
+func TestWorkoutDetails(t *testing.T) {
+	t.Parallel()
+	p := newPhone(t)
+	p.pair(t)
+	p.sync(t, records(rec("run", "ExerciseSessionRecord", v1, `"start":"2026-06-01T16:00:00Z","end":"2026-06-01T16:30:00Z","exerciseType":56,"title":"Lunch","notes":"easy",
+		"totals":{"energyKcal":300.5,"distanceM":5000.0,"steps":5200,"elevationM":42.0,"heartRateMin":90.0,"heartRateAvg":140.0,"heartRateMax":171.0,"pauseSec":60},
+		"samples":[{"time":"2026-06-01T15:59:59Z","bpm":100.0},{"time":"2026-06-01T16:00:00Z","bpm":110.0},{"time":"2026-06-01T16:01:00.500Z","bpm":120.0},{"time":"2026-06-01T16:02:00Z"}],
+		"route":[{"time":"2026-06-01T15:59:59Z","lat":1.4,"lon":2.4},{"time":"2026-06-01T16:00:03Z","lat":0.0,"lon":2.5,"alt":12.5},{"time":"2026-06-01T16:00:04Z","lat":1.6,"lon":2.6},{"time":"2026-06-01T16:00:05Z","lat":1.7}]`)),
+		"record 0 inserted")
+	// Compared as JSON, so the order of the keys does not matter.
+	p.rows(t, `SELECT k.key FROM session, jsonb_each(details) k WHERE k.value IS DISTINCT FROM '{
+		"exerciseType": 56, "title": "Lunch", "notes": "easy",
+		"totals": {"distance_m": 5000, "energy_kcal": 300.5, "avg_hr": 140, "max_hr": 171, "elevation_gain_m": 42, "heartRateMin": 90, "steps": 5200, "pauseSec": 60},
+		"curve": [{"t": 0, "hr": 110}, {"t": 60.5, "hr": 120}],
+		"route": [{"t": 3, "lat": 0, "lon": 2.5, "alt": 12.5}, {"t": 4, "lat": 1.6, "lon": 2.6}]}'::jsonb -> k.key`)
+	p.rows(t, "SELECT count(*)::text FROM session, jsonb_each(details)", "6")
+
+	// Without any detail the keys are absent, not null.
+	p.sync(t, records(rec("walk", "ExerciseSessionRecord", v1, `"start":"2026-06-01T18:00:00Z","end":"2026-06-01T18:30:00Z","exerciseType":79`)), "record 0 inserted")
+	p.rows(t, "SELECT details::text FROM session WHERE activity = 'walking'", `{"exerciseType": 79}`)
 }
 
 // spec: android-ingest/An answer for every item

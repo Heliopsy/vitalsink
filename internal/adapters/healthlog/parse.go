@@ -112,11 +112,25 @@ type record struct {
 		Stage *int      `json:"stage"`
 	} `json:"stages"`
 
-	ExerciseType *int              `json:"exerciseType"`
-	Title        string            `json:"title"`
-	Notes        string            `json:"notes"`
-	Totals       json.RawMessage   `json:"totals"`
-	Route        []json.RawMessage `json:"route"`
+	ExerciseType *int   `json:"exerciseType"`
+	Title        string `json:"title"`
+	Notes        string `json:"notes"`
+	Totals       *struct {
+		EnergyKcal   *float64 `json:"energyKcal"`
+		DistanceM    *float64 `json:"distanceM"`
+		Steps        *float64 `json:"steps"`
+		ElevationM   *float64 `json:"elevationM"`
+		HeartRateMin *float64 `json:"heartRateMin"`
+		HeartRateAvg *float64 `json:"heartRateAvg"`
+		HeartRateMax *float64 `json:"heartRateMax"`
+		PauseSec     *float64 `json:"pauseSec"`
+	} `json:"totals"`
+	Route []struct {
+		Time time.Time `json:"time"`
+		Lat  *float64  `json:"lat"`
+		Lon  *float64  `json:"lon"`
+		Alt  *float64  `json:"alt"`
+	} `json:"route"`
 }
 
 type sample struct {
@@ -124,15 +138,61 @@ type sample struct {
 	BPM  *float64  `json:"bpm"`
 }
 
-// details is what session.details holds for a workout, under the names the app uses.
-// Absent keys keep what an earlier part of the same version brought.
+// details is what session.details holds for a workout. Curve and Totals have the shape all
+// sources share. Absent keys keep what an earlier part of the same version brought, so the
+// route, which can come later, is not part of the curve.
 type details struct {
-	ExerciseType *int              `json:"exerciseType,omitempty"`
-	Title        string            `json:"title,omitempty"`
-	Notes        string            `json:"notes,omitempty"`
-	Totals       json.RawMessage   `json:"totals,omitempty"`
-	Samples      []sample          `json:"samples,omitempty"`
-	Route        []json.RawMessage `json:"route,omitempty"`
+	ExerciseType *int           `json:"exerciseType,omitempty"`
+	Title        string         `json:"title,omitempty"`
+	Notes        string         `json:"notes,omitempty"`
+	Totals       *workoutTotals `json:"totals,omitempty"`
+	Curve        []curvePoint   `json:"curve,omitempty"`
+	Route        []routePoint   `json:"route,omitempty"`
+}
+
+// workoutTotals has no shared name for the last three, so they keep the app's.
+type workoutTotals struct {
+	Distance  *float64 `json:"distance_m,omitempty"`
+	Energy    *float64 `json:"energy_kcal,omitempty"`
+	AvgHR     *float64 `json:"avg_hr,omitempty"`
+	MaxHR     *float64 `json:"max_hr,omitempty"`
+	Elevation *float64 `json:"elevation_gain_m,omitempty"`
+	MinHR     *float64 `json:"heartRateMin,omitempty"`
+	Steps     *float64 `json:"steps,omitempty"`
+	Pause     *float64 `json:"pauseSec,omitempty"`
+}
+
+// T is in seconds since the start of the session.
+type curvePoint struct {
+	T  float64 `json:"t"`
+	HR float64 `json:"hr"`
+}
+
+type routePoint struct {
+	T   float64  `json:"t"`
+	Lat float64  `json:"lat"`
+	Lon float64  `json:"lon"`
+	Alt *float64 `json:"alt,omitempty"`
+}
+
+// workout leaves out points from before the start, because readers expect no negative time,
+// and points without a value. The original keeps them.
+func workout(r record) details {
+	d := details{ExerciseType: r.ExerciseType, Title: r.Title, Notes: r.Notes}
+	if t := r.Totals; t != nil {
+		d.Totals = &workoutTotals{t.DistanceM, t.EnergyKcal, t.HeartRateAvg, t.HeartRateMax, t.ElevationM, t.HeartRateMin, t.Steps, t.PauseSec}
+	}
+	for _, s := range r.Samples {
+		if s.BPM != nil && !s.Time.Before(r.Start) {
+			d.Curve = append(d.Curve, curvePoint{s.Time.Sub(r.Start).Seconds(), *s.BPM})
+		}
+	}
+	for _, p := range r.Route {
+		if p.Lat != nil && p.Lon != nil && !p.Time.Before(r.Start) {
+			d.Route = append(d.Route, routePoint{p.Time.Sub(r.Start).Seconds(), *p.Lat, *p.Lon, p.Alt})
+		}
+	}
+	return d
 }
 
 type aggregate struct {
@@ -274,7 +334,7 @@ func (u *parsed) record(m ingest.Message, r record) string {
 		}
 		// The totals and the curve stay with the workout. As readings they would count
 		// twice, because the day totals and the heart rate records contain them.
-		d, err := json.Marshal(details{r.ExerciseType, r.Title, r.Notes, r.Totals, r.Samples, r.Route})
+		d, err := json.Marshal(workout(r))
 		if err != nil {
 			d = json.RawMessage("{") // cannot happen, and the ingester would reject it
 		}

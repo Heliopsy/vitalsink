@@ -102,7 +102,18 @@ The app then names the server, asks which groups of data to send and opens Healt
 - Limits: 500 items, 5,000 samples and 4 MiB per batch, also after unpacking, and 60 batches per minute and device. The app is told these numbers. Every copy of the service counts for itself.
 - Each item gets `inserted`, `deleted`, `skipped` or `rejected`. `inserted` also stands for updated and unchanged, which the app treats the same. A record is `rejected` if any part of it was. Readings of days that [retention](data-model.md#retention) deleted are answered as `inserted`, because sending them again does not help.
 - A day total is stored from midnight to midnight UTC with offset 0, because the app names the day but no time zone. It never sends shorter readings of the same metric.
-- The totals and the curve of a workout stay in `session.details`, under the app's names: `exerciseType`, `title`, `notes`, `totals`, `samples` (`time`, `bpm`) and `route` (`time`, `lat`, `lon`, `alt`).
+- The totals and the curve of a workout stay in `session.details`, see below.
+
+`session.details` of a workout. What the app did not send is left out, and `t` is in seconds since the start of the session:
+
+| Key | Content |
+|---|---|
+| `curve` | Array of `{"t", "hr"}`, at most 2,000 points |
+| `totals` | `distance_m`, `energy_kcal`, `avg_hr`, `max_hr`, `elevation_gain_m`, and under the app's names `heartRateMin`, `steps`, `pauseSec` |
+| `route` | Array of `{"t", "lat", "lon", "alt"}`, in degrees and metres, at most 2,000 points |
+| `exerciseType`, `title`, `notes` | As in Health Connect |
+
+`curve` and `totals` have the shape all sources share. The route is separate, because the app can send it days later: parts of a session are joined by key, so a route inside `curve` would replace the heart rate. Points from before the start, or without a value, are left out and stay in the original only.
 
 | Status | Meaning | What the app does |
 |---|---|---|
