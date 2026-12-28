@@ -306,8 +306,15 @@ func (l loaded) smoothed(name string) []series {
 			smooth[i] = m.shown(mean(in))
 		}
 	}
-	// One measurement in a while needs no second series.
-	if all(smooth, missing) {
+	// With a value every few days the average would be a row of loose dashes.
+	// A break about every two weeks is fine, that can be a holiday.
+	pieces := 0
+	for i, v := range smooth {
+		if !missing(v) && (i == 0 || missing(smooth[i-1])) {
+			pieces++
+		}
+	}
+	if pieces == 0 || pieces > 1+len(smooth)/14 {
 		return []series{{m.Name, "s1", values}}
 	}
 	return []series{{m.Name, "pale", values}, {"7-day average", "s2", smooth}}

@@ -79,3 +79,25 @@ func TestPartsOfWhatTheDeviceJudged(t *testing.T) {
 		t.Error("compares with a night that is not there")
 	}
 }
+
+// spec: web-app/VO2 max on the heart page
+func TestAverageOnlyWithoutHoles(t *testing.T) {
+	for _, x := range []struct {
+		every, first, series int
+	}{
+		{1, 0, 2}, {2, 0, 2}, {2, 15, 2}, // daily, every other day, and a scale that is new
+		{4, 0, 1}, {5, 0, 1}, {6, 0, 1}, // loose dashes
+	} {
+		l := loaded{daily: map[string]days{"vo2_max": {}}}
+		l.daily["vo2_max"][-31], l.daily["vo2_max"][-33] = figure{Value: 45}, figure{Value: 45} // before the period
+		for i := range 30 {
+			l.from = append(l.from, i-29)
+			if i >= x.first && (i-x.first)%x.every == 0 {
+				l.daily["vo2_max"][i-29] = figure{Value: 45}
+			}
+		}
+		if got := len(l.smoothed("vo2_max")); got != x.series {
+			t.Errorf("a value every %d days: %d series", x.every, got)
+		}
+	}
+}

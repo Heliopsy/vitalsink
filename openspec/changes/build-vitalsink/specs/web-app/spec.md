@@ -43,6 +43,10 @@ The heart page SHALL show the VO2 max of each sport in a chart of its own. It SH
 - **WHEN** Garmin was asked and has never given a VO2 max
 - **THEN** the page says so and what it takes, without a chart
 
+#### Scenario: Few values
+- **WHEN** there is a value only every few days
+- **THEN** the chart shows them without a broken line of averages
+
 #### Scenario: Old value
 - **WHEN** the last value is from before the period that is shown
 - **THEN** the page names its day

@@ -150,6 +150,8 @@ A new person also needs `just admin dashboards sync` for Grafana.
 
 **Values that move together:** the [links](insights.md#links) with their number of days. A pattern is called weak below a correlation of 0.3, moderate below 0.5 and strong from there on. These words are a convention.
 
+**Not measured every day:** weight and similar values are dots, with their 7-day average as a line. If they are so rare that the line would be in many pieces, such as VO2 max after a few runs, there are only the dots.
+
 **Scores, goals and ranges of the device:** some watches judge the day themselves. vitalsink shows that as the maker's opinion and does not calculate it. A card appears only if there is data for it. So far it comes from [Garmin](garmin.md#what-you-get).
 
 | Page | Shows |
