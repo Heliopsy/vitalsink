@@ -23,7 +23,9 @@ const operatorUsage = `People and devices:
   tenant add [--time-zone <zone>] <name>   add a person, the default zone is UTC
   tenant list                              show names and time zones
   tenant delete [--confirm <name>] <name>  delete a person with all devices and data
-  pair <tenant> <adapter> <label>          print a pairing code for a device
+  pair [--url <https address>] <tenant> <adapter> <label>
+                                           print a pairing code for a device. With the address
+                                           the phone apps also get a link and a QR code
   device list                              show all devices with their ids
   device revoke <id>                       block a device for good
   status                                   show tenants, devices, messages and jobs
@@ -65,17 +67,33 @@ func operate(ctx context.Context, url string, args []string, in io.Reader, out i
 		}
 		return deleteTenant(ctx, url, pos[0], *confirm, in, out)
 	case "pair":
-		pos, err := parse(flag.NewFlagSet(name, flag.ContinueOnError), args, "<tenant> <adapter> <label>", 3)
+		fs := flag.NewFlagSet(name, flag.ContinueOnError)
+		address := fs.String("url", "", "")
+		pos, err := parse(fs, args, "[--url <https address>] <tenant> <adapter> <label>", 3)
 		if err != nil {
 			return err
+		}
+		if *address != "" {
+			// Before the code exists, because it is shown only once.
+			if _, _, err := pairingLink(*address, pos[1], "", pos[2]); err != nil {
+				return err
+			}
 		}
 		return withPool(ctx, url, func(pool *pgxpool.Pool) error {
 			code, err := identity.CreateCode(ctx, pool, pos[0], pos[1], pos[2])
 			if err != nil {
 				return err
 			}
-			return printf(out, "%s\nWorks once, within %d minutes. It is not shown again.\n",
+			err = printf(out, "%s\nWorks once, within %d minutes. It is not shown again.\n",
 				code, int(identity.CodeLifetime.Minutes()))
+			if err != nil || *address == "" {
+				return err
+			}
+			link, qr, err := pairingLink(*address, pos[1], code, pos[2])
+			if err != nil {
+				return err
+			}
+			return printf(out, "\nScan this with the phone, or open the link on it. Both contain the code.\n\n%s\n%s\n", qr, link)
 		})
 	case "device list":
 		if _, err := parse(flag.NewFlagSet(name, flag.ContinueOnError), args, "", 0); err != nil {

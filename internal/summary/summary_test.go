@@ -540,6 +540,28 @@ func TestCombinedViews(t *testing.T) {
 	p.want("order kept", "SELECT source_id FROM source_priority JOIN metric m ON m.id = metric_id WHERE name = 'steps'", fmt.Sprint(watch))
 }
 
+// spec: source-priority/One source shown
+func TestAppleDayTotalsComeFirst(t *testing.T) {
+	f := setup(t)
+	p := f.person("anna", "UTC")
+	phone, watch, totals := p.source("phone"), p.source("watch"), p.source("all devices")
+	p.exec("UPDATE source SET provider = 'apple_health', app = CASE id WHEN $1 THEN 'daily totals' ELSE '' END", totals)
+	for source, steps := range map[int64]float64{phone: 4000, watch: 5000, totals: 6000} {
+		p.reading(source, "steps", "2026-03-10 00:00Z", 24*time.Hour, steps, nil)
+		p.mark(source, "steps", "2026-03-10")
+	}
+	f.rebuild()
+	p.want("default", fmt.Sprintf(best, "steps"), "2026-03-10 <nil> 6000 all devices")
+	order, err := Order(t.Context(), f.admin, "anna", "steps")
+	if err != nil || len(order) != 3 || order[0].ID != totals {
+		t.Errorf("got %+v, %v", order, err)
+	}
+	if err := SetOrder(t.Context(), f.admin, "anna", "steps", []int64{watch}); err != nil {
+		t.Fatal(err)
+	}
+	p.want("chosen by the operator", fmt.Sprintf(best, "steps"), "2026-03-10 <nil> 5000 watch")
+}
+
 func TestOnlyTheServiceListsTenants(t *testing.T) {
 	f := setup(t)
 	if _, err := f.admin.Exec(t.Context(), "SELECT tenants_to_summarise()"); err == nil {

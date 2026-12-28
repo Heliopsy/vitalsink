@@ -25,8 +25,12 @@ func save(ctx context.Context, tx pgx.Tx, tenantID string, receivedAt time.Time,
 		}
 	}
 	// After the data, because a deletion in the same message is the final word.
-	if len(p.deletions) > 0 {
-		if err := s.deletions(receivedAt, p.deletions); err != nil {
+	gone, err := s.replaced(p.snapshots)
+	if err != nil {
+		return fmt.Errorf("replaced sessions: %w", err)
+	}
+	if gone = append(gone, p.deletions...); len(gone) > 0 {
+		if err := s.deletions(receivedAt, gone); err != nil {
 			return err
 		}
 	}
@@ -65,6 +69,9 @@ func (s *saver) data(p *prepared) error {
 	skip, replaced, err := s.compare(p.versions, sources)
 	if err != nil {
 		return err
+	}
+	for k := range skip {
+		p.result.Outdated = append(p.result.Outdated, k.id)
 	}
 	rows := slices.DeleteFunc(slices.Clone(p.readings), func(r readingRow) bool { return skip[r.record] })
 	rows, expired, err := s.dropExpired(rows, sources)
@@ -323,7 +330,10 @@ func (s *saver) sessions(rows []sessionRow, sources map[Source]int64, skip map[r
 					CASE WHEN part THEN least(excluded.start_at, s.start_at) ELSE excluded.start_at END,
 					CASE WHEN part THEN greatest(excluded.end_at, s.end_at) ELSE excluded.end_at END,
 					CASE WHEN part THEN coalesce(excluded.offset_minutes, s.offset_minutes) ELSE excluded.offset_minutes END,
-					CASE WHEN part THEN coalesce(excluded.details, s.details) ELSE excluded.details END,
+					-- A source can send the route of a workout later, and the rest again without it.
+					CASE WHEN part AND jsonb_typeof(s.details) = 'object' AND jsonb_typeof(excluded.details) = 'object'
+						THEN s.details || excluded.details
+						WHEN part THEN coalesce(excluded.details, s.details) ELSE excluded.details END,
 					excluded.record_version, NULL::timestamptz
 				FROM (SELECT excluded.record_version = s.record_version) p(part))
 			RETURNING old.source_id AS old_source, old.kind AS old_kind, old.start_at AS old_start, old.end_at AS old_end, old.offset_minutes AS old_offset,
@@ -348,6 +358,28 @@ func (s *saver) sessions(rows []sessionRow, sources map[Source]int64, skip map[r
 		SET end_at = excluded.end_at, stage = excluded.stage, record_version = excluded.record_version, deleted_at = NULL`,
 		s.tenant, stageSource, stageRecord, stageStart, stageEnd, stage, stageVersion)
 	return err
+}
+
+// replaced finds the sessions that a snapshot leaves out. They become ordinary deletions, so
+// a replay of the message that brought them does not bring them back.
+func (s *saver) replaced(snapshots []Snapshot) ([]Deletion, error) {
+	var gone []Deletion
+	for _, n := range snapshots {
+		rows, err := s.tx.Query(s.ctx, `
+			SELECT o.provider, e.record_id FROM session e JOIN source o ON o.tenant_id = e.tenant_id AND o.id = e.source_id
+			WHERE e.tenant_id = $1 AND (o.provider, o.device, o.app) = ($2, $3, $4) AND e.kind = $5
+				AND e.start_at >= $6 AND e.end_at <= $7 AND e.record_version < $8 AND e.deleted_at IS NULL`,
+			s.tenant, n.Source.Provider, n.Source.Device, n.Source.App, n.Kind, n.Start, n.End, n.Version)
+		if err != nil {
+			return nil, err
+		}
+		found, err := pgx.CollectRows(rows, pgx.RowToStructByPos[Deletion])
+		if err != nil {
+			return nil, err
+		}
+		gone = append(gone, found...)
+	}
+	return gone, nil
 }
 
 // deletions remembers each deletion and hides the records.

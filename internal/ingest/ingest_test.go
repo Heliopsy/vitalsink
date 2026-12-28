@@ -330,6 +330,39 @@ func TestDeletionCoversWhatIsKnown(t *testing.T) {
 	f.want(t, visible)
 }
 
+// spec: health-data/Deletions from the source
+func TestSnapshotReplacesOnlyItsPeriod(t *testing.T) {
+	t.Parallel()
+	f := setup(t)
+	add := func(id string, v int, kind, start, end string) Session {
+		return Session{Record: Record{phone, id, version(v)}, Kind: kind, Activity: map[string]string{Workout: "running"}[kind], Start: at(start), End: at(end)}
+	}
+	other := add("other source", 1, Sleep, "2026-03-10 01:00", "2026-03-10 02:00")
+	other.Source.App = "other app"
+	f.send(t, "before", Batch{Sessions: []Session{
+		add("crosses the start", 1, Sleep, "2026-03-08 22:00", "2026-03-09 06:00"),
+		add("left out", 1, Sleep, "2026-03-09 22:00", "2026-03-10 06:00"),
+		add("repeated", 1, Sleep, "2026-03-10 22:00", "2026-03-11 06:00"),
+		add("newer", 3, Sleep, "2026-03-11 22:00", "2026-03-12 06:00"),
+		add("workout", 1, Workout, "2026-03-10 10:00", "2026-03-10 11:00"),
+		other,
+	}})
+	f.send(t, "snapshot", Batch{
+		Sessions: []Session{
+			add("repeated", 2, Sleep, "2026-03-10 22:00", "2026-03-11 06:00"),
+			add("new id", 2, Sleep, "2026-03-09 22:00", "2026-03-10 06:30"),
+		},
+		Snapshots: []Snapshot{{Source: phone, Kind: Sleep, Start: at("2026-03-09 00:00"), End: at("2026-03-13 00:00"), Version: version(2)}},
+	})
+	const shown = `SELECT record_id FROM session WHERE deleted_at IS NULL ORDER BY record_id COLLATE "C"`
+	want := []string{"crosses the start", "new id", "newer", "other source", "repeated", "workout"}
+	f.want(t, shown, want...)
+	if _, err := f.Replay(t.Context(), f.tenant, Filter{}); err != nil {
+		t.Fatal(err)
+	}
+	f.want(t, shown, want...)
+}
+
 // spec: health-data/Local time
 func TestDaysFollowTheOffset(t *testing.T) {
 	t.Parallel()
@@ -566,4 +599,26 @@ func exec(t *testing.T, pool *pgxpool.Pool, sql string) {
 	if _, err := pool.Exec(t.Context(), sql); err != nil {
 		t.Fatal(err)
 	}
+}
+
+// spec: health-data/Corrections
+func TestPartsJoinTheirDetails(t *testing.T) {
+	t.Parallel()
+	f := setup(t)
+	part := func(v int, details string) Session {
+		return Session{Record: Record{phone, "run", version(v)}, Kind: Workout, Start: at("2026-03-10 12:00"), End: at("2026-03-10 13:00"), Details: json.RawMessage(details)}
+	}
+	const details = "SELECT details::text FROM session"
+	f.send(t, "one message", Batch{Sessions: []Session{part(1, `{"route": 1, "steps": 1}`), part(1, `{"steps": 2}`)}})
+	f.want(t, details, `{"route": 1, "steps": 2}`)
+	f.send(t, "another", Batch{Sessions: []Session{part(1, `{"steps": 3, "curve": 3}`)}})
+	f.want(t, details, `{"curve": 3, "route": 1, "steps": 3}`)
+	f.send(t, "newer", Batch{Sessions: []Session{part(2, `{"steps": 4}`)}})
+	f.want(t, details, `{"steps": 4}`)
+
+	res, err := f.receive("older", Batch{Sessions: []Session{part(1, `{"steps": 1}`)}})
+	if err != nil || !slices.Equal(res.Outdated, []string{"run"}) {
+		t.Fatalf("got %+v, %v", res, err)
+	}
+	f.want(t, details, `{"steps": 4}`)
 }
