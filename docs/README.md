@@ -11,6 +11,7 @@
 | [Sources](sources.md) | What each source gives, and what it does not |
 | [Generic format](generic-format.md) | Upload from scripts and other tools |
 | [iPhone](iphone.md) | Connect Apple Health, what the app sends, known gaps |
+| [Garmin](garmin.md) | Enter and renew a key, what arrives, what is missing |
 | [Security](security.md) | Isolation, secrets, sign-in, outbound traffic |
 | [Operating](operating.md) | Commands for tenants, devices, summaries and source order |
 | [Development](development.md) | Tools, workflow, versions |

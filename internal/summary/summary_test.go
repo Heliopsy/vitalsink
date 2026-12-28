@@ -275,6 +275,20 @@ func TestSessions(t *testing.T) {
 }
 
 // spec: summaries/Configurable summaries
+// Garmin gives the time asleep, but no stages.
+// spec: summaries/Correct figures
+func TestSleepWithTotalsOnly(t *testing.T) {
+	p := setup(t).person("anna", "UTC")
+	s := p.source("watch")
+	p.session(s, "sleep", "2026-03-09 21:00Z", "2026-03-10 05:00Z")
+	p.session(s, "sleep", "2026-03-10 13:00Z", "2026-03-10 13:30Z")
+	p.exec(`UPDATE session SET details = CASE WHEN extract(hour FROM start_at AT TIME ZONE 'UTC') = 21
+		THEN '{"totals": {"asleep_s": 27000}}' ELSE '{"totals": {"asleep_s": "odd"}}' END::jsonb`)
+	p.mark(s, "sleep_duration", "2026-03-10")
+	p.rebuild()
+	p.want("asleep", daily, "sleep_duration 2026-03-10 <nil> <nil> 480 2") // 450 and the whole nap
+}
+
 func TestSettings(t *testing.T) {
 	f := setup(t)
 	p, other := f.person("anna", "Europe/Berlin"), f.person("ben", "UTC")
