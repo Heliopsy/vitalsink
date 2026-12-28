@@ -49,11 +49,20 @@ What could not be sent stays on the phone. If the server has a problem, the app 
 | Sleep | Sessions with stages |
 | Workouts | Summaries: kind, start, end, duration, energy, distance |
 
+| Everything else the app reads, such as food (energy, protein, carbohydrates, fat, fiber), exercise and stand time, walking heart rate, wrist temperature, distances of cycling, swimming and snow sports, running and walking form, noise, BMI | Kept, not shown |
+
+"Kept, not shown" means that no metric matches yet. The originals stay, the [download](web-app.md#settings) has them, and `status` counts them by name. Once a version knows such a type, a [replay](operating.md#messages) brings the values out. Wrist temperature is among them because Apple gives an absolute value.
+
+**People choose in Apple Health** which types the app may read. vitalsink takes all of them.
+
+### An iPhone that is already paired
+
+Earlier versions told the app to keep food on the phone. Now they accept it, and nothing needs to be paired again. Automatic sync starts with the food of the last day. Tap **Sync Now** once to send the older entries, as far back as the history chosen in the app.
+
 ### Known gaps
 
 - **Workouts are summaries only.** No route, no heart rate curve, no laps, and not which device recorded them.
-- Not stored, because no matching metric exists: exercise and stand time, walking heart rate, wrist temperature (Apple gives an absolute value), distances of cycling, swimming and snow sports, BMI and others. `status` counts them by name, and the originals stay, so a later version can read them.
-- Food data stays on the phone. The server tells the app that it cannot store it.
+- **Not in the app at all:** cycle, symptoms, mindfulness, ECG, medication, and vitamins and minerals of food. vitalsink cannot ask for them, because the app can only be told whether to send food.
 - The format has no local time for single readings. Days follow the time zone of the tenant, also when travelling. Day totals keep the day of the phone.
 - The app's Cloud sync through iCloud is not supported.
 

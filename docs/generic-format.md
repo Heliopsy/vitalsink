@@ -173,7 +173,7 @@ A message with an error is refused as a whole. The answer names the first error,
 {"error":"is not a known metric","position":"readings[3].metric"}
 ```
 
-vitalsink keeps the original of a refused message, and `just admin status` counts it as failed.
+vitalsink keeps the original of a refused message, `just admin status` counts it as failed, and the [download](web-app.md#settings) of the person has it. A metric that is not in the list above is refused on purpose, so that a typing error is noticed.
 
 ## Example script
 

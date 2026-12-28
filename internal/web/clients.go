@@ -105,7 +105,8 @@ var androidApp = &client{
 	After: []step{
 		{Title: "Allow the data", Text: []template.HTML{
 			"If the app lists groups of data, leave on what you want to send and tap <b>Continue to Health Connect</b>.",
-			"Health Connect asks for each type. Allow them all, or only those that you want here.",
+			"vitalsink asks for everything that the app can send: activity, body, sleep, food and water, mindfulness, and also cycle and sexual activity. Not for screen time. <b>You decide</b>: Health Connect asks for each type, and what you do not allow is never read.",
+			"In newer versions of the app, cycle and sexual activity are off until you switch them on.",
 			"Also allow access <b>in the background</b> and to <b>past data</b>. Without the first, the app sends only while it is open. Without the second, you get only the last 30 days.",
 			"To see the way of a run or a ride, allow the workout routes when the app shows a card for them.",
 		}},
@@ -118,12 +119,13 @@ var androidApp = &client{
 	Missing: []template.HTML{
 		"Steps, distance, floors, energy and water arrive as one total per day, not per hour.",
 		"If two watches write into the same phone, these totals are one number for both. To compare a Garmin watch with another one, connect Garmin with its key.",
-		"Food, cycle and mindfulness are not sent, because vitalsink has no place for them yet.",
+		"Food, cycle, mindfulness, body water and wheelchair pushes are kept, but no page shows them yet. They are in the file under Settings, Download your data.",
 	},
 	Help: []template.HTML{
 		"Open HealthLog Sync. Its first screen names the problem. Then tap <b>Sync now</b>.",
 		"It says <b>Server not reachable</b>, <b>Waiting for the network</b> or <b>Address not valid</b>: turn on the VPN and open the address of this server in the browser of the phone. It must start with <code>https://</code>.",
 		"It says <b>No data allowed</b> or <b>Only while open</b>: open Health Connect, <b>App permissions</b>, HealthLog Sync, and allow the types and the background.",
+		"It says <b>Not all data allowed</b>: this server asks for a type that you have not allowed. Allow it in Health Connect, or leave it as it is. The rest is sent anyway.",
 		"It says <b>Certificate not valid</b>: only the person who runs the server can fix this, see <code>docs/network.md</code>.",
 		"Everything says <b>0 stored</b>: Health Connect on the phone is empty. HealthLog Sync only reads it. The app of your watch or phone, for example Samsung Health, must be allowed to write into it. Then tap <b>Sync now</b>. You need not pair again.",
 		"It says <b>Synced</b> but values are missing: look into Health Connect under <b>Data and access</b>. What is not there cannot be sent. Then the app of your watch does not write it.",
@@ -149,7 +151,7 @@ var iphoneApp = &client{
 	},
 	After: []step{
 		{Title: "Allow the data", Text: []template.HTML{
-			"Tap <b>Allow Health Access</b> and turn on the types that you want to send.",
+			"Tap <b>Allow Health Access</b> and turn on the types that you want to send. vitalsink takes everything that the app can read. <b>You decide</b> in Apple Health what that is.",
 			"iOS never tells an app which types you refused. A refused type looks like one without data. To change it later: Health app, your picture, <b>Privacy</b>, <b>Apps</b>, Health Bridge.",
 		}},
 		{Title: "Send for the first time", Text: []template.HTML{
@@ -165,7 +167,9 @@ var iphoneApp = &client{
 	Missing: []template.HTML{
 		"Workouts arrive as a summary: kind, start, end, energy and distance. No route and no heart rate curve.",
 		"Energy, distance and floors arrive once the day is over.",
-		"Food stays on the phone. Exercise minutes, stand time, wrist temperature and walking heart rate have no place in vitalsink yet.",
+		"Food, exercise minutes, stand time, wrist temperature, walking heart rate and others are kept, but no page shows them yet. They are in the file under Settings, Download your data.",
+		"Of food, the app sends energy, protein, carbohydrates, fat and fiber. If the iPhone was connected to an older version of vitalsink, tap <b>Sync Now</b> once to send older entries.",
+		"Cycle, symptoms, mindfulness, ECG and medication are not sent, because the app does not read them.",
 	},
 	Help: []template.HTML{
 		"Unlock the iPhone, open Health Bridge and tap <b>Sync Now</b>.",

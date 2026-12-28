@@ -21,7 +21,7 @@ This was a review of the source and the listed libraries. Nobody has recorded th
 
 ## What it sends
 
-vitalsink tells the app what it wants. The app asks only for the permissions of these types, except elevation, which it reads for workouts.
+vitalsink tells the app what it wants, and that is every type the app can send, except screen time. **People choose in Health Connect** what they allow. The rest is never read. Version 0.5.1 always asks for the permissions of all its types, also some that it never sends. Version 0.6.1 asks only for those the server wants, and keeps cycle and sexual activity switched off until somebody turns them on.
 
 | Data | Form |
 |---|---|
@@ -31,11 +31,32 @@ vitalsink tells the app what it wants. The app asks only for the permissions of 
 | Sleep | With stages |
 | Workouts | Type, title, notes, totals, heart rate curve, GPS route if you allow it |
 | Steps, distance, floors, active and resting energy, water | One total per day for the whole phone, also if several apps or watches write them |
+| Food | Each meal with its name and nutrients |
+| Cycle and sexual activity, mindfulness, body water | Every entry |
+| Wheelchair pushes | One total per day |
 | Deletions | The id of the record |
 
 With each record come the app and device that measured it. When pairing, the app also sends the phone model, its version and a random id. vitalsink does not store these three.
 
-Not requested, because vitalsink has no metric for it: food, cycle and sexual activity, mindfulness, body water, wheelchair pushes, screen time. Once a type is added, the app sends its history by itself.
+Food, cycle and sexual activity, mindfulness, body water and wheelchair pushes have no metric yet. Their originals are kept, the sync history calls them "Kept, not shown", and the [download](web-app.md#settings) has them. Once a version knows such a type, a [replay](operating.md#messages) brings the values out, without the phone.
+
+**Screen time** and the use of apps are not requested. They are no health data and say a lot about a person.
+
+### A phone that is already paired
+
+Nothing needs to be paired again. At its next sync the app sees the longer list:
+
+- **Type is allowed already:** the app sends its whole history, in turns with the other types. The rest is not sent again. With 0.5.1, everything that somebody allowed when pairing counts, also cycle and sexual activity.
+- **Type is not allowed:** the app shows the notice "Not all data allowed" once and syncs the rest. Allow the type in Health Connect, or ignore the notice.
+- **0.6.1:** cycle and sexual activity stay off, without a notice. Turn them on in the app under the data it sends.
+
+### What no version sends
+
+These are in Health Connect, but not in the format of the app, so vitalsink cannot ask for them:
+
+- **Finer steps, distance, floors, energy, water, resting energy and wheelchair pushes.** Both versions read these only as totals of a day that Health Connect has already merged from all apps. Single records, their hours and the app they came from never leave the phone. Exceptions are the totals and the curve of a workout. Only a change of the app could bring more.
+- Speed, power, cadence, laps and segments of a workout, and total energy. Elevation comes only as the total of a workout.
+- More than 2,000 points of the heart rate curve and of the route of a workout: the app thins them out evenly. The heart rate records themselves arrive complete.
 
 ## 1. Get the app
 
@@ -115,7 +136,7 @@ The app then names the server, asks which groups of data to send and opens Healt
 
 ## Gaps
 
-- Totals exist per day only. Steps per hour are not available.
+- Totals exist per day only, see [what no version sends](#what-no-version-sends).
 - Whether Samsung Health writes HRV is not confirmed. Its stress score was not found in Health Connect.
 - Health Connect totals already merge the phone and other apps, so they count as one source of their own. Connect one phone per person: two would overwrite each other's day totals.
 - If the last steps of a day are deleted on the phone, the app does not report it and the old total stays. For water it sends 0.
@@ -127,7 +148,7 @@ The app then names the server, asks which groups of data to send and opens Healt
 `internal/adapters/healthlog` imitates HealthLog 1.51.0. It is written from the source of the app, not of the HealthLog server, whose license does not allow that.
 
 - Limits: 500 items, 5,000 samples and 4 MiB per batch, also after unpacking, and 60 batches per minute and device. The app is told these numbers. Every copy of the service counts for itself.
-- Each item gets `inserted`, `deleted`, `skipped` or `rejected`. `inserted` also stands for updated and unchanged, which the app treats the same. A record is `rejected` if any part of it was. Readings of days that [retention](data-model.md#retention) deleted are answered as `inserted`, because sending them again does not help.
+- Each item gets `inserted`, `deleted`, `skipped` or `rejected`. `inserted` also stands for updated and unchanged, which the app treats the same, and for a type without a metric, because its original is stored. A record is `rejected` if any part of it was. Readings of days that [retention](data-model.md#retention) deleted are answered as `inserted`, because sending them again does not help.
 - A day total is stored from midnight to midnight UTC with offset 0, because the app names the day but no time zone. It never sends shorter readings of the same metric.
 - The totals and the curve of a workout stay in `session.details`, see below.
 
