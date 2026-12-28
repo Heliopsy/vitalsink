@@ -285,7 +285,7 @@ func TestMigrationOwnerWithoutSuperuser(t *testing.T) {
 	})
 	exec(t, root, "CREATE DATABASE "+name+" OWNER "+name)
 	// What PostgreSQL gives a CREATEROLE user for a role it created itself.
-	exec(t, root, "GRANT vitalsink_identity, vitalsink_retention TO "+name+" WITH ADMIN TRUE, INHERIT FALSE, SET FALSE")
+	exec(t, root, "GRANT vitalsink_identity, vitalsink_retention, vitalsink_dashboard, vitalsink_logins TO "+name+" WITH ADMIN TRUE, INHERIT FALSE, SET FALSE")
 
 	in := func(base, user string) string {
 		u, err := url.Parse(base)

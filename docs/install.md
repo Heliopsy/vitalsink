@@ -48,6 +48,7 @@ Next steps:
 1. Set up [backups](backup.md), before any real data arrives.
 2. Set up [private HTTPS](network.md) for the phones.
 3. Add people and devices with `just admin`, see [Operating](operating.md).
+4. Give people access to their charts with `just admin dashboards password <name>`, see [Dashboards](dashboards.md).
 
 ## Update
 
