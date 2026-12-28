@@ -406,7 +406,7 @@ func TestNothingComesBack(t *testing.T) {
 		if err := summary.Set(t.Context(), f.admin, p.name, s); err != nil {
 			t.Fatal(err)
 		}
-		f.exec("INSERT INTO dirty_period (tenant_id, source_id, metric_id, day) SELECT * FROM expired_day")
+		f.exec("INSERT INTO dirty_period (tenant_id, source_id, metric_id, day) SELECT tenant_id, source_id, metric_id, day FROM expired_day")
 		check(fmt.Sprint("setting ", s), open, "2026-03-11 11:00 55")
 	}
 
