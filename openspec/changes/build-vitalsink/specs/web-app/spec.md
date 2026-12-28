@@ -229,6 +229,10 @@ The app SHALL offer each supported way to connect, chosen by what the person own
 - **WHEN** a person chooses a script on Linux, macOS or Windows
 - **THEN** they get commands for that system to pair, to send a first value and to send regularly, with the address of this server filled in
 
+#### Scenario: Home Assistant
+- **WHEN** a person chooses Home Assistant
+- **THEN** they see how to install the integration, where to enter the address and the code, how to choose what is sent and how to send older data
+
 #### Scenario: First data
 - **WHEN** a device was paired
 - **THEN** the page shows whether it has sent something yet, and what to check if it has not

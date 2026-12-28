@@ -66,7 +66,7 @@ func findWay(path string) (target, bool) {
 func usualWay(adapter string) (target, bool) {
 	for _, t := range things {
 		for _, w := range t.Ways {
-			if w.Client.Adapter == adapter {
+			if w.Client.Adapter == adapter && !w.Client.Guest {
 				return target{t, w}, true
 			}
 		}

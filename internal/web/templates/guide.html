@@ -12,7 +12,7 @@
 <div class="command"><span class="hint">.env</span><pre tabindex="0" data-clip>VITALSINK_ADAPTERS={{.Adapters}}</pre></div>{{end}}</div>{{end}}
 {{if .NeedsHTTPS}}<div class="blocked" role="note"><h2>Open this page at the HTTPS address first</h2>
 <p>Phones connect only over HTTPS, and you opened this page without it. So there would be a code, but no QR code and no link. If this server has no HTTPS address yet, the person who runs it finds the steps in <code>docs/network.md</code>.</p></div>{{end}}
-{{if .OpenHTTP}}<div class="blocked" role="note"><h2>Only for a script on this very computer</h2>
+{{if .OpenHTTP}}<div class="blocked" role="note"><h2>Only for {{if .Client.Typed}}{{.Client.App}}{{else}}a script{{end}} on this very computer</h2>
 <p>You opened this page without HTTPS. Over a network, others could read the token and the values. For another computer, open this page at the HTTPS address first. How to get one is in <code>docs/network.md</code>.</p></div>{{end}}
 {{if .Same}}<div class="blocked" role="note"><h2>You already have {{range $i, $d := .Same}}{{if $i}}, {{end}}{{.Label}}{{end}} connected</h2>
 <p>One phone per person is enough, also with several watches. If you connect the same phone again or a new one, <a href="/devices">block the old entry</a> afterwards.</p></div>{{end}}

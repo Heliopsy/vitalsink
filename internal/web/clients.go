@@ -42,6 +42,7 @@ type client struct {
 	Adapter, Title string // the title stands for the kind in the list of devices
 	App            string
 	Phone          bool // needs HTTPS and gets a QR code
+	Guest          bool // another client is the usual one of this adapter and names its devices
 	Needs          []template.HTML
 	Install        []step
 	// Link and Typed say how to pair, with the QR code or without it.
@@ -191,6 +192,50 @@ var scriptClient = &client{
 		"It says <b>is not a known metric</b> or <b>unit</b>: the names are in <code>docs/generic-format.md</code>.",
 		"It says <b>Could not resolve host</b> or <b>Failed to connect</b>: this computer cannot reach the server. Turn on the VPN, and check the address at the top of the script.",
 		"It says <b>404</b>: the way for scripts was turned off on this server.",
+	},
+}
+
+const integration = "https://github.com/Heliopsy/vitalsink-homeassistant"
+
+var homeAssistant = &client{
+	Adapter: generic, Title: "Home Assistant", App: "Home Assistant", Guest: true,
+	Needs: []template.HTML{
+		"Home Assistant 2026.10 or later, and an account there that may add integrations.",
+		"A connection from Home Assistant to this server. It must accept the certificate of this server.",
+		"The sensors must already be in Home Assistant. If your walking pad or scale is not there yet, add its own integration first.",
+	},
+	Install: []step{{Title: "Install the integration", Text: []template.HTML{
+		"In Home Assistant, open <b>Settings</b>, <b>Marketplace</b> and choose <b>Add from link</b>.",
+		"Paste <code>" + integration + "</code>, download it and restart Home Assistant.",
+		`With Home Assistant 2026.10, use HACS instead: add the same address under <b>Custom repositories</b> as an <b>Integration</b>. <a href="` + integration + `#install" rel="noreferrer" target="_blank">More about it</a>`,
+	}}},
+	Typed: []template.HTML{
+		"In Home Assistant, open <b>Settings</b>, <b>Devices &amp; services</b>, <b>Add integration</b> and search for <b>vitalsink</b>.",
+		"Enter the address of this server and the code.",
+	},
+	After: []step{
+		{Title: "Choose what to send", Text: []template.HTML{
+			"<b>Add a machine for workouts</b> is for a walking pad, treadmill, bike or rower. A machine that it knows is offered with its sensors filled in.",
+			"<b>Add values</b> is for weight, blood pressure, pulse, steps and other sensors.",
+			"Say <b>yes</b> if other people use the machine too. Then each workout waits in Home Assistant until you say that it was yours.",
+		}},
+		{Title: "Send older data", Text: []template.HTML{
+			"Click the gear next to vitalsink, choose a day and look at the preview. Then send it. Doing it twice does no harm.",
+			"Home Assistant remembers 10 days, unless you changed that.",
+		}},
+	},
+	Missing: []template.HTML{
+		"Only what you choose there is sent.",
+		"A workout arrives about 10 minutes after its end, so that a short break does not split it.",
+		"Sleep is not sent.",
+		"Steps of a walking pad and of a watch are never added up. One of them is shown for each day.",
+	},
+	Help: []template.HTML{
+		"In Home Assistant, open the device page of vitalsink. It shows what waits, when it last sent something and the last problem.",
+		"Look under <b>Settings</b>, <b>Repairs</b>. If something needs you, it is there.",
+		"It says <b>No answer from this address</b>: Home Assistant cannot reach this server. A VPN on your phone does not help it, it needs a connection of its own.",
+		"It says that it <b>does not trust the certificate</b>: only the person who runs this server can fix this, see <code>docs/network.md</code>.",
+		"It says that <b>the code is wrong</b>: it works once, for 20 minutes. Get a new one here.",
 	},
 }
 
@@ -392,6 +437,8 @@ var things = []thing{
 				}}},
 			}),
 		}},
+	{Slug: "home-assistant", Title: "Home Assistant", Text: "Walking pads, treadmills, scales and other sensors", Icon: "home", Group: "Everything else",
+		Ways: []way{{Client: homeAssistant, Label: "Home Assistant"}}},
 	{Slug: "script", Title: "Your own script", Text: "For people who write their own tools", Icon: "script", Group: "Everything else",
 		Ask: "On which system does it run?",
 		Ways: []way{
@@ -452,7 +499,7 @@ var things = []thing{
 func clientOf(adapter string) *client {
 	for _, t := range things {
 		for _, w := range t.Ways {
-			if w.Client.Adapter == adapter {
+			if w.Client.Adapter == adapter && !w.Client.Guest {
 				return w.Client
 			}
 		}

@@ -93,6 +93,25 @@ func TestEveryWayHasAPage(t *testing.T) {
 }
 
 // spec: web-app/Steps for every client
+func TestHomeAssistant(t *testing.T) {
+	t.Parallel()
+	s := newSite(t, everyWay)
+	anna, secured := s.as(t, "anna"), s.overHTTPS(t, "anna")
+	page := s.browser(t).send(http.MethodGet, "/devices/connect/home-assistant", nil, secured()).Body
+	contains(t, page, "Add from link", integration, "Add a machine for workouts", `value="Home Assistant"`)
+	contains(t, anna.get("/devices/connect/home-assistant").Body, "Only for Home Assistant on this very computer")
+
+	r := anna.follow(anna.post("/devices", url.Values{"adapter": {"generic"}, "way": {"home-assistant"}, "label": {"Home"}}), codePage, nil)
+	contains(t, r.Body, "Type this code into Home Assistant.", "Server address:", "Add integration", "Send older data")
+	if strings.Contains(r.Body, "Run this and type the code") {
+		t.Error("nobody has to run a script")
+	}
+	if got := kindTitle(generic); got != "Script or tool" {
+		t.Errorf("other devices of the adapter are called %q", got)
+	}
+}
+
+// spec: web-app/Steps for every client
 func TestStepsPromiseOnlyWhatExists(t *testing.T) {
 	seen := map[string]bool{}
 	for _, th := range things {

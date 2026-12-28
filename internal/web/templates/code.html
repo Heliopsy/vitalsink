@@ -16,7 +16,7 @@
 {{with .Link}}<p class="go"><a class="button" href="{{.}}">Open in the app</a></p>{{end}}
 {{if .QR}}<p class="hint">Or type the code:</p>{{end}}
 <p class="code" data-clip>{{.Code}}</p>
-{{if .Client.Phone}}<p class="hint">Server address: <span class="address">{{if .Secure}}{{.Address}}{{else}}the HTTPS address of this server{{end}}</span></p>{{end}}
+{{if .Client.Typed}}<p class="hint">Server address: <span class="address">{{if .Secure}}{{.Address}}{{else}}the HTTPS address of this server{{end}}</span></p>{{end}}
 <p class="hint">It works once, for {{.Minutes}} minutes, and is not shown again. Give it to nobody: a device with it sends data as you.</p>
 </section>
 <div class="main">
@@ -26,6 +26,7 @@
 <li class="do"><h3>Pair</h3>
 {{if .Client.Phone}}{{if not .Link}}<p class="warning">{{if .Secure}}The app does not accept the address of this page, so there is no link.{{else}}Phones connect only over HTTPS, and this page is open without it. So there is no link and no QR code. You can still type the code in the app, together with the HTTPS address of this server. See <code>docs/network.md</code>.{{end}}</p>{{end}}
 <ul>{{if .Link}}{{range .Client.Link}}<li>{{.}}</li>{{end}}{{else}}{{range .Client.Typed}}<li>{{.}}</li>{{end}}{{end}}</ul>
+{{else if .Client.Typed}}<ul>{{range .Client.Typed}}<li>{{.}}</li>{{end}}</ul>
 {{else}}<p>Run this and type the code when it asks. The script exchanges it for a token and stores that in a file that only you can read.</p>
 {{template "commands" .Pair}}{{end}}</li>
 {{template "steps" .After}}

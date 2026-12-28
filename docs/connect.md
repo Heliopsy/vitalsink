@@ -13,6 +13,7 @@ Checked on 2026-12-28. "Read only" means: checked against the official pages bel
 | Own script | Linux | Tried against a running service: pairing, first value, and `run` from a systemd timer and in the bare environment of cron. With bash, dash, and awk from GNU, mawk and BusyBox. The two files for systemd were only checked with `systemd-analyze`, no cron job was added, and `loginctl enable-linger` was not run |
 | Own script | macOS | The same script ran on Linux. The file for launchd was only read by a parser, `launchctl` never ran. Not tried on a Mac |
 | Own script | Windows | The script ran in PowerShell 7.4 on Linux. The task was only checked for syntax. Not tried on Windows: Windows PowerShell 5.1, the encryption of the token and the Task Scheduler |
+| Home Assistant | 2026.12 | Tried in containers with an invented walking pad and scale: pairing, workouts, values, history. The forms were not yet looked at in a browser, and no real machine was tried |
 | iPhone, Apple Watch | iOS | Read only |
 | Samsung phone, Galaxy Watch, other Android phone | Android | Read only |
 | Garmin with a key | any | Works with a real account: pairing with the key, hourly sync and import. VO2 max only with invented answers |
@@ -27,6 +28,7 @@ All read on 2026-12-28. The menus of other apps change often, so read them again
 | Statement | Source |
 |---|---|
 | Android and iPhone app: names of buttons, permissions, messages, gaps | Source code of the reviewed versions, see [Android phone](android.md) and [iPhone](iphone.md) |
+| Home Assistant: steps and messages | [The integration](https://github.com/Heliopsy/vitalsink-homeassistant), [Marketplace](https://www.home-assistant.io/integrations/marketplace/) |
 | Where Health Connect is in the settings | [Google](https://support.google.com/android/answer/12201227) |
 | Samsung Health: sharing, cloud sync, list of types | [Samsung for developers](https://developer.samsung.com/health/blog/en/accessing-samsung-health-data-through-health-connect), [questions and answers](https://developer.samsung.com/health/health-connect-faq.html) |
 | Samsung: sleeping apps | [Samsung](https://www.samsung.com/us/support/answer/ANS00088422/) |
