@@ -199,11 +199,12 @@ type guidePage struct {
 	Same                 []device // already connected with the same app
 	Needs, Missing, Help []template.HTML
 	Before, After        []shownStep
+	Old                  *oldSource // nil if its history needs no file
 }
 
 func (a *app) guidePage(w http.ResponseWriter, r *http.Request, v visitor, status int, c target, form guideForm) error {
 	cl := c.Way.Client
-	p := guidePage{target: c, guideForm: form, Client: cl, Address: address(r), KeyForm: cl.Adapter == garmin.Name,
+	p := guidePage{target: c, guideForm: form, Client: cl, Address: address(r), KeyForm: cl.Adapter == garmin.Name, Old: oldSourceFor(c.Thing.Slug),
 		Needs: slices.Concat(cl.Needs, c.Way.Needs), Missing: slices.Concat(cl.Missing, c.Way.Missing), Help: slices.Concat(cl.Help, c.Way.Help),
 		Before: a.steps(slices.Concat(c.Way.Source, cl.Install), address(r)),
 		After:  a.steps(slices.Concat(cl.After, c.Way.After), address(r))}

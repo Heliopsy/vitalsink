@@ -52,6 +52,8 @@
 {{template "steps" .After}}
 <li class="do"><h3>Look whether it arrives</h3>
 <p>{{if .KeyForm}}<a href="/devices">Devices</a> shows when data was last fetched.{{else}}<a href="/devices/check">This page</a> shows whether your newest device has sent something, and what to check if not.{{end}} The values are under <a href="/">Today</a>.</p></li>
+{{with .Old}}<li class="do"><h3>Add the years before</h3>
+<p>What is older, or from a device that you do not use any more, can come from a file. <a href="/devices/import#{{.Slug}}">How to bring in old data</a></p></li>{{end}}
 </ol></section>
 </div>
 <aside class="more">

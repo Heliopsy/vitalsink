@@ -6,6 +6,7 @@ import (
 	"github.com/heliopsy/vitalsink/internal/adapters/garmin"
 	"github.com/heliopsy/vitalsink/internal/adapters/healthbridge"
 	"github.com/heliopsy/vitalsink/internal/adapters/healthlog"
+	"github.com/heliopsy/vitalsink/internal/imports"
 )
 
 // This file holds everything the pages say about connecting something. A person chooses what
@@ -460,6 +461,9 @@ func clientOf(adapter string) *client {
 func kindTitle(adapter string) string {
 	if c := clientOf(adapter); c != nil {
 		return c.Title
+	}
+	if title := imports.Title(adapter); title != "" {
+		return title + ", from a file"
 	}
 	return adapter
 }

@@ -12,6 +12,9 @@
 <ul>{{range .Things}}
 <li><a href="/devices/connect/{{.Slug}}">{{template "thing-icon" .Icon}}<span><strong>{{.Title}}</strong><span class="hint">{{.Text}}</span></span></a></li>{{end}}</ul>
 </section>{{end}}
+<section class="shelf"><h2>Data from past years</h2>
+<div class="prose"><p>Google, Samsung, Apple and Xiaomi give you a file with your old data, also from devices that you do not use any more. <a href="/devices/import">Bring in old data</a></p></div>
+</section>
 <section class="shelf"><h2>Not possible yet</h2>
 <div class="prose"><p>vitalsink cannot sign in to an account at Oura, WHOOP, Polar, Withings, Strava or Ultrahuman.</p>
 <p>Oura, WHOOP, Polar and Withings can hand their data to your phone, and it comes from there: see <a href="/devices/connect/other-watch">Other watch or ring</a>. The Strava app hands over only a part of an activity, such as time, distance and calories.</p></div>

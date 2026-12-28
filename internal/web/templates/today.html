@@ -8,7 +8,8 @@
 {{if .Past}}<h2>Nothing was recorded up to this day</h2><p><a href="/">Go to today</a></p>
 {{else if .Waiting}}<h2>Your first data has arrived</h2><p>It is being prepared and will show up here in a few minutes.</p>
 {{else}}<h2>There is no data yet</h2><p>Connect your phone or watch, and your sleep, pulse and steps will show up here.</p>
-<p><a class="button" href="/devices">Connect a device</a></p>{{end}}
+<p><a class="button" href="/devices">Connect a device</a></p>
+<p><a href="/devices/import">Bring in data from past years</a></p>{{end}}
 </section>
 {{else}}
 {{with .Sleep}}<section class="card hero night c-sleep{{if not .Night}} plain{{end}}">

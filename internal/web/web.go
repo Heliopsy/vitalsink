@@ -23,6 +23,7 @@ import (
 
 	"github.com/heliopsy/vitalsink/internal/config"
 	"github.com/heliopsy/vitalsink/internal/db"
+	"github.com/heliopsy/vitalsink/internal/imports"
 	"github.com/heliopsy/vitalsink/internal/ingest"
 	"github.com/heliopsy/vitalsink/internal/jobs"
 )
@@ -50,6 +51,8 @@ type app struct {
 	guesses   throttle
 	downloads downloads
 	pictures  pictures
+	uploads   uploads
+	inbox     *imports.Inbox // nil if the server takes no files
 	zones     zoneList
 	hashing   chan struct{} // limits how many passwords are checked at once
 	unlikely  string        // the hash compared for names that do not exist
@@ -77,6 +80,11 @@ func Routes(mux *http.ServeMux, pool *pgxpool.Pool, cfg config.Config, in *inges
 	if a.sso, err = newSSO(cfg.SSO); err != nil {
 		return err
 	}
+	if cfg.ImportDir != "" {
+		if a.inbox, err = imports.NewInbox(cfg.ImportDir, in); err != nil {
+			return err
+		}
+	}
 	if err := a.load(); err != nil {
 		return err
 	}
@@ -100,6 +108,7 @@ func Routes(mux *http.ServeMux, pool *pgxpool.Pool, cfg config.Config, in *inges
 	a.healthRoutes()
 	a.deviceRoutes()
 	a.historyRoutes()
+	a.oldRoutes()
 	a.compareRoutes()
 	a.settingRoutes()
 	a.peopleRoutes()
@@ -182,6 +191,11 @@ func (a *app) render(w http.ResponseWriter, status int, v view) error {
 
 // open adds an address that needs no session.
 func (a *app) open(pattern string, fn func(http.ResponseWriter, *http.Request) error) {
+	a.openUpTo(maxForm, pattern, fn)
+}
+
+// openUpTo is open for requests of another size.
+func (a *app) openUpTo(limit int64, pattern string, fn func(http.ResponseWriter, *http.Request) error) {
 	foreign := http.NewCrossOriginProtection()
 	a.mux.Handle(pattern, foreign.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		h := w.Header()
@@ -191,7 +205,7 @@ func (a *app) open(pattern string, fn func(http.ResponseWriter, *http.Request) e
 		// HTTP that is all the check for foreign sites has, and it would refuse them.
 		h.Set("Referrer-Policy", "same-origin")
 		h.Set("Cache-Control", "no-store")
-		r.Body = http.MaxBytesReader(w, r.Body, maxForm)
+		r.Body = http.MaxBytesReader(w, r.Body, limit)
 		if err := fn(w, r); err != nil {
 			a.failed(w, r, err)
 		}
@@ -200,7 +214,12 @@ func (a *app) open(pattern string, fn func(http.ResponseWriter, *http.Request) e
 
 // page adds an address for signed-in people. Everybody else is sent to the sign-in.
 func (a *app) page(pattern string, fn func(http.ResponseWriter, *http.Request, visitor) error) {
-	a.open(pattern, func(w http.ResponseWriter, r *http.Request) error {
+	a.pageUpTo(maxForm, pattern, fn)
+}
+
+// pageUpTo is page for requests of another size.
+func (a *app) pageUpTo(limit int64, pattern string, fn func(http.ResponseWriter, *http.Request, visitor) error) {
+	a.openUpTo(limit, pattern, func(w http.ResponseWriter, r *http.Request) error {
 		v, ok, err := a.visitor(r)
 		if err != nil {
 			return err

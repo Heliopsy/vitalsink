@@ -23,6 +23,7 @@ import (
 	"github.com/heliopsy/vitalsink/internal/config"
 	"github.com/heliopsy/vitalsink/internal/db"
 	"github.com/heliopsy/vitalsink/internal/identity"
+	"github.com/heliopsy/vitalsink/internal/imports"
 	"github.com/heliopsy/vitalsink/internal/ingest"
 )
 
@@ -107,7 +108,7 @@ func TestStepsPromiseOnlyWhatExists(t *testing.T) {
 		}
 	}
 	for name := range adapters.Parsers {
-		if !seen[name] {
+		if !seen[name] && imports.Title(name) == "" {
 			t.Errorf("no steps for the adapter %q", name)
 		}
 	}

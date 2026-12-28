@@ -2,7 +2,8 @@
 {{define "content"}}{{with .Data}}
 <header class="opening with-button"><div><h1>Devices</h1>
 <p class="lead">{{.Lead}}</p></div>
-<div class="row"><a class="button quiet" href="/devices/history">Sync history</a>
+<div class="row"><a class="button quiet" href="/devices/import">Old data</a>
+<a class="button quiet" href="/devices/history">Sync history</a>
 <a class="button" href="/devices/connect">{{template "thing-icon" "plus"}}Connect something</a></div>
 </header>
 

@@ -1,0 +1,57 @@
+{{define "head"}}<link rel="stylesheet" href="{{asset "connect.css"}}"><link rel="stylesheet" href="{{asset "import.css"}}"><script src="{{asset "connect.js"}}" defer></script>{{end}}
+{{define "content"}}{{with .Data}}{{$page := .}}
+<header class="opening"><p class="back"><a href="/devices">Devices</a></p>
+<h1>Bring in old data</h1>
+<p class="lead">Your past years are at Google, Samsung, Apple and others. Each gives you a copy. This page says how to get it, and takes the file.</p></header>
+
+{{if .Off}}<div class="blocked" role="note"><h2>This server takes no files yet</h2>
+<p>The person who runs it can change that: set <code>VITALSINK_IMPORT_DIR</code> to a folder with enough space, see <code>docs/backfill.md</code>. The sources without a file work already.</p></div>{{end}}
+
+{{with .Current}}<section class="card" id="result" aria-labelledby="result-title"{{if eq .State "reading"}} data-watch="/devices/import"{{end}}>{{template "import-state" .}}</section>{{end}}
+
+<nav class="jump" aria-label="Sources"><h2>Where is your old data?</h2><ul>{{range .Sources}}
+<li><a href="#{{.Slug}}">{{template "thing-icon" .Icon}}<span><strong>{{.Title}}</strong><span class="hint">{{.Text}}</span></span></a></li>{{end}}</ul></nav>
+
+{{range .Sources}}<section class="source" id="{{.Slug}}" aria-labelledby="{{.Slug}}-title">
+<h2 id="{{.Slug}}-title">{{.Title}}</h2>
+<dl class="facts"><div><dt>How long it takes</dt><dd>{{.Takes}}</dd></div>{{with .Expires}}<div><dt>When the file is gone</dt><dd>{{.}}</dd></div>{{end}}</dl>
+<div class="halves"><div>
+<h3>Step by step</h3>
+<ol class="todo">{{range .Steps}}<li class="do"><p>{{.}}</p></li>
+{{end}}{{if .Format}}<li class="do">{{if .Readable}}{{if $page.CanUpload}}<form method="post" action="/devices/import" enctype="multipart/form-data">
+<label>Upload the ZIP file here <input type="file" name="file" accept=".zip,application/zip" required></label>
+<p><button>Upload<span class="hidden"> for {{.Title}}</span></button></p>
+<p class="hint">Up to 4 GB. Keep this page open until the file is sent. For a larger file, ask the person who runs this server.</p>
+</form>{{else if $page.Off}}<p>Upload the file here once this server takes files, see the top of the page.</p>
+{{else}}<p>Your last file is still being read. <a href="#result">See how far it is</a>, then upload the next one here.</p>{{end}}
+{{else}}<p><b>Keep the file.</b> vitalsink cannot read it yet. Its maker may delete the data, so having the file is still good.</p>{{end}}</li>{{end}}</ol>
+</div><div>
+{{if or .Readable .Live (not .Format)}}<h3>What arrives</h3>{{else}}<h3>What works today</h3>{{end}}
+<ul>{{range .Arrives}}<li>{{.}}</li>{{end}}</ul>
+<h3>What to know</h3>
+<ul>{{range .Missing}}<li>{{.}}</li>{{end}}</ul>
+</div></div>
+<p class="top-link"><a href="#main">All sources</a></p>
+</section>{{end}}
+
+<section class="source" aria-labelledby="twice"><h2 id="twice">Nothing is counted twice</h2>
+<ul class="prose">
+<li>You can upload the same file again. Only what is new is added.</li>
+<li>If a phone, Garmin and a file have the same day, vitalsink keeps all of them and shows one. It never adds them up. Which one comes first can be changed under <a href="/settings">Settings</a>.</li>
+<li>After reading, the file is deleted. The parts with health data stay in the database, like everything your devices send. The rest is not stored.</li>
+</ul></section>
+
+{{with .Past}}<details class="past"><summary>Earlier files ({{len .}})</summary>
+<div class="earlier">{{range .}}<section class="card">{{template "import-state" .}}</section>{{end}}</div></details>{{end}}
+{{end}}{{end}}
+
+{{/* The script replaces this while a file is read. */}}
+{{define "import-state"}}<div class="arrival is-{{if eq .State "done"}}arrived{{else if eq .State "reading"}}waiting{{else}}quiet{{end}}" data-arrival="{{.Progress}}">
+<h2 class="hint"{{if eq .State "reading"}} id="result-title"{{end}}>{{.Title}}, {{.Size}}, {{.When}}</h2>
+<p class="lead">{{.Lead}}</p>
+{{range .Notes}}<p>{{.}}</p>{{end}}
+{{if eq .State "reading"}}<p><a href="/devices/import">Look again</a></p>{{end}}
+{{if .Left}}<details><summary>What was not read ({{len .Left}} kinds)</summary>
+<p class="hint">Counted in rows or files, depending on where vitalsink stopped.</p>
+<ul class="left">{{range .Left}}<li><span>{{.Name}}</span><span>{{.Count}}</span></li>{{end}}</ul></details>{{end}}
+</div>{{end}}

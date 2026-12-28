@@ -1,0 +1,37 @@
+/* Bring in old data. Shares its shapes with connect.css. */
+.jump { display: grid; gap: .8rem; padding-top: .8rem; }
+.jump ul { list-style: none; margin: 0; padding: 0; display: grid; gap: .8rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); }
+.jump a { display: flex; gap: 1rem; align-items: center; height: 100%; padding: 1rem 1.1rem; border-radius: var(--round); background: var(--card); box-shadow: var(--shade); color: var(--text); text-decoration: none; }
+.jump a:hover { box-shadow: var(--shade), 0 0 0 2px color-mix(in srgb, var(--soft) 45%, transparent); }
+.jump a > span { display: grid; }
+.jump strong { font-size: 1rem; line-height: 1.35; }
+.jump .icon { flex: none; width: 2.9rem; height: 2.9rem; padding: .6rem; border-radius: 1rem; background: var(--well); }
+
+.source { display: grid; gap: 1.1rem; padding: 1.35rem 1.5rem; background: var(--card); border-radius: var(--round); box-shadow: var(--shade); scroll-margin-top: 5rem; }
+.source > *, .halves > * { min-width: 0; }
+.source h3 { margin: 0; font-size: 1rem; line-height: 1.35; font-weight: 650; }
+.source ul { margin: 0; padding-left: 1.2rem; display: grid; gap: .5rem; }
+.facts { display: flex; flex-wrap: wrap; gap: .8rem 2.5rem; margin: 0; }
+.facts dt { color: var(--soft); font-size: .85rem; }
+.facts dd { margin: 0; font-weight: 600; max-width: 24rem; }
+.halves { display: grid; gap: 1.5rem; }
+.halves > * { display: grid; gap: .8rem; align-content: start; }
+.source .todo { gap: 1.35rem; margin-top: .3rem; }
+.source .do { align-content: center; min-height: 1.7rem; }
+/* The step that is done on this page. */
+.do:has(form)::before { background: var(--gold); color: var(--on-gold); }
+.source input[type=file] { height: auto; padding: .6rem .8rem; }
+.source input[type=file]::file-selector-button { font: inherit; margin-right: .8rem; padding: .35rem 1rem; border: 0; border-radius: 2rem; background: var(--card); color: var(--text); cursor: pointer; }
+.top-link { font-size: .9rem; }
+
+.arrival h2.hint { font-weight: 400; }
+.arrival summary { padding: .4rem 0; cursor: pointer; font-weight: 600; }
+.left { list-style: none; margin: .5rem 0 0; padding: 0; }
+.left li { display: flex; justify-content: space-between; gap: 1rem; padding: .45rem 0; border-top: 1px solid var(--line); font-size: .9rem; overflow-wrap: anywhere; }
+.left li span:last-child { font-variant-numeric: tabular-nums; overflow-wrap: normal; }
+.earlier { display: grid; gap: var(--gap); }
+#result { scroll-margin-top: 5rem; }
+
+@media (min-width: 60rem) {
+  .halves { grid-template-columns: minmax(0, 1fr) 21rem; gap: 2.5rem; }
+}
