@@ -13,7 +13,8 @@
 .warning { color: var(--warn); font-weight: 600; }
 code, pre, .code { font-family: ui-monospace, monospace; }
 code { font-size: .92em; }
-.button .icon { width: 1.1rem; height: 1.1rem; margin-right: .5rem; stroke-width: 2.4; }
+.opening .button { gap: .5rem; }
+.button .icon { width: 1.1rem; height: 1.1rem; stroke-width: 2.4; }
 .acts { display: flex; flex-wrap: wrap; gap: .25rem 1.5rem; align-items: center; }
 
 /* What is connected: one line each, what matters on the right. */
