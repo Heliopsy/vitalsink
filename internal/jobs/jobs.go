@@ -10,7 +10,25 @@ import (
 	"strings"
 	"time"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/thereisnotime/vitalsink/internal/config"
+)
+
+const (
+	// Stops a hung job. Longer work has to continue in its next run.
+	jobTimeout = time.Hour
+	// The advisory lock that proves a job is running, for the job name in %s.
+	lockKey = "hashtextextended('vitalsink job ' || %s, 0)"
+)
+
+// ErrWaiting means that no job can start now. The status that comes with it is still valid.
+var ErrWaiting = errors.New("all jobs are waiting")
+
+var (
+	errBusy     = errors.New("the job is still running")
+	errLockLost = errors.New("the database connection that guards the job was lost")
 )
 
 // Job is work that repeats. Run must be safe to repeat, look for its own work in our
@@ -37,8 +55,59 @@ type Engine interface {
 	Start(ctx context.Context, list []Job) error
 	// Stop cancels running jobs, which run again later, and waits for them until ctx ends.
 	Stop(ctx context.Context) error
-	// Status works without Start, so that another process can ask.
+	// Status works without Start, so that another process can ask. It may return
+	// ErrWaiting together with a list.
 	Status(ctx context.Context) ([]Status, error)
+}
+
+// New returns the engine that the operator selected, not started.
+func New(pool *pgxpool.Pool, cfg config.Config) (Engine, error) {
+	switch cfg.JobEngine {
+	case "", "river":
+		return NewRiver(pool), nil
+	case "temporal":
+		return NewTemporal(pool, cfg.Temporal)
+	default:
+		return nil, fmt.Errorf("VITALSINK_JOB_ENGINE: unknown engine %q, use river or temporal", cfg.JobEngine)
+	}
+}
+
+// guarded runs a job while holding its lock, or returns errBusy. No engine can promise alone
+// that a job never runs twice at once: both start it again when they lose sight of it. The
+// lock also covers a copy of the service that still uses the other engine.
+func guarded(ctx context.Context, pool *pgxpool.Pool, j Job) error {
+	// Not from the pool, because a long job would keep that connection from everyone else.
+	// Closing it frees the lock, and so does a crash.
+	conn, err := pgx.ConnectConfig(ctx, pool.Config().ConnConfig)
+	if err != nil {
+		return fmt.Errorf("lock job: %w", err)
+	}
+	defer func() {
+		ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), time.Second)
+		defer cancel()
+		_ = conn.Close(ctx)
+	}()
+	var free bool
+	if err := conn.QueryRow(ctx, fmt.Sprintf("SELECT pg_try_advisory_lock("+lockKey+")", "$1"), j.Name).Scan(&free); err != nil {
+		return fmt.Errorf("lock job: %w", err)
+	}
+	if !free {
+		return errBusy
+	}
+
+	ctx, cancel := context.WithCancelCause(ctx)
+	watched := make(chan struct{})
+	go func() {
+		defer close(watched)
+		// Nothing is ever sent, so this returns when the connection breaks or ctx ends.
+		_, _ = conn.WaitForNotification(ctx)
+		cancel(errLockLost)
+	}()
+	defer func() {
+		cancel(nil)
+		<-watched
+	}()
+	return run(ctx, pool, j)
 }
 
 // run runs a job once and records the outcome. A panic becomes an error.
@@ -84,3 +153,12 @@ func record(ctx context.Context, pool *pgxpool.Pool, name string, success bool) 
 		slog.Warn("job result not recorded", "job", name, "error", err)
 	}
 }
+
+// warnings hides the regular messages of an engine, which come every few seconds.
+type warnings struct{ slog.Handler }
+
+func (warnings) Enabled(_ context.Context, l slog.Level) bool { return l >= slog.LevelWarn }
+
+func (w warnings) WithAttrs(a []slog.Attr) slog.Handler { return warnings{w.Handler.WithAttrs(a)} }
+
+func (w warnings) WithGroup(name string) slog.Handler { return warnings{w.Handler.WithGroup(name)} }

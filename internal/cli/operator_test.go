@@ -146,3 +146,19 @@ func TestPromptEndsWithContext(t *testing.T) {
 		t.Fatalf("got %v", err)
 	}
 }
+
+// spec: operations/Selectable job engine
+func TestStatusWithoutTemporal(t *testing.T) {
+	d := testdb.New(t)
+	t.Setenv("VITALSINK_ADMIN_URL", d.AdminURL)
+	t.Setenv("VITALSINK_JOB_ENGINE", "temporal")
+	t.Setenv("VITALSINK_TEMPORAL_ADDRESS", "127.0.0.1:1") // nothing listens there
+	if _, err := testdb.Pool(t, d.AppURL).Exec(t.Context(), "INSERT INTO job_state (name) VALUES ('summaries')"); err != nil {
+		t.Fatal(err)
+	}
+	if out := ok(t, "", "status"); !regexp.MustCompile(`summaries +never +never +yes\nall jobs are waiting: Temporal is not usable: .+\n`).MatchString(out) {
+		t.Errorf("got %q", out)
+	}
+	t.Setenv("VITALSINK_JOB_ENGINE", "cron")
+	fails(t, "unknown engine", "", "status")
+}

@@ -40,4 +40,4 @@ If step 3 fails, the original is still there and can be parsed again.
 
 ## Growing
 
-Run more copies of the service, then separate API and job copies, then a larger PostgreSQL. Temporal can replace the built-in job engine, see [ADR 3](adr/0003-job-engine.md).
+Run more copies of the service, then separate API and job copies, then a larger PostgreSQL. Temporal can replace the built-in job engine, see [Job engine](job-engine.md).

@@ -90,7 +90,7 @@ The database reuses the freed space, but the files do not get smaller.
 
 ## Background jobs
 
-Jobs run inside the service, on a queue in PostgreSQL. Today there are three:
+Jobs run inside the service, on a queue in PostgreSQL, or on [Temporal](job-engine.md) if you selected it. Today there are three:
 
 | Job | Interval | Work |
 |---|---|---|

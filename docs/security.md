@@ -24,9 +24,9 @@ The service cannot change or delete frozen summaries, or reopen a deleted day.
 
 ## Outbound traffic
 
-Today: none while running. Installing downloads images and Go modules.
+Today: none while running, except to a [Temporal server](job-engine.md) if the operator selected one. Installing downloads images and Go modules.
 
-Planned: Garmin, and whatever the operator configures: an identity provider, a backup target, Temporal. Nothing else.
+Planned: Garmin, and whatever the operator configures: an identity provider, a backup target. Nothing else.
 
 ## Known limits
 

@@ -29,6 +29,8 @@ Agents start with [AGENTS.md](../AGENTS.md).
 
 A job is a `jobs.Job` in the list in `server.Run`. It must be safe to repeat, find its work in our tables and stop when its context ends. After an hour it is cancelled and tried again.
 
+`just test-temporal` runs the tests of both engines with a throwaway Temporal server, in about a minute. `just test` skips the Temporal half. A test in `onEachEngine` runs on both.
+
 ### Upgrading River
 
 River's tables come from our migrations, not from its own command, because the service must not own tables.

@@ -9,6 +9,7 @@ exports/
 *.dump
 /bin/
 coverage.*
+compose.override.yaml
 .worktrees/
 .playwright-mcp/
 .DS_Store

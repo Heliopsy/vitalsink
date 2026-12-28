@@ -30,6 +30,10 @@ lint: (_need "go" "golangci-lint")
 test *args="./...": (_need "go" "podman")
     scripts/test.sh {{args}}
 
+# Tests both job engines. Also needs a throwaway Temporal server, so "just test" skips it
+test-temporal *args: (_need "go" "podman")
+    scripts/test-temporal.sh {{args}}
+
 vuln: (_need "go")
     go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...
 

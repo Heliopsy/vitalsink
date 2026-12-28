@@ -14,8 +14,9 @@ func TestLoadFromFile(t *testing.T) {
 	}
 	t.Setenv("VITALSINK_DATABASE_URL_FILE", path)
 	t.Setenv("VITALSINK_ADAPTERS", "generic, health-bridge")
+	t.Setenv("VITALSINK_TEMPORAL_API_KEY_FILE", path)
 	c, err := Load()
-	if err != nil || c.AppURL != "postgres://x" || c.Listen != "127.0.0.1:8080" ||
+	if err != nil || c.JobEngine != "" || c.Temporal.Namespace != "default" || c.Temporal.APIKey != "postgres://x" || c.AppURL != "postgres://x" || c.Listen != "127.0.0.1:8080" ||
 		!slices.Equal(c.Adapters, []string{"generic", "health-bridge"}) {
 		t.Fatalf("got %+v, %v", c, err)
 	}
