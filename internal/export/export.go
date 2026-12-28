@@ -18,6 +18,7 @@ import (
 // Token hashes and the Garmin key are left out: they are access, not data.
 var parts = []struct{ kind, sql string }{
 	{"person", "SELECT name, time_zone, created_at FROM tenant WHERE id = $1"},
+	{"nickname", "SELECT name FROM nickname WHERE tenant_id = $1"},
 	{"device", "SELECT id, adapter, label, created_at, last_used_at, revoked_at FROM credential WHERE tenant_id = $1 ORDER BY created_at"},
 	{"source", "SELECT id, provider, device, app FROM source WHERE tenant_id = $1 ORDER BY id"},
 	{"original", originals(", translate(encode(body, 'base64'), E'\\n', '') AS body_base64")},

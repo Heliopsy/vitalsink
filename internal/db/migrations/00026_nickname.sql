@@ -9,6 +9,7 @@ CREATE TABLE nickname (
 SELECT protect('nickname');
 GRANT SELECT, INSERT, UPDATE, DELETE ON nickname TO vitalsink_app;
 GRANT SELECT ON nickname TO vitalsink_identity;
+GRANT SELECT ON nickname TO vitalsink_admin; -- vitalsink export
 CREATE POLICY identity ON nickname FOR SELECT TO vitalsink_identity USING (true);
 
 -- Every page shows the name, so it comes with the session.

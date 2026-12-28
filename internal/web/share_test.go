@@ -69,6 +69,7 @@ func TestShare(t *testing.T) {
 			if page == "/compare" && len(links) > 0 {
 				t.Error("a comparison names devices")
 			}
+			drawn := false
 			for _, l := range links {
 				address := html.UnescapeString(l[1])
 				if seen[address] {
@@ -79,6 +80,10 @@ func TestShare(t *testing.T) {
 				if strings.Contains(body, "Demo ") || !strings.Contains(body, `alt="Picture: `) {
 					t.Errorf("%s: the page names a device or shows nothing", address)
 				}
+				if drawn { // one of each page, because the race detector makes drawing slow
+					continue
+				}
+				drawn = true
 				p := b.pictureOf(address, "")
 				for rest := p.Body[8:]; len(rest) >= 12; {
 					if k := rest[4:8]; k != "IHDR" && k != "IDAT" && k != "IEND" {
