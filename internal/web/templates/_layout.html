@@ -24,7 +24,7 @@
 <a class="brand" href="/"><img src="{{asset "icon.svg"}}" width="30" height="30" alt="">vitalsink</a>
 {{/* The first five are the health pages. On phones they are a bar at the bottom. */}}
 <nav class="tabs" aria-label="Main">{{range $i, $l := .Links $.Keep}}{{if lt $i 5}}<a href="{{.Address}}"{{if or (eq .Page $.Page) (and (eq .Page "activity") (eq $.Page "workout"))}} aria-current="page"{{end}}>{{template "icon" .Page}}<span>{{.Text}}</span></a>{{end}}{{end}}</nav>
-<details class="menu"><summary aria-label="Account of {{.Name}}"><span class="initial" aria-hidden="true">{{printf "%.1s" .Name}}</span><span class="who">{{.Name}}</span></summary>
+<details class="menu"><summary aria-label="Account of {{.Shown}}"><span class="initial" aria-hidden="true">{{.Initial}}</span><bdi class="who">{{.Shown}}</bdi></summary>
 <div><nav aria-label="Manage">{{range $i, $l := .Links $.Keep}}{{if ge $i 5}}<a href="{{.Address}}"{{if eq .Page $.Page}} aria-current="page"{{end}}>{{template "icon" .Page}}{{.Text}}</a>{{end}}{{end}}</nav>
 <form method="post" action="/logout"><button>{{template "icon" "out"}}Sign out</button></form></div></details>
 </header>{{end}}

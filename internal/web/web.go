@@ -59,6 +59,7 @@ type app struct {
 type visitor struct {
 	TenantID, Name, TimeZone string
 	Admin                    bool
+	Nickname                 string // empty for none. Never for finding out who somebody is
 
 	show    region
 	session []byte

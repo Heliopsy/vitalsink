@@ -27,7 +27,7 @@ var healthTables = []string{
 	"source", "raw_message", "reading", "session", "session_stage", "summary",
 	"insight", "dirty_period", "metric_setting", "source_priority", "deleted_record",
 	"retention", "expired_day", "expired_record", "kept_day",
-	"garmin_account", "garmin_key", "garmin_answer", "garmin_run", "garmin_kind", "region_setting",
+	"garmin_account", "garmin_key", "garmin_answer", "garmin_run", "garmin_kind", "region_setting", "nickname",
 }
 
 type person struct {
@@ -114,6 +114,7 @@ func (f fixture) addPerson(t *testing.T, name string) person {
 	mustExec(t, f.admin, "INSERT INTO metric_setting (tenant_id, metric_id) VALUES ($1, 1)", p.id)
 	mustExec(t, f.admin, "INSERT INTO source_priority VALUES ($1, 1, $2, 1)", p.id, p.source)
 	mustExec(t, f.owner, "INSERT INTO region_setting (tenant_id) VALUES ($1)", p.id)
+	mustExec(t, f.owner, "INSERT INTO nickname VALUES ($1, 'test')", p.id)
 	return p
 }
 

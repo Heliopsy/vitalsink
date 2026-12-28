@@ -31,6 +31,7 @@ func (a *app) settingRoutes() {
 	a.page("GET /settings", func(w http.ResponseWriter, r *http.Request, v visitor) error {
 		return a.settingsPage(w, r, v, http.StatusOK, "")
 	})
+	a.page("POST /settings/nickname", a.changeNickname)
 	a.page("POST /settings/region", a.changeRegion)
 	a.page("POST /settings/password", a.changePassword)
 	a.page("POST /settings/sources", a.moveSource)
@@ -103,6 +104,7 @@ type settingsPage struct {
 }
 
 var settingNotices = map[string]string{
+	"nickname":  "Your nickname is saved.",
 	"region":    "Your region and format are saved.",
 	"zone":      "Your time zone is changed. Past days are calculated again, which takes some minutes.",
 	"password":  "Your password is changed. Everywhere else you are signed out.",

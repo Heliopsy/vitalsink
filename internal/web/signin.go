@@ -123,8 +123,8 @@ func (a *app) visitor(r *http.Request) (visitor, bool, error) {
 	h := sha256.Sum256([]byte(c.Value))
 	v.session = h[:]
 	err = a.pool.QueryRow(r.Context(), `SELECT person_id::text, person_name, person_time_zone, person_admin,
-			person_date_style, person_clock = 12, person_week_start = 0, person_units = 'us' FROM web_visitor($1)`, v.session).
-		Scan(&v.TenantID, &v.Name, &v.TimeZone, &v.Admin, &v.show.Dates, &v.show.Twelve, &v.show.Sunday, &v.show.US)
+			person_date_style, person_clock = 12, person_week_start = 0, person_units = 'us', person_nickname FROM web_visitor($1)`, v.session).
+		Scan(&v.TenantID, &v.Name, &v.TimeZone, &v.Admin, &v.show.Dates, &v.show.Twelve, &v.show.Sunday, &v.show.US, &v.Nickname)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return visitor{}, false, nil
 	}
