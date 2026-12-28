@@ -119,7 +119,7 @@ Each person does it in the web app, under **Settings**, **Region and format**. T
 
 ## Background jobs
 
-Jobs run inside the service, on a queue in PostgreSQL, or on [Temporal](job-engine.md) if you selected it. Garmin has its own two, see [Garmin](garmin.md#what-happens). The others:
+Jobs run inside the service, on a queue in PostgreSQL, or on [Temporal](job-engine.md) if you selected it. Garmin has its own three, see [Garmin](garmin.md#what-happens). The others:
 
 | Job | Interval | Work |
 |---|---|---|

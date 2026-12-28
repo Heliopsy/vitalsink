@@ -12,6 +12,7 @@ type Message struct {
 	Adapter  string
 	Kind     string // which of the adapter's formats the body has
 	DeviceID string // the credential that sent it, empty when there is none
+	Subject  string // what was asked for, such as a day, if we fetched it
 	Body     []byte
 
 	// ReceivedAt is set by Receive. A parser may use it as the version of data that has

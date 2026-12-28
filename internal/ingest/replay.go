@@ -93,9 +93,9 @@ func (in *Ingester) Again(ctx context.Context, tenantID, id string) error {
 	var m Message
 	err := db.InTenant(ctx, in.Pool, tenantID, func(tx pgx.Tx) error {
 		// Compared as text, because the id comes from a form.
-		return tx.QueryRow(ctx, `SELECT id::text, received_at, adapter, kind, coalesce(credential_id::text, ''), body
+		return tx.QueryRow(ctx, `SELECT id::text, received_at, adapter, kind, coalesce(credential_id::text, ''), coalesce(subject, ''), body
 			FROM raw_message WHERE tenant_id = $1 AND status = 'failed' AND id::text = $2`, tenantID, id).
-			Scan(&m.id, &m.ReceivedAt, &m.Adapter, &m.Kind, &m.DeviceID, &m.Body)
+			Scan(&m.id, &m.ReceivedAt, &m.Adapter, &m.Kind, &m.DeviceID, &m.Subject, &m.Body)
 	})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return ErrNothingToRead
@@ -120,14 +120,14 @@ func (in *Ingester) next(ctx context.Context, tenantID string, f Filter, last Me
 	err := db.InTenant(ctx, in.Pool, tenantID, func(tx pgx.Tx) error {
 		// The first comparison lets PostgreSQL skip partitions, the second one continues.
 		return tx.QueryRow(ctx, `
-			SELECT id::text, received_at, adapter, kind, coalesce(credential_id::text, ''), body FROM raw_message
+			SELECT id::text, received_at, adapter, kind, coalesce(credential_id::text, ''), coalesce(subject, ''), body FROM raw_message
 			WHERE tenant_id = $1 AND received_at >= $2 AND (received_at, id) > ($2, $3::uuid) AND received_at < $4
 				AND ($5 = '' OR adapter = $5) AND ($6 = '' OR status = $6)
 				-- One that was parsed before waits because somebody asked for another try.
 				AND (NOT $7 OR received_at < $8 OR parser_version IS NOT NULL)
 			ORDER BY received_at, id LIMIT 1`,
 			tenantID, last.ReceivedAt, last.id, f.To, f.Adapter, f.Status, f.abandoned, time.Now().Add(-waitingAge)).
-			Scan(&m.id, &m.ReceivedAt, &m.Adapter, &m.Kind, &m.DeviceID, &m.Body)
+			Scan(&m.id, &m.ReceivedAt, &m.Adapter, &m.Kind, &m.DeviceID, &m.Subject, &m.Body)
 	})
 	return m, err
 }

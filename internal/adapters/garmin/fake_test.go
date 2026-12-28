@@ -119,10 +119,10 @@ func (f *fake) count(prefix string) int {
 
 type world struct {
 	*fake
-	admin, app *pgxpool.Pool
-	service    *Service
-	box        *Box
-	logs       *bytes.Buffer
+	admin, app, owner *pgxpool.Pool
+	service           *Service
+	box               *Box
+	logs              *bytes.Buffer
 }
 
 // setup is not for parallel tests, because it replaces the transport and the logger.
@@ -130,7 +130,7 @@ func setup(t *testing.T) *world {
 	t.Helper()
 	d := testdb.New(t)
 	w := &world{fake: &fake{t: t, keys: map[string]bool{keyA: true, keyB: true}, bodies: map[string]string{}, statuses: map[string]int{}},
-		admin: testdb.Pool(t, d.AdminURL), app: testdb.Pool(t, d.AppURL), logs: &bytes.Buffer{}}
+		admin: testdb.Pool(t, d.AdminURL), app: testdb.Pool(t, d.AppURL), owner: testdb.Pool(t, d.OwnerURL), logs: &bytes.Buffer{}}
 	transport, logger, oldGap := http.DefaultTransport, slog.Default(), gap
 	http.DefaultTransport, gap = w.fake, 0
 	slog.SetDefault(slog.New(slog.NewTextHandler(w.logs, nil)))

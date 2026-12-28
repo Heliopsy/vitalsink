@@ -30,6 +30,7 @@ No task starts before the plan is approved. Sections 5 and 6 depend on the phone
 - [x] 4.2 Add hourly sync and the paced, resumable history import, keeping the MIT notice for anything ported from the fork
 - [x] 4.3 Choose a maintained Go library for FIT files and import activity files
 - [ ] 4.4 Compare one week with Garmin Connect
+- [x] 4.5 Fetch the VO2 max per sport, also for accounts whose import is over
 
 ## 5. Android
 

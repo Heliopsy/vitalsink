@@ -48,3 +48,22 @@ The status output and dashboard SHALL warn from 14 days before the key expires.
 #### Scenario: Expired key
 - **WHEN** the key has expired
 - **THEN** syncing pauses, stored data stays available and a new key resumes from the last success
+
+### Requirement: VO2 max
+The system SHALL fetch Garmin's daily VO2 max for the last days and the whole history, also for accounts whose history import is already past those weeks or over. The values for running and walking, cycling and rowing SHALL be stored apart from each other.
+
+#### Scenario: Import is over
+- **WHEN** an update adds this data and the history of the account was imported before
+- **THEN** its VO2 max is fetched back to the first day of that history
+
+#### Scenario: Two sports
+- **WHEN** Garmin gives one value for running and another one for cycling on the same day
+- **THEN** both are stored under their own name and never averaged
+
+#### Scenario: Refused
+- **WHEN** Garmin refuses this data or has none
+- **THEN** all other data still arrives, the account shows no error, and it is asked again after a week
+
+#### Scenario: Unknown form
+- **WHEN** a value has no day or cannot be right
+- **THEN** the original is kept, the value is left out and counted as unknown

@@ -78,10 +78,16 @@ func newClient(pool *pgxpool.Pool) *client {
 
 // get returns nil if Garmin has nothing for this request.
 func (c *client) get(ctx context.Context, tenantID, key, path string, query url.Values) ([]byte, error) {
+	body, _, err := c.find(ctx, tenantID, key, path, query)
+	return body, err
+}
+
+// find also tells whether Garmin said "not found" instead of giving an empty answer.
+func (c *client) find(ctx context.Context, tenantID, key, path string, query url.Values) (body []byte, missing bool, err error) {
 	for renewed := false; ; renewed = true {
 		bearer, err := c.bearer(ctx, tenantID, key)
 		if err != nil {
-			return nil, err
+			return nil, false, err
 		}
 		target := baseURL + path
 		if len(query) > 0 {
@@ -91,7 +97,7 @@ func (c *client) get(ctx context.Context, tenantID, key, path string, query url.
 		f, ok := errors.AsType[*failure](err)
 		switch {
 		case ok && f.status == http.StatusNotFound:
-			return nil, nil
+			return nil, true, nil
 		case ok && f.status == http.StatusUnauthorized && !renewed:
 			// Tokens can be revoked before they expire.
 			c.mu.Lock()
@@ -99,7 +105,7 @@ func (c *client) get(ctx context.Context, tenantID, key, path string, query url.
 			c.mu.Unlock()
 			continue
 		}
-		return body, err
+		return body, false, err
 	}
 }
 

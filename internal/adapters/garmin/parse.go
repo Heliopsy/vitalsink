@@ -26,6 +26,7 @@ const (
 	// The activity from the list as JSON, directly followed by its file as downloaded. They
 	// are one message because a newer version replaces a session as a whole.
 	kindActivity = "activity"
+	kindVO2Max   = "vo2-max"
 )
 
 // Parser reads all kinds. Garmin does not say when it changed something, so the time of
@@ -48,6 +49,8 @@ func parse(m ingest.Message) (ingest.Batch, error) {
 		err = p.hrv(m.Body)
 	case kindWeight:
 		err = p.weight(m.Body)
+	case kindVO2Max:
+		err = p.vo2Max(m.Body)
 	case kindActivities:
 		// Only kept as the original. Each activity in it becomes a message of its own.
 	case kindActivity:
@@ -314,6 +317,64 @@ func (p *parser) weight(body []byte) error {
 		}
 	}
 	return nil
+}
+
+// vo2Max reads a list with one entry per day that has a value. Garmin estimates it per sport,
+// and "generic" is the one of running and walking. They are never mixed, because the same
+// person gets different values.
+func (p *parser) vo2Max(body []byte) error {
+	var days []map[string]json.RawMessage
+	if json.Unmarshal(body, &days) != nil {
+		// One object for one day is how other interfaces of Garmin answer.
+		var one map[string]json.RawMessage
+		if err := decode(body, &one); err != nil {
+			return err
+		}
+		days = append(days, one)
+	}
+	for _, d := range days {
+		for _, sport := range []struct{ key, metric string }{{"generic", "vo2_max"}, {"cycling", "vo2_max_cycling"}, {"rowing", "vo2_max_rowing"}} {
+			var v *struct {
+				Day     calendarDay `json:"calendarDate"`
+				Precise *float64    `json:"vo2MaxPreciseValue"`
+				Rounded *float64    `json:"vo2MaxValue"`
+			}
+			if raw, ok := d[sport.key]; !ok || string(raw) == "null" {
+				continue
+			} else if json.Unmarshal(raw, &v) != nil {
+				p.unknown["vo2 max of "+sport.key]++
+				continue
+			}
+			value := positive(v.Precise)
+			if value == nil {
+				value = positive(v.Rounded)
+			}
+			switch {
+			case value == nil:
+			case v.Day == "":
+				p.unknown["vo2 max without a day"]++
+			case *value > 120: // more than any person was ever measured with
+				p.unknown["vo2 max out of range"]++
+			default:
+				p.daily("vo2-max", sport.metric, "mL/kg/min", value, v.Day)
+			}
+		}
+		if len(d) > 0 && d["generic"] == nil && d["cycling"] == nil && d["rowing"] == nil {
+			p.unknown["vo2 max of another form"]++
+		}
+	}
+	return nil
+}
+
+// daily adds a value that belongs to a date and to no time. Noon without an offset is on that
+// date in every time zone of the person.
+func (p *parser) daily(kind, metric, unit string, value *float64, day calendarDay) {
+	at, err := time.Parse(time.DateOnly, string(day))
+	if err != nil {
+		return
+	}
+	at = at.Add(12 * time.Hour)
+	p.add(kind+":"+string(day), metric, unit, value, at, at, new(int))
 }
 
 // massUnit tells grams from kilograms. Garmin documents kilograms, but uses whole numbers for

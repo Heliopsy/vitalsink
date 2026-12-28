@@ -2,7 +2,7 @@
 
 Every hour, vitalsink fetches what a watch sent to Garmin Connect. It uses the personal API key of each person.
 
-**Tested with synthetic data only.** The addresses and formats come from Garmin's documentation, not from a real account. Compare the first week with Garmin Connect.
+**State on 2026-12-28:** one real account was connected. Heart rate, day totals, sleep, HRV, weight and activities with their files arrived and could be read. VO2 max has not been seen from a real account yet. Its format comes from Garmin's documentation and is tested with synthetic data. Compare the first week with Garmin Connect.
 
 ## Connect
 
@@ -53,6 +53,7 @@ This forgets the key and keeps the data. Delete the key in Garmin Connect too. A
 |---|---|
 | `garmin-sync` | Every hour per person: today and the last three days, because watches sync late and Garmin corrects data |
 | `garmin-import` | The history, from new to old, one week per person in turn. It ends after a year without data |
+| `garmin-more` | [VO2 max](#vo2-max): the last days after each hourly sync, and its own history. It waits while an hourly sync is due |
 
 - All requests together keep to one per second, also with several people and several copies of the service. If Garmin asks to wait, everything waits.
 - One year of history takes about half an hour. After a restart, the import continues with the week it was in.
@@ -69,6 +70,7 @@ This forgets the key and keeps the data. Delete the key in Garmin Connect too. A
 | Resting heart rate | `resting_heart_rate` |
 | Day totals | `steps`, `distance`, `floors`, `active_energy`, `resting_energy`, `total_energy`, `moderate_activity`, `vigorous_activity` |
 | Average stress of the day | `stress` |
+| VO2 max | `vo2_max` for running and walking, `vo2_max_cycling`, `vo2_max_rowing` |
 | Sleep and naps | Sessions with [totals](data-model.md#session-details), `sleep_score`, averages for `oxygen_saturation` and `respiratory_rate` |
 | HRV during the night, every five minutes | `hrv_rmssd` |
 | Scale | `weight`, `body_fat`, `body_water`, `bone_mass`, `muscle_mass` |
@@ -76,13 +78,21 @@ This forgets the key and keeps the data. Delete the key in Garmin Connect too. A
 
 The original file of each activity is kept. If it cannot be read, the workout still has its totals, and `status` counts it as an unknown type. Files that other services sent to Garmin as TCX or GPX are kept but not read.
 
+### VO2 max
+
+Garmin estimates it per sport, and the values differ, so each sport has its own metric and its own chart. They are never averaged. Garmin gives a date but no time. The value is stored at noon of that date.
+
+There is a value only if the watch made one. According to the manuals of the [fenix 8](https://www8.garmin.com/manuals/webhelp/GUID-EECCAC99-90D6-4AB1-9A3A-EC433D3365E2/EN-US/GUID-3E971364-A756-4057-B22D-C41250B2A82B.html) and the [Venu 3](https://www8.garmin.com/manuals/webhelp/GUID-9CC4A873-E034-4A06-B2E0-636DCFE760EE/EN-US/GUID-544723AB-D323-480F-8A07-911E89C043A4.html), that takes a run or walk outdoors, or a ride with a power meter, of at least 15 minutes with a pulse of at least 70% of the maximum. Not every watch can do it.
+
+VO2 max keeps its own progress. So an account that was connected before this version gets its whole history too, about 13 requests for each year.
+
 ## What is missing
 
 - **Sleep stages over time.** Garmin gives only how long each stage lasted, so `session_stage` stays empty. The time asleep is right.
 - **Stress and Body Battery over the day.** The API has no curve for them.
 - **The watch.** The answers do not name it, so all data of a person counts as one source.
 - **Deleted activities.** They stay in vitalsink, because Garmin does not report deletions. The same goes for a deleted weight if it was the only one of its day.
-- Food, hydration, menstrual cycle, fitness age and VO2 max are available from Garmin but not fetched.
+- Food, hydration, menstrual cycle and fitness age are available from Garmin but not fetched.
 
 ## State
 
@@ -108,6 +118,8 @@ The table `garmin_account` has one row per connected person. Dashboards may read
 
 `garmin_run` has one row per sync, and per failed week of the import, for 90 days: when it started, how many answers were new, and the same codes. People see it as [sync history](web-app.md#sync-history).
 
+`garmin_kind` has one row for each kind that `garmin-more` fetches: from which to which day it was asked for, whether the history is `done`, and the last `problem`. Such a problem never counts for the account. A kind that Garmin refuses is asked again after a week, one that failed after 15 minutes.
+
 The date alone does not pause anything. Garmin's answer decides, in case the date was entered wrong.
 
 ## Encryption
@@ -128,8 +140,11 @@ All are on `https://personal.connectapi.garmin.com`. Checked on 2026-12-28 in Ga
 | `GET /sleep-service/sleep/dailySleep?date=` | yes | yes |
 | `GET /hrv-service/hrv/{date}` | yes | yes |
 | `GET /weight-service/weight/range/{start}/{end}?includeAll=true` | yes | yes |
+| `GET /metrics-service/metrics/maxmet/daily/{start}/{end}` | yes | yes |
 | `GET /activitylist-service/activities/search/activities?startDate=&endDate=&start=&limit=` | yes | yes |
 | `GET /download-service/files/activity/{id}` | yes | yes |
+
+The answer for VO2 max is described there as a list with `generic`, `cycling` and `rowing`, each with `calendarDate`, `vo2MaxPreciseValue` and `vo2MaxValue`. A [test by another project](https://github.com/cgradbad89/training-web/blob/main/audits/garmin/GARMIN_DAILY_HEALTH_VALIDATION_2026-12-03.md) with a real account found the same names, and [garmin-mcp](https://github.com/ylligashi/garmin-mcp/blob/main/docs/garmin-api.md) reads them too. Days without a value are left out by Garmin.
 
 Not documented by Garmin, so it is handled carefully:
 

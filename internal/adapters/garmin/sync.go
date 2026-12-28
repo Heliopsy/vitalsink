@@ -53,12 +53,13 @@ func New(in *ingest.Ingester, box *Box) *Service {
 	return &Service{in, box, newClient(in.Pool)}
 }
 
-// Jobs returns the hourly sync and the history import. They are two jobs, so that a long
-// history never delays new data.
+// Jobs returns the hourly sync, the history import, and what fetches all other kinds. They
+// are separate jobs, so that a long history never delays new data.
 func (s *Service) Jobs() []jobs.Job {
 	return []jobs.Job{
 		{Name: "garmin-sync", Every: 5 * time.Minute, Run: s.Sync},
 		{Name: "garmin-import", Every: 5 * time.Minute, Run: s.Import},
+		{Name: "garmin-more", Every: 5 * time.Minute, Run: s.More},
 	}
 }
 
@@ -410,7 +411,7 @@ func (s *Service) activity(ctx context.Context, a account, o *outcome, item []by
 		return nil
 	}
 	message.Write(body)
-	if err := s.store(ctx, a.tenant, o, kindActivity, message.Bytes()); err != nil {
+	if err := s.store(ctx, a.tenant, o, kindActivity, id, message.Bytes()); err != nil {
 		return err
 	}
 	if err := s.remember(ctx, a.tenant, kindActivity, id, sum[:]); err != nil || body == nil {
@@ -430,15 +431,15 @@ func (s *Service) receive(ctx context.Context, tenant string, o *outcome, kind, 
 	if err != nil || bytes.Equal(known, sum[:]) {
 		return err
 	}
-	if err := s.store(ctx, tenant, o, kind, body); err != nil {
+	if err := s.store(ctx, tenant, o, kind, subject, body); err != nil {
 		return err
 	}
 	// After storing: a crash in between stores the answer twice, which does no harm.
 	return s.remember(ctx, tenant, kind, subject, sum[:])
 }
 
-func (s *Service) store(ctx context.Context, tenant string, o *outcome, kind string, body []byte) error {
-	_, err := s.in.Receive(ctx, tenant, ingest.Message{Adapter: Name, Kind: kind, Body: body})
+func (s *Service) store(ctx context.Context, tenant string, o *outcome, kind, subject string, body []byte) error {
+	_, err := s.in.Receive(ctx, tenant, ingest.Message{Adapter: Name, Kind: kind, Subject: subject, Body: body})
 	if errors.Is(err, ingest.ErrUnparseable) {
 		slog.Warn("a garmin answer is stored but cannot be parsed", "tenant", tenant, "kind", kind)
 		err = nil

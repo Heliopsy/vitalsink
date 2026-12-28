@@ -64,9 +64,9 @@ func (in *Ingester) store(ctx context.Context, tenantID string, m *Message) erro
 	}
 	sum := sha256.Sum256(m.Body)
 	return db.InTenant(ctx, in.Pool, tenantID, func(tx pgx.Tx) error {
-		return tx.QueryRow(ctx, `INSERT INTO raw_message (tenant_id, received_at, adapter, kind, credential_id, body, sha256)
-			VALUES ($1, $2, $3, $4, nullif($5, '')::uuid, $6, $7) RETURNING id::text`,
-			tenantID, m.ReceivedAt, m.Adapter, m.Kind, m.DeviceID, m.Body, sum[:]).Scan(&m.id)
+		return tx.QueryRow(ctx, `INSERT INTO raw_message (tenant_id, received_at, adapter, kind, credential_id, body, sha256, subject)
+			VALUES ($1, $2, $3, $4, nullif($5, '')::uuid, $6, $7, nullif($8, '')) RETURNING id::text`,
+			tenantID, m.ReceivedAt, m.Adapter, m.Kind, m.DeviceID, m.Body, sum[:], m.Subject).Scan(&m.id)
 	})
 }
 

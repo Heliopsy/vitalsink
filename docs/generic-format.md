@@ -96,19 +96,21 @@ A full example:
 | Units | Metrics |
 |---|---|
 | `bpm` | `heart_rate`, `resting_heart_rate` |
-| `ms`, `s` | `hrv_rmssd`, `hrv_sdnn` |
+| `ms`, `s` | `hrv_rmssd`, `hrv_sdnn`, `hrv_week`, `hrv_range_low`, `hrv_range_high` |
 | `breaths/min` | `respiratory_rate` |
 | `%`, `fraction` | `oxygen_saturation`, `body_fat`, `body_water` |
 | `degC`, `degF`, `K` | `body_temperature`, `skin_temperature_change` |
 | `mmHg`, `kPa` | `blood_pressure_systolic`, `blood_pressure_diastolic` |
 | `mmol/L`, `mg/dL` | `blood_glucose` |
-| `mL/kg/min` | `vo2_max` |
-| `points` | `stress`, `body_battery`, `sleep_score`, `readiness_score` |
+| `mL/kg/min` | `vo2_max` (running and walking), `vo2_max_cycling`, `vo2_max_rowing` |
+| `years` | `fitness_age` |
+| `kg/m2` | `bmi` |
+| `points` | `stress`, `body_battery`, `sleep_score`, `readiness_score`, `body_battery_highest`, `body_battery_lowest`, `body_battery_wake` |
 | `kg`, `g`, `lb`, `st` | `weight`, `lean_mass`, `muscle_mass`, `bone_mass` |
 | `m`, `km`, `cm`, `mm`, `mi`, `yd`, `ft`, `in` | `height`, `distance` |
-| `count` | `steps`, `floors` |
+| `count` | `steps`, `floors`, `step_goal` |
 | `kcal`, `kJ`, `J` | `active_energy`, `resting_energy`, `total_energy` |
-| `min`, `h`, `s`, `ms` | `moderate_activity`, `vigorous_activity` |
+| `min`, `h`, `s`, `ms` | `moderate_activity`, `vigorous_activity`, `sedentary_time`, `stress_rest`, `stress_low`, `stress_medium`, `stress_high`, `sleep_need`, `intensity_goal` (for a week) |
 | `mL`, `L`, `fl_oz_us` | `hydration` |
 
 - A value measured at a moment needs only `start`. For a total, such as steps, give the period with `end`.

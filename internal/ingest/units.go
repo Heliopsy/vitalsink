@@ -20,6 +20,8 @@ var units = map[string]map[string]scale{
 	"count":       {"count": same},
 	"points":      {"points": same},
 	"mL/kg/min":   {"mL/kg/min": same},
+	"years":       {"years": same},
+	"kg/m2":       {"kg/m2": same},
 	"ms":          {"ms": same, "s": {0, 1000, 1}},
 	"min":         {"min": same, "ms": {0, 1, 60_000}, "s": {0, 1, 60}, "h": {0, 60, 1}},
 	"%":           {"%": same, "fraction": {0, 100, 1}},
