@@ -13,7 +13,7 @@ Checked on 2026-12-28. "Read only" means: checked against the official pages bel
 | Own script | Windows | The script ran in PowerShell 7.4 on Linux. The task was only checked for syntax. Not tried on Windows: Windows PowerShell 5.1, the encryption of the token and the Task Scheduler |
 | iPhone, Apple Watch | iOS | Read only |
 | Samsung phone, Galaxy Watch, other Android phone | Android | Read only |
-| Garmin with a key | any | Invented answers only, no real account |
+| Garmin with a key | any | Works with a real account: pairing with the key, hourly sync and import. VO2 max only with invented answers |
 | Garmin, Fitbit or Pixel Watch, Xiaomi, other watch or ring, scale | Android, iOS | Read only |
 
 If you try one of these for real, please correct the steps and this table.

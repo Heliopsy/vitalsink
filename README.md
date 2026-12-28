@@ -12,7 +12,20 @@ vitalsink is a self-hosted service for one household. It collects data from Garm
   <img src="docs/images/today-light.webp" alt="The page Today: last night's sleep with its stages, resting pulse, heart rate variability, steps and weight, each with what is usual for this person">
 </picture>
 
-> **Early.** Everything below is built and tested with synthetic data. No real watch, phone or Garmin account has been connected yet, so expect surprises.
+## Highlights
+
+- **All your devices in one place.** Garmin, Samsung, Pixel and Apple watches, phones, scales and your own scripts. [Connect](docs/connect.md)
+- **It fills itself.** Data arrives in the background, and Garmin also brings its history. No manual exports.
+- **Nothing counted twice.** Two watches on one day give one set of steps, not the sum. Each device's own values stay available.
+- **See which device differs.** Compare two devices side by side, for any metric. [Compare](docs/web-app.md)
+- **What is normal for you.** Your own usual range, trends and unusual days, instead of general advice. [Insights](docs/insights.md)
+- **Any dates.** Last week, last summer or everything, on every chart.
+- **Yours to take away.** Every original is kept as it came. One click downloads all of it, with a guide to the files.
+- **Private.** Runs on your server, without telemetry or an account with us. Everyone in the household sees only their own data. [Privacy](#privacy)
+
+> **Early.** Garmin works with a real account. The phone apps and everything else have been tested with synthetic data only, so expect surprises.
+
+## What is in it
 
 | Part | More |
 |---|---|
