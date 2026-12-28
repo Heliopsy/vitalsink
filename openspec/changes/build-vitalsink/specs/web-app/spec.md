@@ -129,6 +129,10 @@ The app SHALL offer each supported way to connect, chosen by what the person own
 - **WHEN** a person chooses their phone or watch
 - **THEN** they see which app reads it, how to install it, which permissions it needs, how to pair it and how to check that data arrives
 
+#### Scenario: Android app from two places
+- **WHEN** a person connects an Android phone
+- **THEN** they can choose between the official app, with a link to it, and a build of their own, and see what each choice means
+
 #### Scenario: Computer
 - **WHEN** a person chooses a script on Linux, macOS or Windows
 - **THEN** they get commands for that system to pair, to send a first value and to send regularly, with the address of this server filled in

@@ -77,6 +77,7 @@ func usualWay(adapter string) (target, bool) {
 type shownStep struct {
 	Title    string
 	Text     []template.HTML
+	Choices  []alternative
 	Commands []shownCommand
 }
 
@@ -105,7 +106,7 @@ func (a *app) commands(list []command, address string) []shownCommand {
 func (a *app) steps(list []step, address string) []shownStep {
 	var shown []shownStep
 	for _, s := range list {
-		shown = append(shown, shownStep{s.Title, s.Text, a.commands(s.Commands, address)})
+		shown = append(shown, shownStep{s.Title, s.Text, s.Choices, a.commands(s.Commands, address)})
 	}
 	return shown
 }

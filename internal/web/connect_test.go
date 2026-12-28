@@ -40,6 +40,15 @@ func blocks(body string) []string {
 }
 
 // spec: web-app/Steps for every client
+func TestAndroidAppFromTwoPlaces(t *testing.T) {
+	t.Parallel()
+	s := newSite(t, everyWay)
+	page := s.browser(t).send(http.MethodGet, "/devices/connect/samsung", nil, s.overHTTPS(t, "anna")()).Body
+	contains(t, page, "<h4>The official app</h4>", "<h4>Your own build</h4>", "docs/android.md",
+		`href="https://github.com/MBombeck/healthlog-android-sync/releases/latest/download/healthlog-sync.apk"`)
+}
+
+// spec: web-app/Steps for every client
 func TestEveryWayHasAPage(t *testing.T) {
 	t.Parallel()
 	s := newSite(t, everyWay)

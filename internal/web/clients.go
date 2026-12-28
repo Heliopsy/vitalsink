@@ -21,8 +21,15 @@ const generic = "generic"
 type step struct {
 	Title string
 	Text  []template.HTML
+	// Choices are shown side by side. The person follows one of them.
+	Choices []alternative
 	// Commands are files in commands/, each shown as a block to copy.
 	Commands []command
+}
+
+type alternative struct {
+	Title string
+	Text  []template.HTML
 }
 
 type command struct {
@@ -68,14 +75,25 @@ var androidApp = &client{
 	Adapter: healthlog.Name, Title: "Android phone", App: "HealthLog Sync", Phone: true, Quiet: 2,
 	Needs: []template.HTML{
 		"A phone with Android 9 or later.",
-		"The app file <code>healthlog-sync.apk</code>. No store has it. The person who runs this server builds it once and gives it to you. How is in <code>docs/android.md</code>.",
 		"A connection from the phone to this server, at home and away. Usually that is a VPN app such as Tailscale, which the person who runs the server sets up with you.",
 		"Only one phone per person. Two would overwrite each other's totals of the day.",
 	},
 	Install: []step{{Title: "Install HealthLog Sync", Text: []template.HTML{
 		"Only on Android 9 to 13: install <b>Health Connect</b> from Google Play first. From Android 14 it is part of the phone.",
-		"Copy <code>healthlog-sync.apk</code> to the phone and open it. Android asks whether to allow apps from this source. Allow it.",
-		"If the phone has a HealthLog Sync from somewhere else, uninstall that one first.",
+		"Choose one of the two below. Google Play does not have the app yet.",
+		"Open the file on the phone. Android asks whether to allow apps from this source. Allow it.",
+		"To change from one to the other later, uninstall the app and pair again. What is already on this server stays.",
+	}, Choices: []alternative{
+		{Title: "The official app", Text: []template.HTML{
+			`<a href="https://github.com/MBombeck/healthlog-android-sync/releases/latest/download/healthlog-sync.apk" rel="noreferrer" target="_blank">Download the app</a> on the phone. It comes from its developer, who also <a href="https://github.com/MBombeck/healthlog-android-sync/releases/latest" rel="noreferrer" target="_blank">lists the versions</a>.`,
+			"Ready at once. For updates, download it again.",
+			"You trust the developer that the file matches the public source code.",
+		}},
+		{Title: "Your own build", Text: []template.HTML{
+			"The person who runs this server builds <code>healthlog-sync.apk</code> once and gives it to you. How is in <code>docs/android.md</code>.",
+			"Made from the exact source code that was read for vitalsink.",
+			"More work, and each update must be built again.",
+		}},
 	}}},
 	Link: []template.HTML{
 		"Scan the QR code with the camera of the phone and open it in HealthLog Sync. If you read this on the phone itself, tap <b>Open in the app</b>.",
@@ -86,26 +104,28 @@ var androidApp = &client{
 	},
 	After: []step{
 		{Title: "Allow the data", Text: []template.HTML{
-			"The app lists groups of data. Leave on what you want to send and tap <b>Continue to Health Connect</b>.",
+			"If the app lists groups of data, leave on what you want to send and tap <b>Continue to Health Connect</b>.",
 			"Health Connect asks for each type. Allow them all, or only those that you want here.",
 			"Also allow access <b>in the background</b> and to <b>past data</b>. Without the first, the app sends only while it is open. Without the second, you get only the last 30 days.",
 			"To see the way of a run or a ride, allow the workout routes when the app shows a card for them.",
 		}},
 		{Title: "Keep it running", Text: []template.HTML{
 			"The first transfer can take hours. Keep the phone on Wi-Fi and power.",
-			"The app shows cards for everything that would stop it. Open each one and allow it: <b>Battery limits</b> and <b>Unused apps</b>. The second leads to the switch <b>Pause app activity if unused</b>, which must be off. Its name differs between phones.",
+			"The app shows cards for everything that would stop it. Open each one and allow it: <b>Battery limits</b> and, in newer versions, <b>Unused apps</b>. The second leads to the switch <b>Pause app activity if unused</b>, which must be off. Its name differs between phones.",
 			"Afterwards it sends about once an hour, when Android lets it. Opening the app always sends.",
 		}},
 	},
 	Missing: []template.HTML{
 		"Steps, distance, floors, energy and water arrive as one total per day, not per hour.",
+		"If two watches write into the same phone, these totals are one number for both. To compare a Garmin watch with another one, connect Garmin with its key.",
 		"Food, cycle and mindfulness are not sent, because vitalsink has no place for them yet.",
 	},
 	Help: []template.HTML{
 		"Open HealthLog Sync. Its first screen names the problem. Then tap <b>Sync now</b>.",
-		"It says <b>Server not reachable</b> or <b>Address not valid</b>: turn on the VPN and open the address of this server in the browser of the phone. It must start with <code>https://</code>.",
+		"It says <b>Server not reachable</b>, <b>Waiting for the network</b> or <b>Address not valid</b>: turn on the VPN and open the address of this server in the browser of the phone. It must start with <code>https://</code>.",
 		"It says <b>No data allowed</b> or <b>Only while open</b>: open Health Connect, <b>App permissions</b>, HealthLog Sync, and allow the types and the background.",
 		"It says <b>Certificate not valid</b>: only the person who runs the server can fix this, see <code>docs/network.md</code>.",
+		"Everything says <b>0 stored</b>: Health Connect on the phone is empty. HealthLog Sync only reads it. The app of your watch or phone, for example Samsung Health, must be allowed to write into it. Then tap <b>Sync now</b>. You need not pair again.",
 		"It says <b>Synced</b> but values are missing: look into Health Connect under <b>Data and access</b>. What is not there cannot be sent. Then the app of your watch does not write it.",
 	},
 }

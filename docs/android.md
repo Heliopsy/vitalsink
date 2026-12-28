@@ -2,11 +2,11 @@
 
 [HealthLog Sync](https://github.com/MBombeck/healthlog-android-sync) (Apache-2.0) reads Health Connect and sends it to vitalsink. Samsung Health, Google Fit, Fitbit and others write into Health Connect.
 
-**State:** the server side is tested with synthetic messages in the app's format. No real phone has been connected yet, and the build script below has not been run yet.
+**State:** the server side is tested with synthetic messages in the app's format. The official app 0.5.1 has paired from a real phone, but no real data has arrived yet. The build script below has not been run yet.
 
 ## Reviewed version
 
-Commit `ecdf30e161a930741e59baaf53f064c1f0ae024b` from 2026-12-25, version 0.6.1, read on 2026-12-28. Newer than the last release (0.5.1), which works differently in places. Review again before you change the commit.
+Commit `ecdf30e161a930741e59baaf53f064c1f0ae024b` from 2026-12-25, version 0.6.1, read on 2026-12-28. Newer than the last release, see [the official app](#the-official-app). Review again before you change the commit.
 
 | Question | Finding in the source |
 |---|---|
@@ -30,14 +30,37 @@ vitalsink tells the app what it wants. The app asks only for the permissions of 
 | Weight, height, body fat, lean and bone mass | Every reading |
 | Sleep | With stages |
 | Workouts | Type, title, notes, totals, heart rate curve, GPS route if you allow it |
-| Steps, distance, floors, active and resting energy, water | One total per day |
+| Steps, distance, floors, active and resting energy, water | One total per day for the whole phone, also if several apps or watches write them |
 | Deletions | The id of the record |
 
 With each record come the app and device that measured it. When pairing, the app also sends the phone model, its version and a random id. vitalsink does not store these three.
 
 Not requested, because vitalsink has no metric for it: food, cycle and sexual activity, mindfulness, body water, wheelchair pushes, screen time. Once a type is added, the app sends its history by itself.
 
-## 1. Build the app
+## 1. Get the app
+
+Choose one. Both are the same program, but they are signed with different keys. To change later, uninstall the app and pair again. Nothing is lost on the server.
+
+| | Official app | Own build |
+|---|---|---|
+| Work | Download and open | Build once, and again for each update |
+| Version on 2026-12-28 | 0.5.1 | 0.6.1 |
+| You trust | That the developer built the file from the public source | The source, and the tools that build it |
+
+Google Play does not have it yet. On 2026-12-28 the developer was [looking for testers](https://github.com/MBombeck/healthlog-android-sync#help-us-get-healthlog-on-google-play), which Google requires first.
+
+### The official app
+
+Download [healthlog-sync.apk](https://github.com/MBombeck/healthlog-android-sync/releases/latest/download/healthlog-sync.apk) on the phone and open it. Android asks whether to allow installing from this source. The [release page](https://github.com/MBombeck/healthlog-android-sync/releases/latest) has the checksum. [Obtainium](https://github.com/ImranR98/Obtainium) can install updates from there.
+
+The parts of 0.5.1 that talk to a server were compared with 0.6.1 on 2026-12-28. It uses the same addresses and the same message format, so it should work with vitalsink. Differences:
+
+- It follows redirects. vitalsink sends none to the app, and a proxy in front of it should not either.
+- It has fewer hints on its screens, and some messages have other names.
+
+The link always leads to the newest version, which can be newer than what was compared here.
+
+### Your own build
 
 Needs Podman, git and openssl. It downloads about 2 GB. The Android SDK has its own [license terms](https://developer.android.com/studio/terms), read them first.
 
@@ -53,7 +76,7 @@ The script builds one reviewed version. After an update of vitalsink that names 
 
 The containers are removed. To free the space of the image too, use `podman rmi` with the name in the script.
 
-Copy the file to the phone and open it, or use `adb install bin/healthlog-sync.apk`. Android asks whether to allow installing from this source. If the app from GitHub is installed, uninstall it first, because it has another key.
+Copy the file to the phone and open it, or use `adb install bin/healthlog-sync.apk`. Android asks whether to allow installing from this source.
 
 ## 2. Turn on the adapter
 

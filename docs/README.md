@@ -7,7 +7,7 @@
 | [Web app](web-app.md) | Sign in, pair devices, settings, people |
 | [Connecting clients](connect.md) | What was tried on which system, sources of the steps, how to add a client |
 | [Backups](backup.md) | Nightly backup, copy, restore, what to keep |
-| [Android phone](android.md) | Build the app, pair it, what it sends |
+| [Android phone](android.md) | Get the app, pair it, what it sends |
 | [Architecture](architecture.md) | Parts and how data flows |
 | [Data model](data-model.md) | Tables, corrections, summaries |
 | [Insights](insights.md) | Formulas, minimum data, limits and their sources |

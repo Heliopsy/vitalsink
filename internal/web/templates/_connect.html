@@ -13,6 +13,8 @@
 
 {{define "steps"}}{{range .}}<li class="do"><h3>{{.Title}}</h3>
 {{if eq (len .Text) 1}}<p>{{index .Text 0}}</p>{{else}}<ul>{{range .Text}}<li>{{.}}</li>{{end}}</ul>{{end}}
+{{with .Choices}}<div class="choices">{{range .}}<section><h4>{{.Title}}</h4>
+<ul>{{range .Text}}<li>{{.}}</li>{{end}}</ul></section>{{end}}</div>{{end}}
 {{template "commands" .Commands}}</li>
 {{end}}{{end}}
 
