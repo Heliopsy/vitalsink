@@ -39,7 +39,7 @@ The schema `river` belongs to the job engine and holds its queue. Jobs have no a
 
 The service role has rights on the parent tables only, so reading a partition directly is refused. Partitions have the same policies as their parent.
 
-The service has to resolve a token or pairing code before it knows the tenant. It does so only through the functions `authenticate_token` and `redeem_pairing_code`. They belong to `vitalsink_identity`, a role without login that can reach nothing but these two tables and the ids of tenants. The functions `tenants_to_summarise`, `tenants_with_retention`, `tenants_with_waiting_messages`, `tenants_with_garmin` and `tenants_for_insights` return those ids.
+The service has to resolve a token or pairing code before it knows the tenant. It does so only through the functions `authenticate_token` and `redeem_pairing_code`. They belong to `vitalsink_identity`, a role without login that can reach nothing but these two tables and the ids of tenants. `web_person` turns the exact name of one tenant into its id, for people whom an identity provider has signed in. The functions `tenants_to_summarise`, `tenants_with_retention`, `tenants_with_waiting_messages`, `tenants_with_garmin` and `tenants_for_insights` return those ids.
 
 ## Dashboards
 

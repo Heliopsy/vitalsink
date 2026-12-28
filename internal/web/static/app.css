@@ -48,8 +48,8 @@ label { display: grid; gap: .25rem; font-weight: 600; }
 input, select, button { font: inherit; min-height: 2.75rem; border-radius: .55rem; }
 input, select { width: 100%; padding: .4rem .7rem; color: var(--text); background: var(--ground); border: 1px solid var(--soft); }
 input[type=checkbox], input[type=radio] { width: 1.3rem; min-height: 1.3rem; }
-button, .button { display: inline-flex; align-items: center; justify-content: center; padding: .4rem 1.1rem; border: 1px solid transparent; background: var(--accent); color: var(--on-accent); font-weight: 600; cursor: pointer; text-decoration: none; }
-button.quiet { background: none; color: var(--text); border-color: var(--line); font-weight: 500; }
+button, .button { min-height: 2.75rem; border-radius: .55rem; display: inline-flex; align-items: center; justify-content: center; padding: .4rem 1.1rem; border: 1px solid transparent; background: var(--accent); color: var(--on-accent); font-weight: 600; cursor: pointer; text-decoration: none; }
+button.quiet, .button.quiet { background: none; color: var(--text); border-color: var(--line); font-weight: 500; }
 button.danger { background: none; color: var(--bad); border-color: currentColor; }
 
 table { width: 100%; border-collapse: collapse; }
