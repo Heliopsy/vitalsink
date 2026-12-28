@@ -15,7 +15,7 @@ import (
 
 const usage = `usage: vitalsink <command>
 
-` + operatorUsage + replayUsage + summaryUsage + retentionUsage + `
+` + operatorUsage + replayUsage + summaryUsage + retentionUsage + dashboardsUsage + `
 Server:
   migrate                                  create or update the database schema
   serve                                    run the server
@@ -49,13 +49,15 @@ func Run(ctx context.Context, args []string, in io.Reader, out io.Writer) error 
 		}
 		return db.Migrate(ctx, cfg.MigrateURL)
 	case "tenant", "pair", "device", "status":
-		return operate(ctx, cfg.AdminURL, args, in, out)
+		return operate(ctx, cfg, args, in, out)
 	case "replay":
 		return replay(ctx, cfg, args[1:], out)
 	case "summary", "priority":
 		return summaries(ctx, cfg.AdminURL, args, out)
 	case "retention":
 		return retain(ctx, cfg.AdminURL, args[1:], in, out)
+	case "dashboards":
+		return dashboard(ctx, cfg, args[1:], out)
 	case "serve":
 		if cfg.AppURL == "" {
 			return errors.New("VITALSINK_DATABASE_URL is not set")

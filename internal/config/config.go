@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"os"
 	"strings"
+
+	"github.com/thereisnotime/vitalsink/internal/dashboards"
 )
 
 // Config holds every setting. Each URL uses a different database role.
@@ -13,6 +15,8 @@ type Config struct {
 	AppURL     string // VITALSINK_DATABASE_URL, role vitalsink_app, used by the server
 	AdminURL   string // VITALSINK_ADMIN_URL, role vitalsink_admin, used by operator commands
 	MigrateURL string // VITALSINK_MIGRATE_URL, a role that may create roles and tables
+
+	Grafana dashboards.Grafana // VITALSINK_GRAFANA_URL and VITALSINK_GRAFANA_PASSWORD, used by operator commands
 
 	Adapters []string // VITALSINK_ADAPTERS, comma separated names of what may receive uploads
 }
@@ -29,6 +33,8 @@ func Load() (Config, error) {
 		{"VITALSINK_DATABASE_URL", "", &c.AppURL},
 		{"VITALSINK_ADMIN_URL", "", &c.AdminURL},
 		{"VITALSINK_MIGRATE_URL", "", &c.MigrateURL},
+		{"VITALSINK_GRAFANA_URL", "", &c.Grafana.URL},
+		{"VITALSINK_GRAFANA_PASSWORD", "", &c.Grafana.Password},
 		{"VITALSINK_ADAPTERS", "", &adapters},
 	} {
 		value, err := lookup(v.name)

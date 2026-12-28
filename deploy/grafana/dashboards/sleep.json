@@ -1,0 +1,583 @@
+{
+  "uid": "sleep",
+  "title": "Sleep",
+  "description": "Duration, stages and times of sleep.",
+  "tags": [
+    "vitalsink"
+  ],
+  "schemaVersion": 41,
+  "editable": false,
+  "graphTooltip": 1,
+  "timezone": "",
+  "weekStart": "",
+  "refresh": "",
+  "time": {
+    "from": "now-30d/d",
+    "to": "now/d"
+  },
+  "timepicker": {},
+  "annotations": {
+    "list": []
+  },
+  "templating": {
+    "list": [
+      {
+        "name": "source",
+        "label": "Source",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "vitalsink"
+        },
+        "refresh": 1,
+        "multi": true,
+        "includeAll": false,
+        "sort": 0,
+        "hide": 0,
+        "skipUrlSync": false,
+        "description": "Best source shows one device per day. Choose several to compare them.",
+        "definition": "",
+        "query": "SELECT 'Best source' AS __text, '0' AS __value, 0 AS n\nUNION ALL\nSELECT source, source_id::text, 1 FROM source_state\nORDER BY n, __text",
+        "current": {
+          "selected": true,
+          "text": [
+            "Best source"
+          ],
+          "value": [
+            "0"
+          ]
+        },
+        "options": []
+      }
+    ]
+  },
+  "links": [
+    {
+      "type": "dashboards",
+      "tags": [
+        "vitalsink"
+      ],
+      "title": "Dashboards",
+      "asDropdown": false,
+      "includeVars": true,
+      "keepTime": true,
+      "targetBlank": false,
+      "icon": "external link",
+      "tooltip": "",
+      "url": ""
+    }
+  ],
+  "panels": [
+    {
+      "id": 1,
+      "type": "timeseries",
+      "title": "Time asleep per night",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "vitalsink"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "vitalsink"
+          },
+          "editorMode": "code",
+          "format": "time_series",
+          "rawQuery": true,
+          "rawSql": "SELECT at AS time, source AS metric, value / 60 AS value\nFROM chart_day\nWHERE metric = 'sleep_duration' AND source_id IN (${source:csv}) AND $__timeFilter(at)\nORDER BY 1",
+          "refId": "A"
+        }
+      ],
+      "gridPos": {
+        "w": 24,
+        "h": 8,
+        "x": 0,
+        "y": 0
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic-by-name"
+          },
+          "custom": {
+            "drawStyle": "bars",
+            "lineWidth": 0,
+            "fillOpacity": 85,
+            "gradientMode": "none",
+            "pointSize": 5,
+            "showPoints": "never",
+            "barAlignment": 1,
+            "barWidthFactor": 0.7,
+            "axisBorderShow": false,
+            "axisColorMode": "text",
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "insertNulls": false,
+            "spanNulls": false,
+            "lineInterpolation": "linear",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "unit": "suffix:h",
+          "noValue": "No sleep in this time. Wear the watch at night.",
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          },
+          "decimals": 1,
+          "min": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Best source"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#338ced"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none",
+          "hideZeros": false
+        }
+      },
+      "description": "Each night belongs to the day you wake up. Naps are included, time awake is not."
+    },
+    {
+      "id": 2,
+      "type": "timeseries",
+      "title": "Sleep stages per night, ${source:text}",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "vitalsink"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "vitalsink"
+          },
+          "editorMode": "code",
+          "format": "time_series",
+          "rawQuery": true,
+          "rawSql": "SELECT s.at AS time,\n  CASE g.stage WHEN 'deep' THEN 'Deep' WHEN 'light' THEN 'Light' WHEN 'rem' THEN 'REM' WHEN 'sleeping' THEN 'Stage unknown' ELSE 'Time awake' END AS metric,\n  sum(extract(epoch FROM g.end_at - g.start_at)) / 3600 AS value\nFROM chart_session s\nJOIN session_stage g ON g.tenant_id = s.tenant_id AND g.session_id = s.id AND g.deleted_at IS NULL\nWHERE s.kind = 'sleep' AND s.source_id IN (${source:csv}) AND $__timeFilter(s.at)\n  AND g.stage NOT IN ('in_bed', 'unknown')\nGROUP BY 1, 2\nORDER BY 1, 2",
+          "refId": "A"
+        }
+      ],
+      "gridPos": {
+        "w": 24,
+        "h": 9,
+        "x": 0,
+        "y": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic-by-name"
+          },
+          "custom": {
+            "drawStyle": "bars",
+            "lineWidth": 0,
+            "fillOpacity": 85,
+            "gradientMode": "none",
+            "pointSize": 5,
+            "showPoints": "never",
+            "barAlignment": 1,
+            "barWidthFactor": 0.7,
+            "axisBorderShow": false,
+            "axisColorMode": "text",
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "stacking": {
+              "group": "A",
+              "mode": "normal"
+            },
+            "insertNulls": false,
+            "spanNulls": false,
+            "lineInterpolation": "linear",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "unit": "suffix:h",
+          "noValue": "No sleep stages in this time. The source has to send them, a phone alone usually does not.",
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          },
+          "decimals": 1,
+          "min": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Deep"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#338ced"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Light"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#00a888"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "REM"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#6a4ce2"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Stage unknown"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#808080"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Time awake"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#e76624"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none",
+          "hideZeros": false
+        }
+      },
+      "description": "Each night belongs to the day you wake up. Naps are included.",
+      "repeat": "source",
+      "repeatDirection": "v"
+    },
+    {
+      "id": 3,
+      "type": "timeseries",
+      "title": "Sleep score per night",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "vitalsink"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "vitalsink"
+          },
+          "editorMode": "code",
+          "format": "time_series",
+          "rawQuery": true,
+          "rawSql": "SELECT at AS time, source AS metric, value AS value\nFROM chart_day\nWHERE metric = 'sleep_score' AND source_id IN (${source:csv}) AND $__timeFilter(at)\nORDER BY 1",
+          "refId": "A"
+        }
+      ],
+      "gridPos": {
+        "w": 12,
+        "h": 9,
+        "x": 0,
+        "y": 17
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic-by-name"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "gradientMode": "none",
+            "pointSize": 5,
+            "showPoints": "always",
+            "barAlignment": 0,
+            "barWidthFactor": 0.7,
+            "axisBorderShow": false,
+            "axisColorMode": "text",
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "insertNulls": 216000000,
+            "spanNulls": false,
+            "lineInterpolation": "linear",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "unit": "none",
+          "noValue": "No sleep score in this time. Only some devices calculate it.",
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          },
+          "decimals": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Best source"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#338ced"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none",
+          "hideZeros": false
+        }
+      },
+      "description": "Points, calculated by the device. Brands are not comparable."
+    },
+    {
+      "id": 4,
+      "type": "table",
+      "title": "Nights and naps",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "vitalsink"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "vitalsink"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT DISTINCT to_char(s.day, 'YYYY-MM-DD') AS \"Day\", s.recorded_by AS \"Source\",\n  to_char(s.start_at AT TIME ZONE 'UTC' + o.shift, 'HH24:MI') AS \"From\", to_char(s.end_at AT TIME ZONE 'UTC' + o.shift, 'HH24:MI') AS \"To\",\n  extract(epoch FROM s.end_at - s.start_at) / 3600 AS \"In total\"\nFROM chart_session s\nJOIN session x ON x.tenant_id = s.tenant_id AND x.id = s.id\nJOIN tenant t ON t.id = s.tenant_id\nCROSS JOIN LATERAL (SELECT coalesce(x.offset_minutes * interval '1 minute', (s.start_at AT TIME ZONE t.time_zone) - (s.start_at AT TIME ZONE 'UTC')) AS shift) o\nWHERE s.kind = 'sleep' AND s.source_id IN (${source:csv}) AND $__timeFilter(s.at)\nORDER BY 1 DESC, 3 DESC",
+          "refId": "A"
+        }
+      ],
+      "gridPos": {
+        "w": 12,
+        "h": 9,
+        "x": 12,
+        "y": 17
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No sleep in this time. Wear the watch at night.",
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "filterable": false,
+            "inspect": false
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "In total"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix:h"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "custom.width",
+                "value": 90
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Day"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 110
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "From"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 70
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "To"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 70
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "cellHeight": "sm",
+        "showHeader": true
+      },
+      "description": "Local times. The total includes time awake."
+    }
+  ]
+}
