@@ -109,3 +109,25 @@ The system SHALL fetch the fitness age for the last days and the whole history, 
 #### Scenario: No value
 - **WHEN** Garmin has too little data for a fitness age
 - **THEN** nothing is stored as a value and nothing is guessed
+
+### Requirement: Figures of the day
+The system SHALL store Body Battery, the parts of stress, sitting time, the goals, sleep need, the weekly HRV with Garmin's range, and the BMI, each as a metric of its own. An unexpected form of one of them SHALL NOT cost the rest of the answer.
+
+#### Scenario: Part of the day
+- **WHEN** an answer has only some of these values, or one in another form
+- **THEN** the others are stored, and nothing is made up for the missing one
+
+#### Scenario: No stress measured
+- **WHEN** all parts of stress are zero or missing
+- **THEN** none is stored
+
+### Requirement: New values from stored originals
+After an update that reads more, the system SHALL parse the stored originals again by itself, without asking Garmin. It SHALL go on after an interruption.
+
+#### Scenario: Update of a running service
+- **WHEN** originals were parsed by an older version that took less from them
+- **THEN** the new values appear for the past, and values, totals and sessions from before stay as they are
+
+#### Scenario: Second run
+- **WHEN** all originals have been read again
+- **THEN** the next run changes nothing

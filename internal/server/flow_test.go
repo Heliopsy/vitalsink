@@ -73,11 +73,11 @@ func TestMessageBecomesOneCombinedDay(t *testing.T) {
 		if err := admin.QueryRow(t.Context(), "SELECT count(*) FROM job_state WHERE last_success_at IS NOT NULL").Scan(&n); err != nil {
 			t.Fatal(err)
 		}
-		if n == 4 {
+		if n == 5 {
 			break
 		}
 		if time.Now().After(deadline) {
-			t.Fatalf("%d of 4 jobs ran", n)
+			t.Fatalf("%d of 5 jobs ran", n)
 		}
 		time.Sleep(100 * time.Millisecond)
 	}

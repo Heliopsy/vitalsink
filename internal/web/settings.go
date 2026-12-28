@@ -209,7 +209,7 @@ func (p *settingsPage) server(ctx context.Context, tx pgx.Tx, v visitor) error {
 // anytime are the jobs that only do earlier what they would do within minutes. Deleting old
 // data is not one of them: it keeps to its time, so that a mistake in the settings can still
 // be taken back.
-var anytime = []string{"summaries", "insights", "waiting-messages", "garmin-sync", "garmin-import", "garmin-more"}
+var anytime = []string{"summaries", "insights", "waiting-messages", "read-old-again", "garmin-sync", "garmin-import", "garmin-more"}
 
 func (a *app) canRun(job string) bool {
 	return slices.Contains(anytime, job) && (a.cfg.GarminSecret != "" || !strings.HasPrefix(job, "garmin-"))
@@ -259,6 +259,7 @@ var jobTitles = map[string]string{
 	"summaries":        "Daily and hourly figures",
 	"insights":         "Insights",
 	"waiting-messages": "Reading messages that were left waiting",
+	"read-old-again":   "Reading older messages again after an update",
 	"retention":        "Deleting old data",
 	"garmin-sync":      "Fetching from Garmin",
 	"garmin-import":    "Importing the Garmin history",

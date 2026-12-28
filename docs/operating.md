@@ -50,7 +50,7 @@ A code works once, for 20 minutes, and locks after five wrong attempts. It is sh
 
 `status` lists per tenant and adapter the last message, how many are stored, waiting or failed, the number of rejected items, readings that came too late and the size of the originals. Too late means that [retention](#deleting-old-data) had already deleted the readings of that day. Types that vitalsink has no metric for are listed by name. That is no error: their originals are kept. A message waits when the service stopped or the database failed before it was parsed. A job parses it after 15 minutes.
 
-`replay` parses stored messages again. Use it after an update that reads more. Repeating it is safe. For failed messages, people have a button in the [web app](web-app.md#sync-history).
+`replay` parses stored messages again. After an update that reads more from Garmin, `read-old-again` does this by itself. Repeating a replay is safe. For failed messages, people have a button in the [web app](web-app.md#sync-history).
 
 ```sh
 just admin replay anna --status failed
@@ -126,6 +126,7 @@ Jobs run inside the service, on a queue in PostgreSQL, or on [Temporal](job-engi
 |---|---|---|
 | `summaries` | 5 minutes | Brings the hourly and daily figures up to date |
 | `insights` | 5 minutes | Finds patterns in the summaries and workouts that changed |
+| `read-old-again` | 5 minutes | After an update that reads more, parses the stored originals again, for all people. Later it finds nothing to do. Three years of Garmin data (5,475 invented answers) took 25 seconds in a test |
 | `waiting-messages` | 5 minutes | Parses messages that a crash left behind, and failed ones that somebody wants to have read again |
 | `retention` | 1 day | Deletes old data of tenants that asked for it |
 

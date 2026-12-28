@@ -60,6 +60,7 @@ func Run(ctx context.Context, cfg config.Config) error {
 		{Name: "summaries", Every: 5 * time.Minute, Run: func(ctx context.Context) error { return summary.Rebuild(ctx, pool) }},
 		{Name: "insights", Every: 5 * time.Minute, Run: func(ctx context.Context) error { return insights.Run(ctx, pool) }},
 		{Name: "waiting-messages", Every: 5 * time.Minute, Run: in.ParseWaiting},
+		{Name: "read-old-again", Every: 5 * time.Minute, Run: in.ReadOldAgain},
 		{Name: "retention", Every: 24 * time.Hour, Run: func(ctx context.Context) error { return retention.Run(ctx, pool) }},
 	}
 	if cfg.GarminSecret != "" {

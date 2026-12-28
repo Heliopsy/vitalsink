@@ -70,13 +70,24 @@ This forgets the key and keeps the data. Delete the key in Garmin Connect too. A
 | Resting heart rate | `resting_heart_rate` |
 | Day totals | `steps`, `distance`, `floors`, `active_energy`, `resting_energy`, `total_energy`, `moderate_activity`, `vigorous_activity` |
 | Average stress of the day | `stress` |
+| Time at each stress level | `stress_rest`, `stress_low`, `stress_medium`, `stress_high` |
+| Body Battery | `body_battery_highest`, `body_battery_lowest`, `body_battery_wake` |
+| Sitting time and goals | `sedentary_time`, `step_goal`, `intensity_goal` (for a week) |
+| Sleep need | `sleep_need`, for the night that it was calculated for |
 | VO2 max | `vo2_max` for running and walking, `vo2_max_cycling`, `vo2_max_rowing` |
 | Fitness age | `fitness_age`, on the day Garmin calculated it |
 | Drinks | `hydration` |
 | Sleep and naps | Sessions with [totals](data-model.md#session-details), `sleep_score`, averages for `oxygen_saturation` and `respiratory_rate` |
 | HRV during the night, every five minutes | `hrv_rmssd` |
-| Scale | `weight`, `body_fat`, `body_water`, `bone_mass`, `muscle_mass` |
+| HRV over 7 nights and Garmin's range | `hrv_week`, `hrv_range_low`, `hrv_range_high` |
+| Scale | `weight`, `bmi`, `body_fat`, `body_water`, `bone_mass`, `muscle_mass` |
 | Activities | Workouts with totals, heart rate, speed, power, cadence and route |
+
+Scores such as Body Battery, stress, sleep need and fitness age are Garmin's own estimates. How they are made is not public.
+
+Garmin does not document the unit of the sleep need. Real answers have minutes, so a value that cannot be minutes of sleep (below 2 or above 16 hours) is left out and counted as unknown.
+
+After an update that reads more, vitalsink reads the [stored originals again](operating.md#background-jobs) by itself. Garmin is not asked for them.
 
 The original file of each activity is kept. If it cannot be read, the workout still has its totals, and `status` counts it as an unknown type. Files that other services sent to Garmin as TCX or GPX are kept but not read.
 

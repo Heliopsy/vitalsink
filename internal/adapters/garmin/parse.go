@@ -33,7 +33,11 @@ const (
 
 // Parser reads all kinds. Garmin does not say when it changed something, so the time of
 // arrival is the version of every record.
-var Parser = ingest.Parser{Version: "1", Parse: parse}
+//
+// Version 2 also reads Body Battery, the parts of stress, sitting time, goals, sleep need, the
+// HRV range and the BMI.
+var Parser = ingest.Parser{Version: "2", Parse: parse,
+	Reread: ingest.Reread{Versions: []string{"1"}, Kinds: []string{kindDay, kindSleep, kindHRV, kindWeight}}}
 
 var source = ingest.Source{Provider: "garmin"}
 
@@ -172,6 +176,17 @@ func (p *parser) day(body []byte) error {
 		Moderate   *float64    `json:"moderateIntensityMinutes"`
 		Vigorous   *float64    `json:"vigorousIntensityMinutes"`
 		Stress     *float64    `json:"averageStressLevel"`
+
+		BatteryHigh   maybe `json:"bodyBatteryHighestValue"`
+		BatteryLow    maybe `json:"bodyBatteryLowestValue"`
+		BatteryWake   maybe `json:"bodyBatteryAtWakeTime"`
+		StressRest    maybe `json:"restStressDuration"`
+		StressLow     maybe `json:"lowStressDuration"`
+		StressMedium  maybe `json:"mediumStressDuration"`
+		StressHigh    maybe `json:"highStressDuration"`
+		Sitting       maybe `json:"sedentarySeconds"`
+		StepGoal      maybe `json:"dailyStepGoal"`
+		IntensityGoal maybe `json:"intensityMinutesGoal"`
 	}
 	if err := decode(body, &a); err != nil {
 		return err
@@ -199,6 +214,25 @@ func (p *parser) day(body []byte) error {
 	if a.Stress != nil && *a.Stress >= 0 { // negative means not measured
 		p.add(id, "stress", "points", a.Stress, start, end, local)
 	}
+	for _, v := range []struct {
+		metric, unit string
+		value        maybe
+	}{
+		{"body_battery_highest", "points", a.BatteryHigh}, {"body_battery_lowest", "points", a.BatteryLow}, {"body_battery_wake", "points", a.BatteryWake},
+		{"sedentary_time", "s", a.Sitting}, {"step_goal", "count", a.StepGoal}, {"intensity_goal", "min", a.IntensityGoal},
+	} {
+		p.add(id, v.metric, v.unit, positive(v.value.v), start, end, local)
+	}
+	// Without a measurement all four are zero or missing. Otherwise zero means none of it.
+	parts, measured := []maybe{a.StressRest, a.StressLow, a.StressMedium, a.StressHigh}, false
+	for _, v := range parts {
+		measured = measured || positive(v.v) != nil
+	}
+	for i, metric := range []string{"stress_rest", "stress_low", "stress_medium", "stress_high"} {
+		if v := parts[i].v; measured && v != nil && *v >= 0 {
+			p.add(id, metric, "s", v, start, end, local)
+		}
+	}
 	return nil
 }
 
@@ -224,6 +258,7 @@ func (p *parser) sleep(body []byte) error {
 			Offset   *int     `json:"napEndTimeOffset"`
 			Asleep   *float64 `json:"napTimeSec"`
 		} `json:"dailyNapDTOS"`
+		Need json.RawMessage `json:"sleepNeed"`
 	}
 	if err := decode(body, &a); err != nil {
 		return err
@@ -240,6 +275,17 @@ func (p *parser) sleep(body []byte) error {
 		p.add(id, "sleep_score", "points", positive(a.ScoreItems["overall"].Value), end, end, local)
 		p.add(id, "oxygen_saturation", "%", positive(a.SpO2), end, end, local)
 		p.add(id, "respiratory_rate", "breaths/min", positive(a.Breathing), end, end, local)
+		var need struct {
+			Actual maybe `json:"actual"`
+		}
+		_ = json.Unmarshal(a.Need, &need) // stays empty if it has another form
+		// Garmin does not document the unit. Real answers have minutes, so what cannot be
+		// minutes of sleep is left out.
+		if v := positive(need.Actual.v); v != nil && *v >= 120 && *v <= 960 {
+			p.add(id, "sleep_need", "min", v, end, end, local)
+		} else if v != nil {
+			p.unknown["sleep need out of range"]++
+		}
 	}
 	for _, n := range a.Naps {
 		if n.StartGMT.IsZero() || !n.EndGMT.After(n.StartGMT.Time) {
@@ -257,6 +303,11 @@ func (p *parser) hrv(body []byte) error {
 		Summary struct {
 			Day     calendarDay `json:"calendarDate"`
 			Average *float64    `json:"lastNightAvg"`
+			Week    maybe       `json:"weeklyAvg"`
+			Range   struct {
+				Low  maybe `json:"balancedLow"`
+				High maybe `json:"balancedUpper"`
+			} `json:"baseline"`
 		} `json:"hrvSummary"`
 		EndGMT   stamp `json:"sleepEndTimestampGMT"`
 		EndLocal stamp `json:"sleepEndTimestampLocal"`
@@ -285,6 +336,12 @@ func (p *parser) hrv(body []byte) error {
 	if len(p.readings) == 0 && !a.EndGMT.IsZero() {
 		p.add(id, "hrv_rmssd", "ms", positive(a.Summary.Average), a.EndGMT.Time, a.EndGMT.Time, offset(a.EndLocal, a.EndGMT))
 	}
+	// They are about the day as a whole.
+	p.daily("hrv", "hrv_week", "ms", positive(a.Summary.Week.v), a.Summary.Day)
+	if low, high := positive(a.Summary.Range.Low.v), positive(a.Summary.Range.High.v); low != nil && high != nil && *low < *high {
+		p.daily("hrv", "hrv_range_low", "ms", low, a.Summary.Day)
+		p.daily("hrv", "hrv_range_high", "ms", high, a.Summary.Day)
+	}
 	return nil
 }
 
@@ -300,6 +357,7 @@ func (p *parser) weight(body []byte) error {
 				Water  *float64 `json:"bodyWater"`
 				Bone   *float64 `json:"boneMass"`
 				Muscle *float64 `json:"muscleMass"`
+				BMI    maybe    `json:"bmi"`
 			} `json:"allWeightMetrics"`
 		} `json:"dailyWeightSummaries"`
 	}
@@ -323,6 +381,7 @@ func (p *parser) weight(body []byte) error {
 			}
 			p.add(id, "body_fat", "%", positive(w.Fat), at, at, local)
 			p.add(id, "body_water", "%", positive(w.Water), at, at, local)
+			p.add(id, "bmi", "kg/m2", positive(w.BMI.v), at, at, local)
 		}
 	}
 	return nil
@@ -432,6 +491,16 @@ func (p *parser) daily(kind, metric, unit string, value *float64, day calendarDa
 	}
 	at = at.Add(12 * time.Hour)
 	p.add(kind+":"+string(day), metric, unit, value, at, at, new(int))
+}
+
+// maybe is a number that must not cost the whole answer if it has another form.
+type maybe struct{ v *float64 }
+
+func (m *maybe) UnmarshalJSON(b []byte) error {
+	if json.Unmarshal(b, &m.v) != nil {
+		m.v = nil
+	}
+	return nil
 }
 
 // massUnit tells grams from kilograms. Garmin documents kilograms, but uses whole numbers for

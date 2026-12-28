@@ -29,6 +29,8 @@ type Parser struct {
 	// Parse must return the same batch for the same message every time. An error means that
 	// the whole message is unusable. It may name a position, but never a value.
 	Parse func(Message) (Batch, error)
+	// Reread is for a new version that takes more from old originals.
+	Reread Reread
 }
 
 // Batch is what every adapter maps its messages into.
