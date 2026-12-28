@@ -1,1 +1,19 @@
-{{define "content"}}<h1>Today</h1>{{end}}
+{{define "head"}}{{template "health-head"}}{{end}}
+{{define "content"}}{{with .Data}}<header class="page"><h1>Today</h1><p class="hint">{{.Date}}</p></header>
+{{if .Problems}}<p class="quiet-line">{{range .Problems}}{{.}} {{end}}<a href="/devices">See your devices</a></p>{{end}}
+{{if .Empty}}<section class="card empty">
+{{if .Waiting}}<h2>Your first data has arrived</h2><p>It is being prepared and will show up here in a few minutes.</p>
+{{else}}<h2>There is no data yet</h2><p>Connect your phone or watch, and your sleep, pulse and steps will show up here.</p>
+<p><a class="button" href="/devices">Connect a device</a></p>{{end}}
+</section>
+{{else}}
+{{if .Cards}}<div class="tiles">{{range .Cards}}<a class="tile" href="{{.Address}}">{{template "small-card" .}}</a>{{end}}</div>
+{{else}}<p class="card">There is data, but none about sleep, pulse, steps or weight. Look at the other pages.</p>{{end}}
+<section class="card worth"><h2>Worth a look</h2>
+{{if .Worth}}<ul>{{range .Worth}}<li class="c-{{.Hue}}"><span class="chip">{{template "icon" .Icon}}</span><div><a href="{{.Address}}">{{.Title}}</a><p class="hint">{{.Text}}</p></div></li>{{end}}</ul>
+<p class="hint">These are patterns in your own data, not medical advice. A day on which the watch was off can look unusual too.</p>
+{{else if .Compared}}<p>Nothing unusual in the last 7 days.</p>
+{{else}}<p class="hint">After about two weeks of data, days that are unusual for you will be listed here.</p>{{end}}
+</section>
+{{with .Table}}{{template "card-table" .}}{{end}}
+{{end}}{{end}}{{end}}

@@ -125,12 +125,12 @@ func (a *app) settingsPage(w http.ResponseWriter, r *http.Request, v visitor, st
 		if s.SleepTarget != nil {
 			p.SleepTarget = strconv.FormatFloat(math.Round(float64(*s.SleepTarget)/60*100)/100, 'f', -1, 64)
 		}
-		p.MaxHeartRate = number(s.MaxHeartRate)
+		p.MaxHeartRate = optional(s.MaxHeartRate)
 		keep, err := retention.Get(ctx, tx, v.Name)
 		if err != nil {
 			return err
 		}
-		p.Originals, p.Readings = number(keep.Originals), number(keep.Readings)
+		p.Originals, p.Readings = optional(keep.Originals), optional(keep.Readings)
 		p.OriginalsText, p.ReadingsText = kept(keep.Originals), kept(keep.Readings)
 		return p.server(ctx, tx, v)
 	})
@@ -183,7 +183,7 @@ var jobTitles = map[string]string{
 	"garmin-import":    "Importing the Garmin history",
 }
 
-func number(n *int) string {
+func optional(n *int) string {
 	if n == nil {
 		return ""
 	}
@@ -194,7 +194,7 @@ func kept(n *int) string {
 	if n == nil {
 		return "forever"
 	}
-	return "for " + days(*n)
+	return "for " + dayCount(*n)
 }
 
 func (a *app) changePassword(w http.ResponseWriter, r *http.Request, v visitor) error {
@@ -444,7 +444,7 @@ type retentionPage struct {
 
 // retentionPage shows what a policy would delete now. It changes nothing.
 func (a *app) retentionPage(w http.ResponseWriter, r *http.Request, v visitor, status int, p retention.Policy, problem string) error {
-	d := retentionPage{Originals: number(p.Originals), Readings: number(p.Readings)}
+	d := retentionPage{Originals: optional(p.Originals), Readings: optional(p.Readings)}
 	err := a.in(r.Context(), v, func(tx pgx.Tx) error {
 		old, err := retention.Get(r.Context(), tx, v.Name)
 		if err != nil {

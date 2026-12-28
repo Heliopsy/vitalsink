@@ -1,0 +1,14 @@
+{{define "icon"}}<svg class="icon" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+{{- if eq . "today"}}<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4"/>
+{{- else if eq . "heart"}}<path d="M12 20s-7.5-4.6-9-9.3C2 7.3 4.2 4.5 7.3 4.500c2 0 3.6 1.1 4.7 2.9 1.1-1.8 2.7-2.9 4.7-2.9 3.1 0 5.3 2.8 4.3 6.200C19.5 15.4 12 20 12 20Z"/>
+{{- else if eq . "sleep"}}<path d="M20 14.500A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.500Z"/>
+{{- else if eq . "activity"}}<path d="M13 3 5 13.500h6L10.5 21 19 10.500h-6.200L13 3Z"/>
+{{- else if eq . "body"}}<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8.5 10a5 5 0 0 1 7 0M12 12.500l1.5-2.5"/>
+{{- else if eq . "wave"}}<path d="M3 12h3.500L9 6l4 12 3-8 1.5 2H21"/>
+{{- else if eq . "drop"}}<path d="M12 3.500c3.5 4.2 5.5 7 5.5 10a5.5 5.5 0 0 1-11 0c0-3 2-5.8 5.5-10Z"/>
+{{- else if eq . "run"}}<circle cx="14.5" cy="4.5" r="1.7"/><path d="m5.5 11 3-3 4 .5-2.5 5 4 2.5-.5 5M10 13.5 8.5 17H5M12.5 8.500l2.5 3h3.5"/>
+{{- else if eq . "bike"}}<circle cx="6" cy="16" r="3.5"/><circle cx="18" cy="16" r="3.5"/><path d="m6 16 3.5-7h6L18 16M9.5 9l3.5 7M8 9h3M15.5 9l-1-3H17"/>
+{{- else if eq . "weights"}}<path d="M3 10v4M6 7.500v9M18 7.500v9M21 10v4M6 12h12"/>
+{{- else if eq . "up"}}<path d="M12 19V5M6 11l6-6 6 6"/>
+{{- else if eq . "down"}}<path d="M12 5v14M6 13l6 6 6-6"/>
+{{- end}}</svg>{{end}}

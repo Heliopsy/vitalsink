@@ -296,7 +296,7 @@ func (v visitor) garminState(a garmin.Account, now time.Time) *garminState {
 	case a.Paused:
 		s.Warnings = append(s.Warnings, "The key does not work any more. Nothing is fetched until you enter a new one.")
 	case left <= garmin.WarnBefore:
-		s.Warnings = append(s.Warnings, fmt.Sprintf("The key ends in %s. Create a new one soon.", days(int(left.Hours()/24)+1)))
+		s.Warnings = append(s.Warnings, fmt.Sprintf("The key ends in %s. Create a new one soon.", dayCount(int(left.Hours()/24)+1)))
 	}
 	if a.LastErrorAt != nil && !a.Paused && (a.LastSuccessAt == nil || a.LastErrorAt.After(*a.LastSuccessAt)) {
 		s.Warnings = append(s.Warnings, garminProblem(a.LastError))
@@ -333,7 +333,7 @@ func (v visitor) clock(t *time.Time) string {
 	return t.In(v.location()).Format(clockFormat)
 }
 
-func days(n int) string {
+func dayCount(n int) string {
 	if n == 1 {
 		return "1 day"
 	}

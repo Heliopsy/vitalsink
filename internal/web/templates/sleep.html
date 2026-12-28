@@ -1,0 +1,7 @@
+{{define "head"}}{{template "health-head"}}{{end}}
+{{define "content"}}{{with .Data}}<header class="page"><h1>Sleep</h1></header>
+{{with .Night}}<section class="card c-sleep last-night"><header><h2>{{.When}}</h2><p class="figure"><span class="value">{{.Asleep}}</span> <span class="hint">asleep</span></p></header>{{template "night" .}}</section>{{end}}
+{{if .Figures}}<div class="figures c-sleep">{{range .Figures}}<div class="card">{{template "headline" .}}</div>{{end}}</div>{{end}}
+{{template "periods" .Period}}
+{{template "charts" .}}
+{{end}}{{end}}
