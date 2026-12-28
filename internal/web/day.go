@@ -64,11 +64,11 @@ func todayPage(q query, form url.Values) (any, error) {
 		d.Empty, d.Waiting = true, waiting
 		return d, nil
 	}
-	latest, err := q.latest("sleep_duration", "resting_heart_rate", "hrv_rmssd", "hrv_sdnn", "steps", "weight")
+	latest, err := q.latest("sleep_duration", "resting_heart_rate", "hrv_rmssd", "hrv_sdnn", "steps", "weight", "body_battery_wake")
 	if err != nil {
 		return nil, err
 	}
-	names := []string{"sleep_duration", "resting_heart_rate", hrv(latest), "steps", "weight"}
+	names := []string{"sleep_duration", "resting_heart_rate", hrv(latest), "body_battery_wake", "steps", "weight"}
 	l := loaded{query: q, latest: latest}
 	for k := range todayDays {
 		day := k - todayDays + 1
@@ -76,7 +76,7 @@ func todayPage(q query, form url.Values) (any, error) {
 		l.Slots = append(l.Slots, slot{Label: q.weekdayAndDay(day), Today: day == 0 && !q.past, Partial: day == 0 && !q.past})
 	}
 	// The other three only tell whether a device was used, for the week.
-	if l.daily, err = q.daily(-14, 0, append(slices.Clone(names), "workout_duration", "active_energy", "heart_rate")...); err != nil {
+	if l.daily, err = q.daily(-14, 0, append(slices.Clone(names), "workout_duration", "active_energy", "heart_rate", "step_goal", "body_battery_highest", "body_battery_lowest")...); err != nil {
 		return nil, err
 	}
 	if l.normal, err = q.normal(-todayDays, 0, names...); err != nil {
@@ -110,10 +110,15 @@ func todayPage(q query, form url.Values) (any, error) {
 			all = append(all, c)
 			d.Sleep = &c
 			continue
+		case name == "body_battery_wake":
+			c.battery(l, day)
 		case name == "steps" && l.unfinished(metrics[name], day):
 			if v := l.daily[name].value(-1); !missing(v) {
 				c.Lines = append([]string{"Yesterday " + metrics[name].plain(v)}, c.Lines...)
 			}
+		}
+		if goal := l.daily["step_goal"].value(day); name == "steps" && !missing(goal) {
+			c.Lines = append(c.Lines, "Goal "+metrics["steps"].plain(goal))
 		}
 		all = append(all, c)
 		d.Cards = append(d.Cards, c)

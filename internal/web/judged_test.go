@@ -1,0 +1,81 @@
+package web
+
+import (
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/heliopsy/vitalsink/internal/config"
+)
+
+// spec: web-app/Scores, goals and ranges of the device
+func TestWhatTheDeviceJudged(t *testing.T) {
+	t.Parallel()
+	s := newSite(t, config.Config{})
+	s.run(t, "anna", yearOfData)
+	anna := s.as(t, "anna")
+	day := func(ago int) string { return time.Now().In(berlin(t)).AddDate(0, 0, -ago).Format(time.DateOnly) }
+	for address, texts := range map[string][]string{
+		"/":                     {"Body Battery", "After waking up", "Goal 8,000"},
+		"/heart":                {"HRV over 7 nights", "Garmin&#39;s range for you", "in the range", "Fitness age", "Garmin&#39;s own estimate"},
+		"/sleep":                {"Sleep and sleep need", "Needed, according to Garmin", "needed on average"},
+		"/activity":             {"Goal 8,000", "Step goal reached on", "of 27 days", "Garmin&#39;s weekly goal reached in", "Sitting time"},
+		"/body":                 {"Body Battery", "Garmin&#39;s own score", "Stress over the day", "Medium", "of stress a day on average", "BMI"},
+		"/body?days=365":        {"Body Battery", "Stress over the day"},
+		"/activity?days=all":    {"Step goal reached on", "Sitting time"},
+		"/" + "?day=" + day(20): {"Body Battery", "that day"},
+	} {
+		anna.shows(address, texts...)
+	}
+	// A shared picture takes the words before the comma, so there must be no day in them.
+	anna.shows("/heart", "the latest value, in the range on ")
+	// A period that is over counts its own days, all of them.
+	page := anna.shows("/activity?from="+day(38)+"&to="+day(25), "Step goal reached on", "of 14 days")
+	if !strings.Contains(page, "full week") {
+		t.Error("two weeks hold at least one full one")
+	}
+}
+
+// spec: web-app/Scores, goals and ranges of the device
+func TestNothingJudgedNothingShown(t *testing.T) {
+	t.Parallel()
+	s := newSite(t, config.Config{})
+	s.run(t, "anna", yearOfData+`DELETE FROM summary WHERE tenant_id = $person AND metric_id IN (SELECT id FROM metric
+		WHERE name ~ '^(body_battery|stress_|hrv_week|hrv_range|sleep_need|step_goal|intensity_goal|sedentary|fitness_age|bmi)');`)
+	anna := s.as(t, "anna")
+	for _, address := range []string{"/", "/heart", "/sleep", "/activity", "/body"} {
+		page := anna.shows(address)
+		for _, text := range []string{"Garmin&#39;s", "according to Garmin", "Body Battery", "goal", "Goal", "Sitting", "Fitness age", "BMI", "NaN"} {
+			if strings.Contains(page, text) {
+				t.Errorf("%s has %q without data", address, text)
+			}
+		}
+	}
+}
+
+// Real days have gaps: a value without its range, a goal that moves, a high without a low.
+//
+// spec: web-app/Scores, goals and ranges of the device
+func TestPartsOfWhatTheDeviceJudged(t *testing.T) {
+	t.Parallel()
+	s := newSite(t, config.Config{})
+	s.run(t, "anna", `SELECT set_config('app.tenant_id', $person::text, false);
+		INSERT INTO source (tenant_id, provider) VALUES ($person, 'garmin');
+		INSERT INTO summary (tenant_id, source_id, metric_id, day, min, max, sum, count)
+		SELECT $person, s.id, m.id, (now() AT TIME ZONE 'Europe/Berlin')::date - n, v, v, v, 1 FROM source s, (VALUES
+			('hrv_week', 1, 40), ('hrv_range_low', 2, 44), ('hrv_range_high', 2, 60), ('hrv_week', 2, 39),
+			('steps', 1, 9000), ('step_goal', 1, 8500), ('steps', 2, 5000), ('step_goal', 2, 8400), ('steps', 0, 10), ('step_goal', 0, 8600),
+			('body_battery_highest', 1, 80), ('body_battery_wake', 1, 78), ('stress_high', 1, 0), ('sleep_need', 1, 480)) x (name, n, v)
+		JOIN metric m USING (name) WHERE s.tenant_id = $person;`)
+	anna := s.as(t, "anna")
+	anna.shows("/heart", "has not set a range for you yet")
+	if page := anna.shows("/activity", "Step goal reached on 1 of 2 days."); strings.Contains(page, "Goal 8") {
+		t.Error("a goal that moves has no single line")
+	}
+	if page := anna.shows("/body"); strings.Contains(page, "NaN") || strings.Contains(page, "Lowest to highest") {
+		t.Error("a highest value without a lowest one is no range")
+	}
+	if page := anna.shows("/sleep"); strings.Contains(page, "sleep need") {
+		t.Error("compares with a night that is not there")
+	}
+}

@@ -277,10 +277,52 @@ func (d day) watch(next day) upload {
 			reading{"active_energy", round(active, 1), "kcal", start, &end},
 			reading{"resting_energy", 70, "kcal", start, &end})
 	}
+	d.judged(&u, next)
 	if d.workout != nil {
 		u.Workouts = []session{*d.workout}
 	}
 	return u
+}
+
+// judged adds the scores and goals that some watches give, made up from the same day.
+func (d day) judged(u *upload, next day) {
+	rnd := random(d.midnight, 6)
+	asleep := d.night.End.Sub(d.night.Start).Minutes()
+	progress := float64(d.number) / Days
+	wake := min(max(math.Round(80+(asleep-440)/8+3*rnd.NormFloat64()), 30), 100)
+	if d.ill {
+		wake -= 25
+	}
+	strain := 0.8 + 0.4*rnd.Float64()
+	end := next.midnight
+	add := func(metric, unit string, value float64, start time.Time, end *time.Time) {
+		u.Readings = append(u.Readings, reading{metric, value, unit, start, end})
+	}
+	for _, x := range []struct {
+		metric, unit string
+		value        float64
+	}{
+		{"body_battery_wake", "points", wake}, {"body_battery_highest", "points", min(wake+2, 100)}, {"body_battery_lowest", "points", math.Round(max(wake-58*strain, 5))},
+		{"stress_rest", "min", math.Round(520 - 90*strain)}, {"stress_low", "min", math.Round(240 * strain)},
+		{"stress_medium", "min", math.Round(90 * strain)}, {"stress_high", "min", math.Round(26 * strain)},
+		{"sedentary_time", "min", math.Round(620 - 60*strain)}, {"step_goal", "count", 8000}, {"intensity_goal", "min", 150},
+	} {
+		add(x.metric, x.unit, x.value, d.midnight, &end)
+	}
+	add("sleep_need", "min", math.Round(470+12*rnd.NormFloat64()), d.night.End, nil)
+	add("hrv_week", "ms", math.Round(46+6*progress+rnd.NormFloat64()), d.night.End, nil)
+	add("hrv_range_low", "ms", math.Round(41+6*progress), d.night.End, nil)
+	add("hrv_range_high", "ms", math.Round(53+6*progress), d.night.End, nil)
+	if d.workout != nil && d.workout.Activity != "strength_training" {
+		metric, base := "vo2_max", 45.0
+		if d.workout.Activity == "cycling" {
+			metric, base = "vo2_max_cycling", 47.5
+		}
+		add(metric, "mL/kg/min", round(base+2*progress+0.2*rnd.NormFloat64(), 1), d.workout.End, nil)
+	}
+	if d.number%7 == 3 {
+		add("fitness_age", "years", round(37-2*progress, 1), d.night.End, nil)
+	}
 }
 
 // phone misses the steps of every hour in which it lies on a table.
@@ -299,7 +341,8 @@ func (d day) phone() upload {
 	}
 	if d.number%2 == 0 {
 		weight := 79 - 2.2*float64(d.number)/Days + 0.25*rnd.NormFloat64()
-		u.Readings = append(u.Readings, reading{Metric: "weight", Value: round(weight, 1), Unit: "kg", Start: d.night.End.Add(15 * time.Minute)})
+		u.Readings = append(u.Readings, reading{Metric: "weight", Value: round(weight, 1), Unit: "kg", Start: d.night.End.Add(15 * time.Minute)},
+			reading{Metric: "bmi", Value: round(weight/(1.8*1.8), 1), Unit: "kg/m2", Start: d.night.End.Add(15 * time.Minute)})
 	}
 	return u
 }

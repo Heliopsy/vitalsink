@@ -2,6 +2,8 @@ package picture
 
 import (
 	"image/color"
+	"math"
+	"slices"
 	"strings"
 )
 
@@ -51,6 +53,8 @@ func (d *drawing) class(class string, kind string) color.NRGBA {
 		c = mix(d.card, d.hue, .45)
 	case first == "pale":
 		c = mix(d.card, d.hue, .4)
+	case first == goal:
+		c = d.text
 	case first == "band":
 		c = mix(d.card, d.hue, .16)
 	case hues[first] != [2]uint32{}:
@@ -61,6 +65,9 @@ func (d *drawing) class(class string, kind string) color.NRGBA {
 	}
 	return c
 }
+
+// goal is a dashed line of its own, for something that changes from day to day.
+const goal = "goal"
 
 const small = 27.0 // the size of the letters in a chart
 
@@ -126,7 +133,16 @@ func (d *drawing) chart(in rect, c Chart) error {
 			d.fill(rect{x, y - 1.5, min(14, in.X+in.W-x), 3}.round(1), plain(d.text))
 		}
 	}
-	err := paths(c.Lines, func(p []point, h color.NRGBA) {
+	lines := slices.DeleteFunc(slices.Clone(c.Lines), func(p Path) bool { return p.Class == goal })
+	goals := slices.DeleteFunc(slices.Clone(c.Lines), func(p Path) bool { return p.Class != goal })
+	if err := paths(goals, func(p []point, h color.NRGBA) {
+		for _, dash := range dashes(p, 14, 10) {
+			d.trace(dash, 4, plain(h))
+		}
+	}); err != nil {
+		return err
+	}
+	err := paths(lines, func(p []point, h color.NRGBA) {
 		if c.Kind == "line" && len(c.Bands) == 0 && len(c.Lines) == 1 && len(p) > 1 {
 			area := append(append([]point{}, p...), point{p[len(p)-1].X, in.Y + in.H}, point{p[0].X, in.Y + in.H})
 			d.fill(shape{area}, fall(faint(h, .28), faint(h, 0), in.Y, in.Y+in.H))
@@ -137,6 +153,9 @@ func (d *drawing) chart(in rect, c Chart) error {
 		return err
 	}
 	for _, p := range c.Dots {
+		if p.Class == goal {
+			continue // the dashes are enough
+		}
 		m, r := at(point{p.X, p.Y}), 9.0
 		if len(c.Dots) > 40 {
 			r = 6
@@ -154,6 +173,40 @@ func (d *drawing) chart(in rect, c Chart) error {
 		d.write(text, small, in.X+l.X*in.W, in.Y+in.H+small*1.5, l.Align, l.Text, plain(d.soft))
 	}
 	return nil
+}
+
+// dashes cuts a line into pieces of one length with gaps of another.
+func dashes(line []point, on, off float64) (out [][]point) {
+	drawing, left := true, on
+	var piece []point
+	for i := 1; i < len(line); i++ {
+		a, b := line[i-1], line[i]
+		length := math.Hypot(b.X-a.X, b.Y-a.Y)
+		for done := 0.0; done < length; {
+			step := min(left, length-done)
+			from, to := done/length, (done+step)/length
+			if drawing {
+				if len(piece) == 0 {
+					piece = append(piece, point{a.X + (b.X-a.X)*from, a.Y + (b.Y-a.Y)*from})
+				}
+				piece = append(piece, point{a.X + (b.X-a.X)*to, a.Y + (b.Y-a.Y)*to})
+			}
+			done += step
+			if left -= step; left > 0 {
+				continue
+			}
+			if drawing {
+				out, piece, left = append(out, piece), nil, off
+			} else {
+				left = on
+			}
+			drawing = !drawing
+		}
+	}
+	if len(piece) > 1 {
+		out = append(out, piece)
+	}
+	return out
 }
 
 // standing has round corners only at the top.
@@ -175,7 +228,7 @@ func (d *drawing) legend(in rect, keys []Key, kind string) float64 {
 		if x+34+w > in.X+in.W {
 			break
 		}
-		if k.Class == "dash" {
+		if k.Class == "dash" || k.Class == goal {
 			for i := range 2 {
 				d.fill(rect{x - 2 + 15*float64(i), y - 11, 10, 4}.round(1), plain(d.text))
 			}

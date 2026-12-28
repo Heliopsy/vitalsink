@@ -122,4 +122,24 @@ SELECT s.tenant_id, s.source_id, m.id, local_day(s.start_at, NULL, current_setti
 FROM session s JOIN metric m ON m.name = 'workout_duration' WHERE s.tenant_id = current_tenant() AND s.kind = 'workout' GROUP BY 1, 2, 3, 4;
 
 INSERT INTO insight_setting (tenant_id, max_heart_rate, sleep_target_minutes) VALUES (current_tenant(), 185, 440);
+
+-- What the watch judges itself: scores, goals and ranges.
+INSERT INTO summary (tenant_id, source_id, metric_id, day, min, max, sum, count)
+SELECT current_tenant(), watch, m.id, day, CASE WHEN m.kind <> 'total' THEN v END, CASE WHEN m.kind <> 'total' THEN v END, v, 1
+FROM (SELECT *, CASE n WHEN 0 THEN 0.4 ELSE 1 END::float8 AS share FROM worn) worn CROSS JOIN src CROSS JOIN LATERAL (VALUES
+    ('body_battery_highest', least(round((86 + 6 * e - CASE WHEN odd THEN 30 ELSE 0 END)::numeric), 100)),
+    ('body_battery_wake', least(round((83 + 6 * e - CASE WHEN odd THEN 30 ELSE 0 END)::numeric), 97)),
+    ('body_battery_lowest', greatest(round((24 + 6 * a)::numeric), 5)),
+    ('stress_rest', round((430 + 45 * b) * share)), ('stress_low', round((250 + 30 * a) * share)),
+    ('stress_medium', round((95 + 20 * a) * share)), ('stress_high', round(greatest(24 + 14 * c, 0) * share)),
+    ('sedentary_time', round((560 + 60 * c) * share)), ('step_goal', 8000), ('intensity_goal', 210),
+    ('sleep_need', round((468 + 14 * c)::numeric)),
+    ('hrv_week', round((47 + age / 60.0 + 1.6 * b)::numeric)), ('hrv_range_low', round(43 + age / 60.0)), ('hrv_range_high', round(54 + age / 60.0)),
+    ('fitness_age', CASE WHEN n % 9 = 1 THEN round((36 - age / 150.0 + 0.2 * b)::numeric, 1) END)
+) x (metric, v) JOIN metric m ON m.name = x.metric
+WHERE v IS NOT NULL;
+INSERT INTO summary (tenant_id, source_id, metric_id, day, min, max, sum, count)
+SELECT s.tenant_id, s.source_id, b.id, s.day, s.min / 3.24, s.max / 3.24, round((s.sum / 3.24)::numeric, 1), 1
+FROM summary s JOIN metric w ON w.id = s.metric_id AND w.name = 'weight' JOIN metric b ON b.name = 'bmi' WHERE s.tenant_id = current_tenant();
+
 DROP TABLE d, worn, src;

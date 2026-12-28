@@ -47,6 +47,21 @@ The heart page SHALL show the VO2 max of each sport in a chart of its own. It SH
 - **WHEN** the last value is from before the period that is shown
 - **THEN** the page names its day
 
+### Requirement: Scores, goals and ranges of the device
+The app SHALL show what the device judges itself, and say that it is the opinion of the maker: Body Battery, stress by level, HRV with its range, fitness age, sleep need, and goals. Without data there SHALL be no card for it.
+
+#### Scenario: No data
+- **WHEN** a person has none of these values
+- **THEN** the pages show no card, goal or range for them
+
+#### Scenario: Goal that moves
+- **WHEN** the step goal differs between the days
+- **THEN** each day is measured by its own goal, and the chart has no goal line
+
+#### Scenario: Period that is over
+- **WHEN** a period in the past is chosen
+- **THEN** goals are counted for the days of that period only
+
 ### Requirement: Devices
 People SHALL be able to pair a phone, revoke a device, connect or disconnect Garmin, and see when each last delivered data.
 

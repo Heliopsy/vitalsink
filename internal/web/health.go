@@ -364,7 +364,8 @@ func hrv(latest map[string]int) string {
 // heart
 
 func heartPage(q query, form url.Values) (any, error) {
-	l, err := q.load(form, "resting_heart_rate", "heart_rate", "hrv_rmssd", "hrv_sdnn", "vo2_max", "vo2_max_cycling", "vo2_max_rowing", "blood_pressure_systolic", "blood_pressure_diastolic")
+	l, err := q.load(form, "resting_heart_rate", "heart_rate", "hrv_rmssd", "hrv_sdnn", "vo2_max", "vo2_max_cycling", "vo2_max_rowing", "blood_pressure_systolic", "blood_pressure_diastolic",
+		"fitness_age", "hrv_week", "hrv_range_low", "hrv_range_high")
 	if err != nil {
 		return nil, err
 	}
@@ -372,8 +373,8 @@ func heartPage(q query, form url.Values) (any, error) {
 	if variability != nil {
 		variability.Title = "Heart rate variability"
 	}
-	d := l.page(l.line("resting_heart_rate"), variability, l.heartRange(), l.bloodPressure(),
-		l.line("vo2_max"), l.line("vo2_max_cycling"), l.line("vo2_max_rowing"))
+	d := l.page(l.line("resting_heart_rate"), variability, l.weekHRV(), l.heartRange(), l.bloodPressure(),
+		l.line("vo2_max"), l.line("vo2_max_cycling"), l.line("vo2_max_rowing"), l.fitnessAge())
 	if l.past {
 		return d, nil // the rest is about the present
 	}
@@ -582,7 +583,7 @@ func (q query) nightName(day int) string {
 }
 
 func sleepPage(q query, form url.Values) (any, error) {
-	l, err := q.load(form, "sleep_duration", "sleep_score")
+	l, err := q.load(form, "sleep_duration", "sleep_score", "sleep_need")
 	if err != nil {
 		return nil, err
 	}
@@ -600,7 +601,7 @@ func sleepPage(q query, form url.Values) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	d := l.page(l.asleep(nights, target), l.bedtimes(nights), l.line("sleep_score"))
+	d := l.page(l.asleep(nights, target), l.sleepNeed(), l.bedtimes(nights), l.line("sleep_score"))
 	// The last night, but for a period that is over only one that belongs to it.
 	if day, ok := l.latest["sleep_duration"]; ok && (!l.past || day >= l.first()) {
 		last := nights
@@ -735,7 +736,8 @@ type workoutRow struct {
 const workoutsPerPage = 15
 
 func activityPage(q query, form url.Values) (any, error) {
-	l, err := q.load(form, "steps", "distance", "active_energy", "moderate_activity", "vigorous_activity", "workout_duration", "floors")
+	l, err := q.load(form, "steps", "distance", "active_energy", "moderate_activity", "vigorous_activity", "workout_duration", "floors",
+		"step_goal", "intensity_goal", "sedentary_time")
 	if err != nil {
 		return nil, err
 	}
@@ -744,7 +746,7 @@ func activityPage(q query, form url.Values) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	charts := []*chart{l.bars("steps"), l.active(), load, l.bars("active_energy")}
+	charts := []*chart{l.steps(), l.active(), load, l.bars("active_energy"), l.sitting()}
 	// Distance says the same as steps, so it only stands in for them.
 	if charts[0] == nil {
 		charts[0] = l.bars("distance")
@@ -827,6 +829,7 @@ func (l loaded) active() *chart {
 	if in := l.part(metrics["moderate_activity"], sum, l.first(), 0); len(in) > 0 {
 		c.Headline = &headline{duration(mean(in)), "", "a day on average"}
 	}
+	c.Notes = append(c.Notes, l.activityGoal()...)
 	return c
 }
 
@@ -1078,12 +1081,13 @@ func (w workout) curve(title, unit string, digits int, span float64, get func(mo
 
 func bodyPage(q query, form url.Values) (any, error) {
 	big := []string{"weight", "body_fat", "muscle_mass", "lean_mass"}
-	small := []string{"body_water", "oxygen_saturation", "respiratory_rate", "stress", "body_battery", "hydration", "body_temperature", "skin_temperature_change", "blood_glucose"}
-	l, err := q.load(form, slices.Concat(big, small)...)
+	small := []string{"body_water", "oxygen_saturation", "respiratory_rate", "stress", "body_battery", "hydration", "body_temperature", "skin_temperature_change", "blood_glucose", "bmi"}
+	garmin := []string{"body_battery_highest", "body_battery_lowest", "body_battery_wake", "stress_rest", "stress_low", "stress_medium", "stress_high"}
+	l, err := q.load(form, slices.Concat(big, small, garmin)...)
 	if err != nil {
 		return nil, err
 	}
-	d := l.page(l.line("weight"), l.line("body_fat"))
+	d := l.page(l.line("weight"), l.bodyBattery(), l.stressParts(), l.line("body_fat"))
 	// Both say nearly the same.
 	if c := l.line("muscle_mass"); c != nil {
 		d.Charts = append(d.Charts, c)

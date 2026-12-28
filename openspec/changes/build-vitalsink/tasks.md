@@ -32,6 +32,8 @@ No task starts before the plan is approved. Sections 5 and 6 depend on the phone
 - [ ] 4.4 Compare one week with Garmin Connect
 - [x] 4.5 Fetch the VO2 max per sport, also for accounts whose import is over
 - [x] 4.6 Fetch and keep everything else that a personal key can read
+- [x] 4.7 Read scores, goals and ranges from the daily answers, also from stored originals after an update
+- [x] 4.8 Show them on the pages for the day, heart, sleep, activity and body
 
 ## 5. Android
 

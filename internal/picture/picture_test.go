@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"image/png"
 	"math"
+	"reflect"
 	"testing"
 )
 
@@ -60,6 +61,20 @@ func samples(t testing.TB) map[string]Card {
 		"sleep":   {Icon: moon, Area: "sleep", Title: "Sleep", Value: "7 h 42 min", Text: "asleep", Date: "Monday, 28 December", Lanes: []Lane{{"awake", "Awake", "24 min", []Span{{0, .04}, {.5, .03}}}, {"rem", "REM", "1 h 36 min", []Span{{.2, .1}, {.7, .2}}}, {"light", "Light", "4 h 2 min", []Span{{.05, .15}, {.4, .1}, {.55, .15}}}, {"deep", "Deep", "1 h 28 min", []Span{{.3, .1}}}}},
 		"workout": {Icon: flash, Area: "activity", Title: "Running", Value: "7.42", Unit: "km", Facts: []Fact{{"Time", "42 min", ""}, {"Average pace", "5:40", "min/km"}, {"Average pulse", "146", "bpm"}}, Route: [][]Point{route[:80], route[90:]}, Name: "Анна-Мария Константинопольская-Преображенская", Date: "27 December"},
 		"week":    {Icon: flash, Area: "activity", Title: "My week", Rows: []Row{{moon, "sleep", "Sleep", "7 h 31 min a night"}, {flash, "activity", "Steps", "9,310 a day"}, {flash, "activity", "Workouts", "3, 2 h 14 min"}}, Name: "Nana"},
+	}
+}
+
+func TestDashes(t *testing.T) {
+	// 30 long with a corner after 15: a dash of 10, a gap of 5, a dash of 10, a gap of 5.
+	got := dashes([]point{{0, 0}, {15, 0}, {15, 15}}, 10, 5)
+	want := [][]point{{{0, 0}, {10, 0}}, {{15, 0}, {15, 10}}}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("got %v", got)
+	}
+	// A dash goes around a corner, and points in the same place do no harm.
+	got = dashes([]point{{0, 0}, {0, 0}, {5, 0}, {5, 5}}, 8, 5)
+	if want := [][]point{{{0, 0}, {5, 0}, {5, 3}}}; !reflect.DeepEqual(got, want) {
+		t.Errorf("got %v", got)
 	}
 }
 

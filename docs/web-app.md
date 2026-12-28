@@ -150,6 +150,18 @@ A new person also needs `just admin dashboards sync` for Grafana.
 
 **Values that move together:** the [links](insights.md#links) with their number of days. A pattern is called weak below a correlation of 0.3, moderate below 0.5 and strong from there on. These words are a convention.
 
+**Scores, goals and ranges of the device:** some watches judge the day themselves. vitalsink shows that as the maker's opinion and does not calculate it. A card appears only if there is data for it. So far it comes from [Garmin](garmin.md#what-you-get).
+
+| Page | Shows |
+|---|---|
+| Today | Body Battery after waking up with the range of the day, and the step goal |
+| Heart | The HRV over 7 nights in Garmin's range, and the fitness age |
+| Sleep | Time asleep beside the sleep need, for nights that have both |
+| Activity | Days on which the step goal was reached, full weeks in which the goal for active minutes was reached, and sitting time |
+| Body | Body Battery, time at each stress level, and BMI |
+
+The step goal is a line in the chart only if it was the same on all days, because Garmin can move it daily. Each day counts by its own goal. For the weekly goal, vigorous minutes count twice, as Garmin does it.
+
 **Training days:** each day of the period leads to that day. Larger marks mean longer training.
 
 ### The sentence at the top

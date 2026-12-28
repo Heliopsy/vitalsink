@@ -5,6 +5,11 @@
   --light: light-dark(#8f7df5, #9d8df0);
   --rem: light-dark(#0f9fae, #1fa38c);
   --awake: light-dark(#d27d00, #d08b1a);
+  /* Stress, from none to high. Each step differs in lightness too. */
+  --calm: light-dark(#8fd0c0, #1f5f52);
+  --low: light-dark(#f0b24a, #9c6716);
+  --medium: light-dark(#d1700c, #d08b1a);
+  --high: light-dark(#8a2f0a, #ffd08a);
 }
 .c-heart { --hue: var(--heart); }
 .c-sleep { --hue: var(--sleep); }
@@ -161,6 +166,12 @@ a.tile:hover { box-shadow: var(--shade), 0 0 0 2px color-mix(in srgb, var(--hue)
 .rem { fill: var(--rem); }
 .awake { fill: var(--awake); }
 .sleeping { fill: var(--sleep); }
+.line.goal { stroke: var(--text); stroke-width: 1.5; stroke-dasharray: 5 4; }
+.dot.goal { fill: var(--text); r: 2px; }
+.calm { fill: var(--calm); }
+.low { fill: var(--low); }
+.medium { fill: var(--medium); }
+.high { fill: var(--high); }
 .partial { opacity: .5; }
 .k-range .bar { fill: color-mix(in srgb, var(--hue) 42%, var(--card)); }
 .k-dots .dot.s1 { r: 4px; }
@@ -177,6 +188,11 @@ a.tile:hover { box-shadow: var(--shade), 0 0 0 2px color-mix(in srgb, var(--hue)
 .key.rem { background: var(--rem); }
 .key.awake { background: var(--awake); }
 .key.sleeping { background: var(--sleep); }
+.key.goal { height: 0; width: 1rem; border-top: 2px dashed var(--text); border-radius: 0; background: none; }
+.key.calm { background: var(--calm); }
+.key.low { background: var(--low); }
+.key.medium { background: var(--medium); }
+.key.high { background: var(--high); }
 .key.band { background: color-mix(in srgb, var(--hue) 25%, var(--card)); }
 .key.nodata { background: color-mix(in srgb, var(--soft) 25%, var(--card)); }
 .key.dash { height: 0; width: 1rem; border-top: 2px dashed var(--text); border-radius: 0; background: none; }
