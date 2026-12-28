@@ -36,7 +36,7 @@ The service has to resolve a token or pairing code before it knows the tenant. I
 ## Rules
 
 - **Repeats** are blocked by a unique key: tenant, source, metric, start, record id.
-- **Corrections** retire the older version. A value that changed at the same start is updated in place, and its old value stays only in the original. Retired and deleted rows get `deleted_at` and are not removed.
+- **Corrections** retire the older version. A value that changed at the same start is updated in place, and its old value stays only in the original. Retired and deleted rows get `deleted_at` and are not removed. Parts with the same version add to each other, also the keys of `session.details`.
 - **Deletions** carry only a record id, so they apply to all sources of a provider. Every version up to the time of the deletion, and every version known by then, stays hidden, even if the data arrives later. A newer version brings the record back.
 - **Order**: messages of one tenant are saved one at a time, so two uploads of the same record cannot mix.
 - **Invalid items**, such as impossible times, values that are not numbers and unknown sleep stages, are left out and counted. The rest of the message is stored.

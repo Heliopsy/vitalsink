@@ -15,6 +15,7 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/thereisnotime/vitalsink/internal/adapters/healthlog"
 	"github.com/thereisnotime/vitalsink/internal/identity"
 	"github.com/thereisnotime/vitalsink/internal/jobs"
 )
@@ -23,7 +24,8 @@ const operatorUsage = `People and devices:
   tenant add [--time-zone <zone>] <name>   add a person, the default zone is UTC
   tenant list                              show names and time zones
   tenant delete [--confirm <name>] <name>  delete a person with all devices and data
-  pair <tenant> <adapter> <label>          print a pairing code for a device
+  pair [--server <https address>] <tenant> <adapter> <label>
+                                           print a pairing code for a device
   device list                              show all devices with their ids
   device revoke <id>                       block a device for good
   status                                   show tenants, devices, messages and jobs
@@ -65,17 +67,35 @@ func operate(ctx context.Context, url string, args []string, in io.Reader, out i
 		}
 		return deleteTenant(ctx, url, pos[0], *confirm, in, out)
 	case "pair":
-		pos, err := parse(flag.NewFlagSet(name, flag.ContinueOnError), args, "<tenant> <adapter> <label>", 3)
+		fs := flag.NewFlagSet(name, flag.ContinueOnError)
+		server := fs.String("server", "", "")
+		pos, err := parse(fs, args, "[--server <https address>] <tenant> <adapter> <label>", 3)
 		if err != nil {
 			return err
+		}
+		if *server != "" {
+			// Before the code exists, because it is shown only once.
+			if pos[1] != healthlog.Name {
+				return errors.New("only " + healthlog.Name + " can be paired with a link, leave out --server")
+			}
+			if _, err := healthlog.PairingLink(*server, ""); err != nil {
+				return err
+			}
 		}
 		return withPool(ctx, url, func(pool *pgxpool.Pool) error {
 			code, err := identity.CreateCode(ctx, pool, pos[0], pos[1], pos[2])
 			if err != nil {
 				return err
 			}
-			return printf(out, "%s\nWorks once, within %d minutes. It is not shown again.\n",
-				code, int(identity.CodeLifetime.Minutes()))
+			if err := printf(out, "%s\nWorks once, within %d minutes. It is not shown again.\n",
+				code, int(identity.CodeLifetime.Minutes())); err != nil || *server == "" {
+				return err
+			}
+			link, err := healthlog.PairingLink(*server, code)
+			if err != nil {
+				return err
+			}
+			return printf(out, "Link that opens the app, also as a QR code:\n%s\n", link)
 		})
 	case "device list":
 		if _, err := parse(flag.NewFlagSet(name, flag.ContinueOnError), args, "", 0); err != nil {

@@ -69,7 +69,7 @@ type Session struct {
 	Activity      string
 	Start, End    time.Time
 	OffsetMinutes *int
-	Details       json.RawMessage // route, workout curve and totals
+	Details       json.RawMessage // an object with route, workout curve and totals
 	Stages        []Stage
 }
 
@@ -109,6 +109,8 @@ type Result struct {
 	// Expired counts readings of days that retention has deleted. They are not stored, and
 	// sending them again does not help.
 	Expired int
+	// Outdated are records that were left out because a newer version or a deletion is known.
+	Outdated []string
 }
 
 // Rejection is one item that was left out because it cannot be right.

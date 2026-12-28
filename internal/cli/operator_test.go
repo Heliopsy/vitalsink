@@ -83,6 +83,16 @@ func TestDeviceCommands(t *testing.T) {
 	if !regexp.MustCompile(`^[A-HJ-NP-Z2-9]{5}(-[A-HJ-NP-Z2-9]{5}){2}$`).MatchString(code) {
 		t.Fatalf("unexpected first line of %d characters", len(code))
 	}
+	if strings.Contains(out, "://") {
+		t.Fatal("a link without an address")
+	}
+	fails(t, "can be paired with a link", "", "pair", "anna", "generic", "phone", "--server", "https://health.example.org")
+	fails(t, "must look like https://", "", "pair", "anna", "healthlog-sync", "phone", "--server", "http://health.example.org")
+	linked := ok(t, "", "pair", "anna", "healthlog-sync", "phone", "--server", "https://health.example.org")
+	other, _, _ := strings.Cut(linked, "\n")
+	if !strings.Contains(linked, "healthlog-sync://pair?code="+other+"&server=https%3A%2F%2Fhealth.example.org\n") {
+		t.Fatal("no link with the code and the address")
+	}
 	app := testdb.Pool(t, d.AppURL)
 	token, p, err := identity.Redeem(t.Context(), app, "generic", code)
 	if err != nil {

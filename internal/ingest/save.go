@@ -66,6 +66,9 @@ func (s *saver) data(p *prepared) error {
 	if err != nil {
 		return err
 	}
+	for k := range skip {
+		p.result.Outdated = append(p.result.Outdated, k.id)
+	}
 	rows := slices.DeleteFunc(slices.Clone(p.readings), func(r readingRow) bool { return skip[r.record] })
 	rows, expired, err := s.dropExpired(rows, sources)
 	if err != nil {
@@ -323,7 +326,10 @@ func (s *saver) sessions(rows []sessionRow, sources map[Source]int64, skip map[r
 					CASE WHEN part THEN least(excluded.start_at, s.start_at) ELSE excluded.start_at END,
 					CASE WHEN part THEN greatest(excluded.end_at, s.end_at) ELSE excluded.end_at END,
 					CASE WHEN part THEN coalesce(excluded.offset_minutes, s.offset_minutes) ELSE excluded.offset_minutes END,
-					CASE WHEN part THEN coalesce(excluded.details, s.details) ELSE excluded.details END,
+					-- A source can send the route of a workout later, and the rest again without it.
+					CASE WHEN part AND jsonb_typeof(s.details) = 'object' AND jsonb_typeof(excluded.details) = 'object'
+						THEN s.details || excluded.details
+						WHEN part THEN coalesce(excluded.details, s.details) ELSE excluded.details END,
 					excluded.record_version, NULL::timestamptz
 				FROM (SELECT excluded.record_version = s.record_version) p(part))
 			RETURNING old.source_id AS old_source, old.kind AS old_kind, old.start_at AS old_start, old.end_at AS old_end, old.offset_minutes AS old_offset,
