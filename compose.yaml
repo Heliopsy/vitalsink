@@ -51,6 +51,7 @@ services:
     environment:
       VITALSINK_LISTEN: 0.0.0.0:8080
       VITALSINK_DATABASE_URL_FILE: /run/secrets/app_url
+      VITALSINK_ADAPTERS: ${VITALSINK_ADAPTERS:-}
     secrets: [app_url]
     ports: ["127.0.0.1:${VITALSINK_PORT:-8080}:8080"]
     depends_on:

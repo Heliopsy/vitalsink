@@ -3,6 +3,7 @@ package config
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"testing"
 )
 
@@ -12,8 +13,10 @@ func TestLoadFromFile(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Setenv("VITALSINK_DATABASE_URL_FILE", path)
+	t.Setenv("VITALSINK_ADAPTERS", "generic, health-bridge")
 	c, err := Load()
-	if err != nil || c.AppURL != "postgres://x" || c.Listen != "127.0.0.1:8080" {
+	if err != nil || c.AppURL != "postgres://x" || c.Listen != "127.0.0.1:8080" ||
+		!slices.Equal(c.Adapters, []string{"generic", "health-bridge"}) {
 		t.Fatalf("got %+v, %v", c, err)
 	}
 	t.Setenv("VITALSINK_DATABASE_URL", "postgres://y")

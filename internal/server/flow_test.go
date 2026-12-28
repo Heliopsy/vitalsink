@@ -7,6 +7,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/thereisnotime/vitalsink/internal/config"
 	"github.com/thereisnotime/vitalsink/internal/db"
 	"github.com/thereisnotime/vitalsink/internal/ingest"
 	"github.com/thereisnotime/vitalsink/internal/testdb"
@@ -43,7 +44,7 @@ func TestMessageBecomesOneCombinedDay(t *testing.T) {
 
 	ctx, stop := context.WithCancel(t.Context())
 	done := make(chan error, 1)
-	go func() { done <- Run(ctx, "127.0.0.1:0", d.AppURL) }()
+	go func() { done <- Run(ctx, config.Config{Listen: "127.0.0.1:0", AppURL: d.AppURL}) }()
 	defer func() {
 		stop()
 		if err := <-done; err != nil {

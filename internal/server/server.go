@@ -14,6 +14,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/thereisnotime/vitalsink/internal/adapters"
+	"github.com/thereisnotime/vitalsink/internal/config"
 	"github.com/thereisnotime/vitalsink/internal/ingest"
 	"github.com/thereisnotime/vitalsink/internal/jobs"
 	"github.com/thereisnotime/vitalsink/internal/retention"
@@ -21,8 +22,8 @@ import (
 )
 
 // Run serves until ctx is cancelled, then lets open requests finish and cancels running jobs.
-func Run(ctx context.Context, listen, databaseURL string) error {
-	pool, err := pgxpool.New(ctx, databaseURL)
+func Run(ctx context.Context, cfg config.Config) error {
+	pool, err := pgxpool.New(ctx, cfg.AppURL)
 	if err != nil {
 		return errors.New("the database URL is not valid")
 	}
@@ -30,12 +31,16 @@ func Run(ctx context.Context, listen, databaseURL string) error {
 	if err := checkRole(ctx, pool); err != nil {
 		return err
 	}
-	var lc net.ListenConfig
-	ln, err := lc.Listen(ctx, "tcp", listen)
+	in := &ingest.Ingester{Pool: pool, Parsers: adapters.Parsers}
+	h, err := handler(pool, cfg.Adapters, in)
 	if err != nil {
 		return err
 	}
-	in := &ingest.Ingester{Pool: pool, Parsers: adapters.Parsers}
+	var lc net.ListenConfig
+	ln, err := lc.Listen(ctx, "tcp", cfg.Listen)
+	if err != nil {
+		return err
+	}
 	engine := jobs.NewRiver(pool)
 	// Every background job, one line each.
 	list := []jobs.Job{
@@ -47,7 +52,7 @@ func Run(ctx context.Context, listen, databaseURL string) error {
 		return errors.Join(err, ln.Close())
 	}
 	slog.Info("listening", "address", ln.Addr().String())
-	return serve(ctx, ln, handler(pool), engine)
+	return serve(ctx, ln, h, engine)
 }
 
 // Healthy asks the server on this machine whether it is ready.
@@ -93,7 +98,7 @@ func checkRole(ctx context.Context, pool *pgxpool.Pool) error {
 	return nil
 }
 
-func handler(pool *pgxpool.Pool) http.Handler {
+func handler(pool *pgxpool.Pool, enabled []string, in *ingest.Ingester) (http.Handler, error) {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {
 		_, _ = w.Write([]byte("ok\n"))
@@ -108,7 +113,7 @@ func handler(pool *pgxpool.Pool) http.Handler {
 		}
 		_, _ = w.Write([]byte("ok\n"))
 	})
-	return mux
+	return mux, adapters.Mount(mux, enabled, pool, in)
 }
 
 func serve(ctx context.Context, ln net.Listener, h http.Handler, engine jobs.Engine) error {

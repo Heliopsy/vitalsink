@@ -12,6 +12,8 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/thereisnotime/vitalsink/internal/config"
+	"github.com/thereisnotime/vitalsink/internal/ingest"
 	"github.com/thereisnotime/vitalsink/internal/jobs"
 	"github.com/thereisnotime/vitalsink/internal/testdb"
 )
@@ -23,9 +25,27 @@ func get(t *testing.T, h http.Handler, path string) *httptest.ResponseRecorder {
 	return w
 }
 
+// newHandler enables no adapter, like a fresh install.
+func newHandler(t *testing.T, url string) http.Handler {
+	t.Helper()
+	pool := testdb.Pool(t, url)
+	h, err := handler(pool, nil, &ingest.Ingester{Pool: pool})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return h
+}
+
+func TestUnknownAdapterStopsTheStart(t *testing.T) {
+	t.Parallel()
+	if _, err := handler(nil, []string{"nonsense"}, nil); err == nil || !strings.Contains(err.Error(), "nonsense") {
+		t.Errorf("got %v", err)
+	}
+}
+
 func TestReadyWithDatabase(t *testing.T) {
 	t.Parallel()
-	h := handler(testdb.Pool(t, testdb.New(t).AppURL))
+	h := newHandler(t, testdb.New(t).AppURL)
 	for _, path := range []string{"/healthz", "/readyz"} {
 		if w := get(t, h, path); w.Code != http.StatusOK || w.Body.String() != "ok\n" {
 			t.Errorf("%s: got %d %q", path, w.Code, w.Body)
@@ -36,7 +56,7 @@ func TestReadyWithDatabase(t *testing.T) {
 func TestNotReadyWithoutDatabase(t *testing.T) {
 	t.Parallel()
 	// Port 1 is closed, so this needs no database.
-	h := handler(testdb.Pool(t, "postgres://secretuser@127.0.0.1:1/x"))
+	h := newHandler(t, "postgres://secretuser@127.0.0.1:1/x")
 	if w := get(t, h, "/healthz"); w.Code != http.StatusOK {
 		t.Errorf("alive: got %d", w.Code)
 	}
@@ -81,7 +101,7 @@ func TestRefusesRolesThatSeeEveryTenant(t *testing.T) {
 		pool.Close()
 	}
 	for name, url := range map[string]string{"superuser": d.OwnerURL, "admin": d.AdminURL} {
-		if err := Run(t.Context(), "127.0.0.1:0", url); err == nil || !strings.Contains(err.Error(), "vitalsink_app") {
+		if err := Run(t.Context(), config.Config{Listen: "127.0.0.1:0", AppURL: url}); err == nil || !strings.Contains(err.Error(), "vitalsink_app") {
 			t.Errorf("%s: got %v", name, err)
 		}
 	}

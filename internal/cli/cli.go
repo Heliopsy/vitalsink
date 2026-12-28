@@ -60,7 +60,7 @@ func Run(ctx context.Context, args []string, in io.Reader, out io.Writer) error 
 		if cfg.AppURL == "" {
 			return errors.New("VITALSINK_DATABASE_URL is not set")
 		}
-		return server.Run(ctx, cfg.Listen, cfg.AppURL)
+		return server.Run(ctx, cfg)
 	case "health":
 		return server.Healthy(ctx, cfg.Listen)
 	default:

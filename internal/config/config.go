@@ -13,11 +13,14 @@ type Config struct {
 	AppURL     string // VITALSINK_DATABASE_URL, role vitalsink_app, used by the server
 	AdminURL   string // VITALSINK_ADMIN_URL, role vitalsink_admin, used by operator commands
 	MigrateURL string // VITALSINK_MIGRATE_URL, a role that may create roles and tables
+
+	Adapters []string // VITALSINK_ADAPTERS, comma separated names of what may receive uploads
 }
 
 // Load reads the environment. NAME_FILE names a file that holds the value.
 func Load() (Config, error) {
 	c := Config{}
+	var adapters string
 	for _, v := range []struct {
 		name, fallback string
 		dst            *string
@@ -26,6 +29,7 @@ func Load() (Config, error) {
 		{"VITALSINK_DATABASE_URL", "", &c.AppURL},
 		{"VITALSINK_ADMIN_URL", "", &c.AdminURL},
 		{"VITALSINK_MIGRATE_URL", "", &c.MigrateURL},
+		{"VITALSINK_ADAPTERS", "", &adapters},
 	} {
 		value, err := lookup(v.name)
 		if err != nil {
@@ -36,6 +40,7 @@ func Load() (Config, error) {
 		}
 		*v.dst = value
 	}
+	c.Adapters = strings.FieldsFunc(adapters, func(r rune) bool { return r == ',' || r == ' ' })
 	return c, nil
 }
 

@@ -1,7 +1,33 @@
-// Package adapters lists the parsers of all data sources.
+// Package adapters lists all data sources.
 package adapters
 
-import "github.com/thereisnotime/vitalsink/internal/ingest"
+import (
+	"fmt"
+	"net/http"
+	"slices"
+	"strings"
 
-// Parsers holds one entry per adapter. None is built yet.
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/thereisnotime/vitalsink/internal/identity"
+	"github.com/thereisnotime/vitalsink/internal/ingest"
+)
+
+// Parsers holds one entry per adapter. A disabled adapter keeps its parser, so that its
+// stored messages can still be replayed.
 var Parsers = map[string]ingest.Parser{}
+
+// routes adds the addresses of the adapters that receive data over HTTP.
+var routes = map[string]func(*http.ServeMux, *pgxpool.Pool, *ingest.Ingester){}
+
+// Mount adds the addresses of the enabled adapters. The others answer 404.
+func Mount(mux *http.ServeMux, enabled []string, pool *pgxpool.Pool, in *ingest.Ingester) error {
+	for _, name := range slices.Compact(slices.Sorted(slices.Values(enabled))) {
+		add, ok := routes[name]
+		if !ok {
+			return fmt.Errorf("VITALSINK_ADAPTERS: unknown adapter %q, use: %s", name, strings.Join(identity.Adapters, ", "))
+		}
+		add(mux, pool, in)
+	}
+	return nil
+}
