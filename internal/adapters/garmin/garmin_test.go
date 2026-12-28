@@ -82,7 +82,7 @@ func TestKeyIsCheckedAndEncrypted(t *testing.T) {
 func TestLogsHoldNoSecrets(t *testing.T) {
 	w := setup(t)
 	w.connect(t, "anna", keyA)
-	w.bodies[heartRatePath(1)] = "not JSON, 188 bpm"
+	w.bodies[heartRatePath(1)] = "not JSON, 18818818 bpm"
 	w.sync(t)
 	w.set(func() { w.statuses["/hrv-service"] = 500 })
 	w.sync(t)
@@ -94,7 +94,7 @@ func TestLogsHoldNoSecrets(t *testing.T) {
 			t.Errorf("no word about %s", want)
 		}
 	}
-	for _, secret := range []string{keyA, strings.Split(bearerFor(keyA), ".")[2], "188", "must not be logged"} {
+	for _, secret := range []string{keyA, strings.Split(bearerFor(keyA), ".")[2], "18818818", "must not be logged"} {
 		if strings.Contains(logs, secret) {
 			t.Errorf("the log contains %q", secret)
 		}
