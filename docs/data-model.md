@@ -29,7 +29,7 @@
 | `garmin_pace` | When the next request to Garmin may start, for all tenants together |
 | `backup_state` | One row: last backup, its size, last copy, last error |
 
-`internal/ingest` stores messages, readings and sessions. No adapter uses it yet, so the health tables stay empty. The full design is in the [build plan](../openspec/changes/build-vitalsink/design.md).
+`internal/ingest` stores messages, readings and sessions. The full design is in the [build plan](../openspec/changes/build-vitalsink/design.md).
 
 The schema `river` belongs to the job engine and holds its queue. Jobs have no arguments, so it contains only job names, times and error messages. Lost queue entries are no problem: jobs find their work in the tables above.
 

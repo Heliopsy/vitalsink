@@ -6,28 +6,28 @@ This is the whole plan. Dashed arrows do not exist yet.
 
 ```mermaid
 flowchart LR
-  A[Android: HealthLog Sync] -.-> P[Private HTTPS]
-  I[iPhone: Health Bridge] -.-> P
-  P -.-> V
+  A[Android: HealthLog Sync] --> P[Private HTTPS]
+  I[iPhone: Health Bridge] --> P
+  P --> V
   G[Garmin Connect] -->|hourly pull| V
   subgraph host[Your machine]
     V[vitalsink service] --> D[(PostgreSQL)]
     D --> F[Grafana]
-    D -.-> B[Encrypted backup]
+    D --> B[Encrypted backup]
   end
-  F --> W[Browser]
-  S[Kanidm or Authentik, optional] --> F
+  V --> W[Browser]
+  F --> W
+  S[Kanidm or Authentik, optional] -.-> F
+  S -.-> V
 ```
 
 | Part | Job |
 |---|---|
-| vitalsink service | Receives uploads, pulls Garmin, parses, summarises. One Go binary |
+| vitalsink service | Receives uploads, pulls Garmin, parses, summarises, serves the web app. One Go binary |
 | PostgreSQL | Originals, clean data, summaries, job queue |
 | Grafana | [Dashboards](dashboards.md), one organization per tenant |
 
 ## Path of a message
-
-Steps 2 to 5 work today, and Garmin data is fetched by a job. Upload adapters and insights are planned.
 
 1. An adapter checks the credential.
 2. The original is saved.

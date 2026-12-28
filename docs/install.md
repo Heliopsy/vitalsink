@@ -1,6 +1,6 @@
 # Install
 
-**Early.** It starts the database, the service and Grafana. What works so far is in the [README](../README.md).
+Starts the database, the service with the web app, and Grafana.
 
 ## Needs
 
@@ -30,7 +30,7 @@ The first run downloads the images, builds the service and creates passwords in 
 
 | Service | Address | Sign-in |
 |---|---|---|
-| vitalsink | `http://127.0.0.1:8080/readyz` | none, answers `ok` |
+| vitalsink | `http://127.0.0.1:8080` | a person and their password, see [web app](web-app.md) |
 | Grafana | `http://127.0.0.1:3001` | `admin`, password in `secrets/grafana_password` |
 | PostgreSQL | not reachable from outside the containers | |
 

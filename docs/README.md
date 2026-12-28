@@ -1,7 +1,5 @@
 # Documentation
 
-[Install](install.md) and [Operating](operating.md) describe what works today. The other pages also describe the plan and say what exists.
-
 | Page | Content |
 |---|---|
 | [Install](install.md) | Start it with Podman |
