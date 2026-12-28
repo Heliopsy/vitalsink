@@ -77,7 +77,8 @@ a:hover { text-decoration-thickness: 2px; }
 .opening > *, .head > * { min-width: 0; }
 /* With what the page is for at the end of the line. */
 .with-button { grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .3rem 1.25rem; }
-.with-button > div { display: grid; gap: .3rem; }
+.with-button > div:not(.row) { display: grid; gap: .3rem; }
+.with-button .quiet:not(:hover) { background: var(--card); box-shadow: var(--shade); }
 .lead, .say { max-width: 46rem; font-size: 1.05rem; line-height: 1.5; color: var(--soft); text-wrap: pretty; }
 .lead a { color: inherit; }
 .opening > .lead ~ p, .head > .lead ~ p { margin-top: .6rem; }

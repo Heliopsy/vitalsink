@@ -120,6 +120,13 @@ Added after the first plan, because Grafana shows charts but cannot pair a phone
 - A download keeps a database connection for as long as it runs. So there is one per person and two in total.
 - Not encrypted: a password on a ZIP is weak or not supported everywhere. The page says so.
 
+### 19. Sync history
+
+- Built from the stored messages. Two things were missing there: what a message held, now counted when it is parsed, and fetches that brought nothing, now one small row each for 90 days.
+- One entry per day, source and result. A list of single messages would be hundreds of lines a day for a phone.
+- One failed message is read again while the person waits. All of them go back to the state of a new message, and the job that already reads messages left waiting does the work.
+- Starting a job early is a request to the job engine, which knows how to avoid a second run. Deleting old data cannot be started: its time is the last chance to take a wrong setting back.
+
 ## Risks / Trade-offs
 
 - **An app changes its format** → recorded sample messages in tests, unknown fields kept in the archive, app version pinned on Android.

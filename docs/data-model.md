@@ -6,7 +6,7 @@
 | `pairing_code` | One-time codes, hashed |
 | `source` | One provider, device and app |
 | `metric` | Name, unit and kind: sample, total or score |
-| `raw_message` | Originals, compressed by PostgreSQL, with adapter, message kind and device for replay. Also what the last parsing left out: unknown types, the number of rejected items and the readings that came too late |
+| `raw_message` | Originals, compressed by PostgreSQL, with adapter, message kind and device for replay. Also what the last parsing found: how many readings, sleeps and workouts, unknown types, the number of rejected items and the readings that came too late |
 | `reading` | One value with time, source and unit |
 | `session`, `session_stage` | Sleep and workouts. Totals, route and workout curve are in [`session.details`](#session-details) |
 | `deleted_record` | Record ids a source reported as deleted, also those never seen |
@@ -27,6 +27,7 @@
 | `garmin_account` | State of a person's [Garmin connection](garmin.md#state): end of the key, last success, last error, progress of the history. Holds no secret |
 | `garmin_key` | The encrypted key. Only the service can read it |
 | `garmin_answer` | Hash of the last answer per question, so that unchanged ones are not stored again |
+| `garmin_run` | When Garmin was asked, how many answers were new and what failed. Kept for 90 days, without health data |
 | `garmin_pace` | When the next request to Garmin may start, for all tenants together |
 | `backup_state` | One row: last backup, its size, last copy, last error |
 

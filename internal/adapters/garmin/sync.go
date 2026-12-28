@@ -111,6 +111,7 @@ func (s *Service) due(ctx context.Context, history bool) ([]string, error) {
 
 type account struct {
 	tenant, key  string
+	started      time.Time
 	expires      time.Time
 	today        time.Time  // in the tenant's time zone
 	lastDay      *time.Time // of the last success
@@ -121,7 +122,7 @@ type account struct {
 }
 
 func (s *Service) load(ctx context.Context, tenant string) (account, error) {
-	a := account{tenant: tenant}
+	a := account{tenant: tenant, started: time.Now()}
 	var sealed []byte
 	err := s.inTenant(ctx, tenant, func(tx pgx.Tx) error {
 		return tx.QueryRow(ctx, `SELECT k.sealed, a.key_expires_at, (now() AT TIME ZONE t.time_zone)::date,
@@ -144,7 +145,6 @@ func (s *Service) inTenant(ctx context.Context, tenant string, fn func(pgx.Tx) e
 }
 
 func (s *Service) syncTenant(ctx context.Context, tenant string) error {
-	started := time.Now()
 	a, err := s.load(ctx, tenant)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil // disconnected in the meantime
@@ -162,11 +162,11 @@ func (s *Service) syncTenant(ctx context.Context, tenant string) error {
 		}
 		got, err = s.fetch(ctx, a, first, a.today)
 	}
-	if done, err := s.stopped(ctx, a, err, "next_sync_at"); done {
+	if done, err := s.stopped(ctx, a, got, err, "next_sync_at"); done {
 		return err
 	}
 	if got.failed != "" {
-		return s.note(ctx, tenant, got.failed, false, "next_sync_at", started.Add(retryAfter))
+		return s.note(ctx, a, got, got.failed, false, "next_sync_at", a.started.Add(retryAfter))
 	}
 	return s.inTenant(ctx, tenant, func(tx pgx.Tx) error {
 		if missing {
@@ -181,8 +181,11 @@ func (s *Service) syncTenant(ctx context.Context, tenant string) error {
 		}
 		_, err := tx.Exec(ctx, `UPDATE garmin_account SET last_success_at = $1, next_sync_at = $2,
 			last_error = coalesce(nullif($3, ''), last_error), last_error_at = CASE WHEN $3 = '' THEN last_error_at ELSE $1 END`,
-			started, started.Add(syncEvery), got.refused)
-		return err
+			a.started, a.started.Add(syncEvery), got.refused)
+		if err != nil {
+			return err
+		}
+		return logRun(ctx, tx, a, got, false, got.refused)
 	})
 }
 
@@ -200,7 +203,7 @@ func (s *Service) importWeek(ctx context.Context, tenant string) error {
 	if err == nil && !last.Before(first) {
 		got, err = s.fetch(ctx, a, first, last)
 	}
-	if done, err := s.stopped(ctx, a, err, "import_next_at"); done {
+	if done, err := s.stopped(ctx, a, got, err, "import_next_at"); done {
 		return err
 	}
 	if got.failed != "" {
@@ -212,7 +215,7 @@ func (s *Service) importWeek(ctx context.Context, tenant string) error {
 			if err != nil {
 				return err
 			}
-			return s.note(ctx, tenant, got.failed, false, "import_next_at", time.Now().Add(retryAfter))
+			return s.note(ctx, a, got, got.failed, false, "import_next_at", time.Now().Add(retryAfter))
 		}
 		slog.Warn("garmin import left out part of a week", "tenant", tenant, "error", got.failed)
 	}
@@ -233,7 +236,7 @@ func (s *Service) importWeek(ctx context.Context, tenant string) error {
 }
 
 // stopped handles what ended a run early. It returns false if nothing did.
-func (s *Service) stopped(ctx context.Context, a account, err error, next string) (bool, error) {
+func (s *Service) stopped(ctx context.Context, a account, got outcome, err error, next string) (bool, error) {
 	if err == nil {
 		return false, nil
 	}
@@ -251,21 +254,36 @@ func (s *Service) stopped(ctx context.Context, a account, err error, next string
 	case !f.until.IsZero():
 		at = f.until
 	}
-	return true, s.note(ctx, a.tenant, code, pause, next, at)
+	return true, s.note(ctx, a, got, code, pause, next, at)
 }
 
 // note records an error. next is one of the two columns that hold the time of the next try.
-func (s *Service) note(ctx context.Context, tenant, code string, pause bool, next string, at time.Time) error {
-	slog.Warn("garmin did not answer as expected", "tenant", tenant, "error", code, "paused", pause)
-	return s.inTenant(ctx, tenant, func(tx pgx.Tx) error {
+func (s *Service) note(ctx context.Context, a account, got outcome, code string, pause bool, next string, at time.Time) error {
+	slog.Warn("garmin did not answer as expected", "tenant", a.tenant, "error", code, "paused", pause)
+	return s.inTenant(ctx, a.tenant, func(tx pgx.Tx) error {
 		_, err := tx.Exec(ctx, "UPDATE garmin_account SET last_error = $1, last_error_at = now(), paused = paused OR $2, "+next+" = $3",
 			code, pause, at)
-		return err
+		if err != nil {
+			return err
+		}
+		return logRun(ctx, tx, a, got, true, code)
 	})
+}
+
+// logRun keeps for the history that Garmin was asked. The import calls it only for failures,
+// because a long history would fill the list with one line per week.
+func logRun(ctx context.Context, tx pgx.Tx, a account, got outcome, failed bool, problem string) error {
+	if _, err := tx.Exec(ctx, "DELETE FROM garmin_run WHERE started_at < now() - interval '90 days'"); err != nil {
+		return err
+	}
+	_, err := tx.Exec(ctx, `INSERT INTO garmin_run (tenant_id, started_at, answers, failed, problem)
+		VALUES ($1, $2, $3, $4, nullif($5, '')) ON CONFLICT DO NOTHING`, a.tenant, a.started, got.stored, failed, problem)
+	return err
 }
 
 // outcome of several requests. Each kind of data can fail without the others.
 type outcome struct {
+	stored  int    // answers that were new
 	found   bool   // there was data of a person, not only empty answers
 	failed  string // code of the last failure that another try may solve
 	refused string // code of the last failure that stays
@@ -302,7 +320,7 @@ func (s *Service) fetch(ctx context.Context, a account, first, last time.Time) (
 		if body == nil {
 			continue
 		}
-		if err := s.receive(ctx, a.tenant, r.kind, r.subject, body); err != nil {
+		if err := s.receive(ctx, a.tenant, &o, r.kind, r.subject, body); err != nil {
 			return o, err
 		}
 		// Energy at rest exists for days without a watch too.
@@ -335,7 +353,7 @@ func (s *Service) activities(ctx context.Context, a account, o *outcome, from, t
 		if err := o.note(kindActivities, err); err != nil || body == nil {
 			return err
 		}
-		if err := s.receive(ctx, a.tenant, kindActivities, fmt.Sprintf("%s..%s/%d", from, to, start), body); err != nil {
+		if err := s.receive(ctx, a.tenant, o, kindActivities, fmt.Sprintf("%s..%s/%d", from, to, start), body); err != nil {
 			return err
 		}
 		var page []json.RawMessage
@@ -392,7 +410,7 @@ func (s *Service) activity(ctx context.Context, a account, o *outcome, item []by
 		return nil
 	}
 	message.Write(body)
-	if err := s.store(ctx, a.tenant, kindActivity, message.Bytes()); err != nil {
+	if err := s.store(ctx, a.tenant, o, kindActivity, message.Bytes()); err != nil {
 		return err
 	}
 	if err := s.remember(ctx, a.tenant, kindActivity, id, sum[:]); err != nil || body == nil {
@@ -406,24 +424,27 @@ func (s *Service) activity(ctx context.Context, a account, o *outcome, item []by
 const kindFile = "activity-file"
 
 // receive stores an answer unless it is the same as last time.
-func (s *Service) receive(ctx context.Context, tenant, kind, subject string, body []byte) error {
+func (s *Service) receive(ctx context.Context, tenant string, o *outcome, kind, subject string, body []byte) error {
 	sum := sha256.Sum256(body)
 	known, err := s.answered(ctx, tenant, kind, subject)
 	if err != nil || bytes.Equal(known, sum[:]) {
 		return err
 	}
-	if err := s.store(ctx, tenant, kind, body); err != nil {
+	if err := s.store(ctx, tenant, o, kind, body); err != nil {
 		return err
 	}
 	// After storing: a crash in between stores the answer twice, which does no harm.
 	return s.remember(ctx, tenant, kind, subject, sum[:])
 }
 
-func (s *Service) store(ctx context.Context, tenant, kind string, body []byte) error {
+func (s *Service) store(ctx context.Context, tenant string, o *outcome, kind string, body []byte) error {
 	_, err := s.in.Receive(ctx, tenant, ingest.Message{Adapter: Name, Kind: kind, Body: body})
 	if errors.Is(err, ingest.ErrUnparseable) {
 		slog.Warn("a garmin answer is stored but cannot be parsed", "tenant", tenant, "kind", kind)
-		return nil
+		err = nil
+	}
+	if err == nil {
+		o.stored++
 	}
 	return err
 }

@@ -39,7 +39,24 @@ The first line says whether something needs attention. Below it is each phone, s
 - **Ways that are turned off** stay visible and say what to change, such as `VITALSINK_ADAPTERS` or a missing HTTPS address.
 - **Needs a look:** a phone that sent nothing for 2 days, a device that sent nothing in the first day, a message that could not be read, or a problem with Garmin. A script can be silent as long as it wants.
 - **Block:** the device can never send again. Its data stays. Pair it again to undo this.
-- **Garmin:** enter, replace or forget a [Garmin key](garmin.md). It works only if `VITALSINK_GARMIN_SECRET` is set, which `just up` does. The page shows when data was last fetched, how far the history is and whether the key ends soon.
+- **Garmin:** enter, replace or forget a [Garmin key](garmin.md), or fetch at once with **Fetch now**. It works only if `VITALSINK_GARMIN_SECRET` is set, which `just up` does. The page shows when data was last fetched, how far the history is and whether the key ends soon.
+
+### Sync history
+
+**Devices**, **Sync history** shows for each day what arrived from each source and what became of it. Messages with the same result are one entry, with the hours to open.
+
+| Result | Meaning |
+|---|---|
+| Arrived | Read completely. Messages from before this page existed show only their number |
+| Nothing new | Garmin had nothing new, or the messages held no values |
+| Partly read | Some values were left out as impossible, for example a time in the future |
+| Failed | A message could not be read, or Garmin could not be asked. The entry says why and what to do |
+| Waiting | Stored, but not read yet. This happens by itself |
+
+- **Problems** shows only what failed or was read in part, also from long ago.
+- **Fetch from Garmin now** does not wait for the next hour. It is refused while Garmin asks to wait, and within 5 minutes of the last fetch.
+- **Read again** tries a failed message once more, which helps after an update. **Read all again** hands all of them to a background job. Nothing is stored twice.
+- Originals that you chose to delete are gone from the history too. Fetches that brought nothing are listed for 90 days.
 
 ## Settings
 
@@ -57,7 +74,7 @@ The first line says whether something needs attention. Below it is each phone, s
   - **Size:** 118 MB and 22 seconds in a test with one invented year: 1 million readings and 35,000 messages.
   - If it breaks off, the browser reports an error and the file does not open. Start it again. One download per person runs at a time, and two for the whole server.
 - **Keep or delete data:** everything is kept forever unless you change this. The app first shows what would be deleted now and asks for confirmation. See [deleting old data](operating.md#deleting-old-data).
-- **State of the server:** the last backup and background jobs that fail. It is the same for everybody.
+- **State of the server:** the last backup and background jobs that fail. It is the same for everybody. Administrators can start background work here at once, except the job that deletes old data.
 
 ## People
 

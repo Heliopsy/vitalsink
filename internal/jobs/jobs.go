@@ -55,6 +55,9 @@ type Engine interface {
 	Start(ctx context.Context, list []Job) error
 	// Stop cancels running jobs, which run again later, and waits for them until ctx ends.
 	Stop(ctx context.Context) error
+	// Trigger starts one job of the list soon, instead of at its next time. A job that waits or
+	// runs already is not queued twice. ErrWaiting means that the engine cannot do it now.
+	Trigger(ctx context.Context, name string) error
 	// Status works without Start, so that another process can ask. It may return
 	// ErrWaiting together with a list.
 	Status(ctx context.Context) ([]Status, error)

@@ -49,7 +49,7 @@ A code works once, for 20 minutes, and locks after five wrong attempts. It is sh
 
 `status` lists per tenant and adapter the last message, how many are stored, waiting or failed, the number of rejected items, readings that came too late and the size of the originals. Too late means that [retention](#deleting-old-data) had already deleted the readings of that day. Types that vitalsink does not know are listed by name. A message waits when the service stopped or the database failed before it was parsed. A job parses it after 15 minutes.
 
-`replay` parses stored messages again. Use it for failed messages, and after an update that reads more. Repeating it is safe.
+`replay` parses stored messages again. Use it after an update that reads more. Repeating it is safe. For failed messages, people have a button in the [web app](web-app.md#sync-history).
 
 ```sh
 just admin replay anna --status failed
@@ -125,10 +125,11 @@ Jobs run inside the service, on a queue in PostgreSQL, or on [Temporal](job-engi
 |---|---|---|
 | `summaries` | 5 minutes | Brings the hourly and daily figures up to date |
 | `insights` | 5 minutes | Finds patterns in the summaries and workouts that changed |
-| `waiting-messages` | 5 minutes | Parses messages that a crash left behind |
+| `waiting-messages` | 5 minutes | Parses messages that a crash left behind, and failed ones that somebody wants to have read again |
 | `retention` | 1 day | Deletes old data of tenants that asked for it |
 
 - Each job runs soon after the service starts, then at its interval. A second copy of the service does not run it twice at once.
+- An administrator can start a job at once in the web app, under **Settings**, **State of the server**. `retention` always keeps to its time.
 - A failed job is tried again, at the latest after its normal interval. Look for `job failed` in the log.
 - Stopping the service cancels running jobs. They start again with the service.
 

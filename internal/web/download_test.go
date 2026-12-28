@@ -317,7 +317,7 @@ func TestDownloadLongerThanTheServerAllows(t *testing.T) {
 	s.run(t, "anna", someData)
 	anna := s.as(t, "anna")
 	mux := http.NewServeMux()
-	if err := Routes(mux, s.App, config.Config{}); err != nil {
+	if err := Routes(mux, s.App, config.Config{}, nil, nil); err != nil {
 		t.Fatal(err)
 	}
 	srv := httptest.NewUnstartedServer(mux)

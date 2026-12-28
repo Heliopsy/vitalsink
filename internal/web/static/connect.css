@@ -17,6 +17,7 @@
 .wrong .when strong { color: var(--warn); }
 .links .warning, .links .full, .links .acts { grid-column: 1 / -1; }
 .links .acts { align-items: start; }
+.links .acts form:has(> button.quiet:only-child) { padding: 0; }
 .links .acts > a { padding: .55rem 0; font-weight: 600; }
 .links .acts summary { padding: .55rem 0; color: var(--soft); cursor: pointer; }
 .links .acts summary:hover { color: var(--text); }

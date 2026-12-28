@@ -154,13 +154,15 @@ type Account struct {
 	Paused                     bool
 	ImportedFrom               time.Time
 	ImportDone                 bool
+	Due                        bool // the next sync waits for its turn or is running
 }
 
 // Accounts lists the connections of everybody for the operator, or of one tenant inside its
 // transaction.
 func Accounts(ctx context.Context, pool db.DB) ([]Account, error) {
 	rows, err := pool.Query(ctx, `SELECT t.name, a.key_expires_at, a.last_success_at, a.last_error_at,
-			coalesce(a.last_error, ''), a.paused, a.imported_from, a.import_done
+			coalesce(a.last_error, ''), a.paused, a.imported_from, a.import_done,
+			NOT a.paused AND a.next_sync_at <= now()
 		FROM garmin_account a JOIN tenant t ON t.id = a.tenant_id ORDER BY t.name`)
 	if err != nil {
 		return nil, err

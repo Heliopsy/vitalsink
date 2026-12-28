@@ -71,6 +71,7 @@ After the first phone works.
 - [x] 8.16 Add steps to connect every supported client on each system
 - [x] 8.17 Let each person choose their time zone, dates, clock, week start and units
 - [x] 8.18 Let each person download all their data as an archive
+- [x] 8.19 Show each person what arrived and what failed, and let them try again
 
 ## 9. Insights
 

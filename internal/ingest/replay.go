@@ -17,6 +17,7 @@ import (
 type Filter struct {
 	Adapter, Status string
 	From, To        time.Time // by time of arrival. From is included, To is not
+	abandoned       bool      // only those that no request can still be working on
 }
 
 // Replayed counts messages. Skipped ones have no parser and stay as they are.
@@ -70,7 +71,7 @@ func (in *Ingester) ParseWaiting(ctx context.Context) error {
 	var errs []error
 	for _, tenant := range tenants {
 		for adapter := range in.Parsers {
-			done, err := in.Replay(ctx, tenant, Filter{Adapter: adapter, Status: "stored", To: time.Now().Add(-waitingAge)})
+			done, err := in.Replay(ctx, tenant, Filter{Adapter: adapter, Status: "stored", abandoned: true})
 			if done.Parsed+done.Failed > 0 {
 				slog.Info("parsed waiting messages", "tenant", tenant, "adapter", adapter, "parsed", done.Parsed, "failed", done.Failed)
 			}
@@ -82,6 +83,37 @@ func (in *Ingester) ParseWaiting(ctx context.Context) error {
 	return errors.Join(errs...)
 }
 
+// ErrNothingToRead means that the message is not there, or not marked as failed any more.
+var ErrNothingToRead = errors.New("there is no failed message with this id")
+
+// Again parses one failed message at once. ErrUnparseable means that it still fails.
+func (in *Ingester) Again(ctx context.Context, tenantID, id string) error {
+	ctx, cancel := context.WithTimeout(ctx, receiveLimit)
+	defer cancel()
+	var m Message
+	err := db.InTenant(ctx, in.Pool, tenantID, func(tx pgx.Tx) error {
+		// Compared as text, because the id comes from a form.
+		return tx.QueryRow(ctx, `SELECT id::text, received_at, adapter, kind, coalesce(credential_id::text, ''), body
+			FROM raw_message WHERE tenant_id = $1 AND status = 'failed' AND id::text = $2`, tenantID, id).
+			Scan(&m.id, &m.ReceivedAt, &m.Adapter, &m.Kind, &m.DeviceID, &m.Body)
+	})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return ErrNothingToRead
+	}
+	if err != nil {
+		return fmt.Errorf("read original: %w", err)
+	}
+	_, err = in.process(ctx, tenantID, m)
+	return err
+}
+
+// AllAgain lets the job for waiting messages parse all failed ones of a tenant, because there
+// can be too many for one request. It returns how many there are.
+func AllAgain(ctx context.Context, tx pgx.Tx) (int64, error) {
+	tag, err := tx.Exec(ctx, "UPDATE raw_message SET status = 'stored' WHERE tenant_id = current_tenant() AND status = 'failed'")
+	return tag.RowsAffected(), err
+}
+
 // next loads one message at a time, because bodies can be large.
 func (in *Ingester) next(ctx context.Context, tenantID string, f Filter, last Message) (Message, error) {
 	var m Message
@@ -91,8 +123,10 @@ func (in *Ingester) next(ctx context.Context, tenantID string, f Filter, last Me
 			SELECT id::text, received_at, adapter, kind, coalesce(credential_id::text, ''), body FROM raw_message
 			WHERE tenant_id = $1 AND received_at >= $2 AND (received_at, id) > ($2, $3::uuid) AND received_at < $4
 				AND ($5 = '' OR adapter = $5) AND ($6 = '' OR status = $6)
+				-- One that was parsed before waits because somebody asked for another try.
+				AND (NOT $7 OR received_at < $8 OR parser_version IS NOT NULL)
 			ORDER BY received_at, id LIMIT 1`,
-			tenantID, last.ReceivedAt, last.id, f.To, f.Adapter, f.Status).
+			tenantID, last.ReceivedAt, last.id, f.To, f.Adapter, f.Status, f.abandoned, time.Now().Add(-waitingAge)).
 			Scan(&m.id, &m.ReceivedAt, &m.Adapter, &m.Kind, &m.DeviceID, &m.Body)
 	})
 	return m, err

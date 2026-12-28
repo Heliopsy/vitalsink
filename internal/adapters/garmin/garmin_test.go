@@ -6,8 +6,11 @@ import (
 	"net/http"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
+
+	"github.com/jackc/pgx/v5"
 
 	"github.com/heliopsy/vitalsink/internal/ingest"
 )
@@ -427,4 +430,92 @@ func TestTokenFaultsDoNotPause(t *testing.T) {
 		w.sync(t)
 		w.want(t, code, "SELECT last_error FROM garmin_account WHERE NOT paused AND last_success_at IS NULL")
 	}
+}
+
+// spec: web-app/Sync history
+// spec: web-app/Try again
+func TestRunsAreKeptAndCanBeAskedFor(t *testing.T) {
+	w := setup(t)
+	w.connect(t, "anna", keyA)
+	last := func(want string) {
+		t.Helper()
+		if got := w.runs(t); len(got) == 0 || got[len(got)-1] != want {
+			t.Errorf("runs %q, want %q as the last", got, want)
+		}
+	}
+	w.sync(t)
+	last("0 f")
+	w.set(func() { w.bodies[heartRatePath(1)] = heartRateBody(1, 70) })
+	w.sync(t)
+	last("1 f")
+	w.set(func() { w.statuses["/hrv-service"] = 403 })
+	w.sync(t)
+	last("0 f hrv_http_403")
+	w.set(func() { w.statuses["/hrv-service"] = 500 })
+	w.sync(t)
+	last("0 t hrv_http_500")
+	w.set(func() { delete(w.statuses, "/hrv-service") })
+	if n := len(w.runs(t)); n != 4 {
+		t.Errorf("%d runs", n)
+	}
+
+	ask := func() error {
+		return w.service.inTenant(t.Context(), w.tenant(t, "anna"), func(tx pgx.Tx) error { return FetchNow(t.Context(), tx) })
+	}
+	if wait, ok := errors.AsType[*WaitError](ask()); !ok || wait.Garmin {
+		t.Error("right after a fetch")
+	}
+	if err := w.service.inTenant(t.Context(), w.tenant(t, "anna"), func(tx pgx.Tx) error {
+		_, err := tx.Exec(t.Context(), "DELETE FROM garmin_run")
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	w.reset()
+	var ok, refused atomic.Int32
+	var wg sync.WaitGroup
+	for range 5 {
+		wg.Go(func() {
+			switch err := ask(); {
+			case err == nil:
+				ok.Add(1)
+			case errors.Is(err, ErrDue):
+				refused.Add(1)
+			default:
+				t.Error(err)
+			}
+		})
+	}
+	wg.Wait()
+	if ok.Load() != 1 || refused.Load() != 4 {
+		t.Errorf("%d accepted, %d refused", ok.Load(), refused.Load())
+	}
+	if err := w.service.Sync(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	if n := w.count(heartRatePath(0)); n != 1 {
+		t.Errorf("%d fetches", n)
+	}
+}
+
+func (w *world) tenant(t *testing.T, name string) (id string) {
+	t.Helper()
+	if err := w.admin.QueryRow(t.Context(), "SELECT id::text FROM tenant WHERE name = $1", name).Scan(&id); err != nil {
+		t.Fatal(err)
+	}
+	return id
+}
+
+func (w *world) runs(t *testing.T) (list []string) {
+	t.Helper()
+	err := w.service.inTenant(t.Context(), w.tenant(t, "anna"), func(tx pgx.Tx) error {
+		rows, _ := tx.Query(t.Context(), "SELECT concat_ws(' ', answers, failed, problem) FROM garmin_run ORDER BY started_at")
+		var err error
+		list, err = pgx.CollectRows(rows, pgx.RowTo[string])
+		return err
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return list
 }

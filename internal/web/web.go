@@ -23,6 +23,8 @@ import (
 
 	"github.com/heliopsy/vitalsink/internal/config"
 	"github.com/heliopsy/vitalsink/internal/db"
+	"github.com/heliopsy/vitalsink/internal/ingest"
+	"github.com/heliopsy/vitalsink/internal/jobs"
 )
 
 //go:embed templates/*.html static/*
@@ -38,6 +40,8 @@ const maxForm = 64 << 10
 
 type app struct {
 	pool      *pgxpool.Pool
+	ingester  *ingest.Ingester
+	engine    jobs.Engine
 	cfg       config.Config
 	pages     map[string]*template.Template
 	assets    map[string]string // file name to address with its hash
@@ -61,8 +65,8 @@ type visitor struct {
 }
 
 // Routes adds the pages. They leave every other address to the adapters.
-func Routes(mux *http.ServeMux, pool *pgxpool.Pool, cfg config.Config) error {
-	a := &app{pool: pool, cfg: cfg, mux: mux, hashing: make(chan struct{}, 2), guesses: throttle{names: map[string]attempts{}},
+func Routes(mux *http.ServeMux, pool *pgxpool.Pool, cfg config.Config, in *ingest.Ingester, engine jobs.Engine) error {
+	a := &app{pool: pool, ingester: in, engine: engine, cfg: cfg, mux: mux, hashing: make(chan struct{}, 2), guesses: throttle{names: map[string]attempts{}},
 		downloads: downloads{people: map[string]bool{}}}
 	var err error
 	if a.unlikely, err = hashPassword("nobody"); err != nil {
@@ -93,6 +97,7 @@ func Routes(mux *http.ServeMux, pool *pgxpool.Pool, cfg config.Config) error {
 	a.signInRoutes()
 	a.healthRoutes()
 	a.deviceRoutes()
+	a.historyRoutes()
 	a.settingRoutes()
 	a.peopleRoutes()
 	return nil
