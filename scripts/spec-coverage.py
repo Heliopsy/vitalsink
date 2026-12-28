@@ -13,12 +13,12 @@ for base in ("openspec/specs", "openspec/changes/build-vitalsink/specs"):
         specs.setdefault(path.parent.name, {}).update(dict.fromkeys(names, False))
 
 bad = []
-for path in sorted(root.rglob("*_test.go")):
+for path in sorted([*root.rglob("*_test.go"), *root.glob("scripts/*-test.sh")]):
     rel = path.relative_to(root)
     if ".worktrees" in rel.parts:
         continue
     for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
-        if match := re.match(r"\s*//\s*spec:\s*(.*?)\s*$", line):
+        if match := re.match(r"\s*(?://|#)\s*spec:\s*(.*?)\s*$", line):
             capability, _, name = match[1].partition("/")
             if name in specs.get(capability, {}):
                 specs[capability][name] = True

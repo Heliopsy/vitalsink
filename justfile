@@ -27,6 +27,32 @@ admin *args: (_need "podman" "compose")
 demo: (_need "go" "podman" "compose")
     @go run ./scripts/demo-data
 
+# Write an encrypted backup now
+backup: (_need "podman" "compose" "age")
+    @scripts/backup.sh
+
+# Store the public key for backups and start the nightly timer
+backup-setup *key: (_need "podman" "age" "openssl")
+    @scripts/backup-setup.sh "$@"
+
+# Restore a backup into an empty install: just restore <file> [<private key file>]
+[no-exit-message]
+restore *args: (_need "podman" "compose" "age" "openssl")
+    @scripts/restore.sh "$@"
+
+# Back up and restore synthetic data in two throwaway installs. Takes a few minutes
+restore-test: (_need "podman" "compose" "age" "openssl" "rsync" "python3" "curl" "ss" "tcpdump")
+    scripts/restore-test.sh
+
+# Check that this machine alone can reach the published ports
+check-ports: (_need "podman" "compose" "ss")
+    @scripts/check-ports.sh
+
+# List every host the containers contact: just check-traffic [<minutes>] or --self-test
+[no-exit-message]
+check-traffic *args: (_need "podman" "compose" "python3" "tcpdump")
+    @python3 scripts/check-traffic.py "$@"
+
 lint: (_need "go" "golangci-lint")
     go mod tidy -diff
     golangci-lint run
@@ -38,6 +64,10 @@ test *args="./...": (_need "go" "podman")
 # The dashboards and single sign-on, with a throwaway Grafana
 test-dashboards *args: (_need "go" "podman" "compose" "python3")
     scripts/test-dashboards.sh {{args}}
+
+# Tests both job engines. Also needs a throwaway Temporal server, so "just test" skips it
+test-temporal *args: (_need "go" "podman")
+    scripts/test-temporal.sh {{args}}
 
 vuln: (_need "go")
     go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...

@@ -17,6 +17,7 @@ import (
 	"github.com/thereisnotime/vitalsink/internal/adapters/garmin"
 	"github.com/thereisnotime/vitalsink/internal/config"
 	"github.com/thereisnotime/vitalsink/internal/ingest"
+	"github.com/thereisnotime/vitalsink/internal/insights"
 	"github.com/thereisnotime/vitalsink/internal/jobs"
 	"github.com/thereisnotime/vitalsink/internal/retention"
 	"github.com/thereisnotime/vitalsink/internal/summary"
@@ -30,6 +31,10 @@ func Run(ctx context.Context, cfg config.Config) error {
 	}
 	defer pool.Close()
 	if err := checkRole(ctx, pool); err != nil {
+		return err
+	}
+	engine, err := jobs.New(pool, cfg)
+	if err != nil {
 		return err
 	}
 	in := &ingest.Ingester{Pool: pool, Parsers: adapters.Parsers}
@@ -48,10 +53,10 @@ func Run(ctx context.Context, cfg config.Config) error {
 	if err != nil {
 		return err
 	}
-	engine := jobs.NewRiver(pool)
 	// Every background job, one line each.
 	list := []jobs.Job{
 		{Name: "summaries", Every: 5 * time.Minute, Run: func(ctx context.Context) error { return summary.Rebuild(ctx, pool) }},
+		{Name: "insights", Every: 5 * time.Minute, Run: func(ctx context.Context) error { return insights.Run(ctx, pool) }},
 		{Name: "waiting-messages", Every: 5 * time.Minute, Run: in.ParseWaiting},
 		{Name: "retention", Every: 24 * time.Hour, Run: func(ctx context.Context) error { return retention.Run(ctx, pool) }},
 	}

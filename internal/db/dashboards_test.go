@@ -17,14 +17,14 @@ const verifier = "SCRAM-SHA-256$4096:AAAAAAAAAAAAAAAAAAAAAA==$Pqrc5aS1DPdY2pCbkz
 
 // Everything a dashboard may read. A new line here is a decision, not a formality.
 var dashboardTables = []string{
-	"chart_day", "chart_hour", "chart_session", "chart_sleep_stage", "chart_source", "combined_day", "combined_hour", "dirty_period",
+	"backup_state", "chart_day", "chart_hour", "chart_session", "chart_sleep_stage", "chart_source", "combined_day", "combined_hour", "dirty_period",
 	"garmin_account", "insight",
 	"job_state", "metric", "raw_message", "reading", "session", "session_stage", "source", "source_priority",
 	"source_state", "summary", "tenant",
 }
 
 // Readable tables without a tenant. They must not hold anything about a person.
-var sharedTables = []string{"job_state", "metric"}
+var sharedTables = []string{"backup_state", "job_state", "metric"}
 
 // dashboard logs in as the Grafana login of a tenant, on one connection.
 func (f fixture) dashboard(t *testing.T, tenant string) *pgxpool.Pool {
@@ -164,7 +164,7 @@ func TestStatisticsRevealNoValues(t *testing.T) {
 	mustExec(t, f.owner, "ANALYZE")
 	pool := f.dashboard(t, f.a.id)
 	var n int
-	if err := pool.QueryRow(ctx, "SELECT count(*) FROM pg_stats WHERE schemaname = 'public' AND tablename NOT IN ('metric', 'job_state')").Scan(&n); err != nil || n != 0 {
+	if err := pool.QueryRow(ctx, "SELECT count(*) FROM pg_stats WHERE schemaname = 'public' AND tablename <> ALL ($1)", sharedTables).Scan(&n); err != nil || n != 0 {
 		t.Errorf("pg_stats shows %d columns, %v", n, err)
 	}
 	if err := pool.QueryRow(ctx, "SELECT count(*) FROM pg_stats_ext").Scan(&n); err != nil || n != 0 {
@@ -293,6 +293,7 @@ func TestDashboardProblems(t *testing.T) {
 		}
 		return got
 	}
+	mustExec(t, f.owner, "UPDATE backup_state SET last_success_at = now()")
 	mustExec(t, f.owner, "UPDATE garmin_account SET key_expires_at = now() + interval '30 days'")
 	mustExec(t, f.owner, "UPDATE raw_message SET status = 'parsed'")
 	mustExec(t, f.owner, "UPDATE summary SET day = current_date")
@@ -308,24 +309,18 @@ func TestDashboardProblems(t *testing.T) {
 	mustExec(t, f.owner, "TRUNCATE job_state, raw_message")
 	mustExec(t, f.owner, "UPDATE summary SET day = current_date")
 
-	// This table comes with the backups. Until then, and until somebody grants it, nothing breaks.
-	mustExec(t, f.owner, "CREATE TABLE IF NOT EXISTS backup_state (last_success_at timestamptz)")
-	if got := problems(); got != "" {
-		t.Errorf("without a grant: %q", got)
-	}
-	mustExec(t, f.owner, "GRANT SELECT ON backup_state TO vitalsink_dashboard")
+	mustExec(t, f.owner, "UPDATE backup_state SET last_success_at = NULL")
 	mustExec(t, f.owner, "UPDATE garmin_account SET key_expires_at = CASE tenant_id WHEN $1 THEN now() + interval '30 days' ELSE now() END", f.a.id)
 	if got, want := problems(), "There is no backup yet"; got != want {
 		t.Errorf("got %q, want %q", got, want)
 	}
-	mustExec(t, f.owner, "INSERT INTO backup_state VALUES (now() - interval '49 hours')")
+	mustExec(t, f.owner, "UPDATE backup_state SET last_success_at = now() - interval '49 hours'")
 	expiry := time.Now().UTC().AddDate(0, 0, 10)
 	mustExec(t, f.owner, "UPDATE garmin_account SET key_expires_at = $1 WHERE tenant_id = $2", expiry, f.a.id)
 	if got, want := problems(), "The Garmin key expires on "+expiry.Format("2 January 2006")+"; The last backup is older than 48 hours"; got != want {
 		t.Errorf("got %q, want %q", got, want)
 	}
-	mustExec(t, f.owner, "TRUNCATE backup_state")
-	mustExec(t, f.owner, "INSERT INTO backup_state VALUES (now())")
+	mustExec(t, f.owner, "UPDATE backup_state SET last_success_at = now()")
 	for want, set := range map[string]string{
 		"The Garmin key has expired":                      "key_expires_at = now()",
 		"Garmin does not accept the key any more":         "paused = true",

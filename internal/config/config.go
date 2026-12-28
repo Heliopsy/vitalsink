@@ -20,6 +20,19 @@ type Config struct {
 	GarminSecret string             // VITALSINK_GARMIN_SECRET, encrypts the Garmin keys. Empty turns Garmin off
 
 	Adapters []string // VITALSINK_ADAPTERS, comma separated names of what may receive uploads
+
+	JobEngine string   // VITALSINK_JOB_ENGINE, river (default) or temporal
+	Temporal  Temporal // used only if that engine is selected
+}
+
+// Temporal says how to reach the server. CA, Cert, Key and APIKey hold the content, not a
+// path, and any of them turns on TLS.
+type Temporal struct {
+	Address   string // VITALSINK_TEMPORAL_ADDRESS, host:port
+	Namespace string // VITALSINK_TEMPORAL_NAMESPACE, for this install only
+	CA        string // VITALSINK_TEMPORAL_CA, instead of the public authorities
+	Cert, Key string // VITALSINK_TEMPORAL_CERT, VITALSINK_TEMPORAL_KEY, the client certificate
+	APIKey    string // VITALSINK_TEMPORAL_API_KEY
 }
 
 // Load reads the environment. NAME_FILE names a file that holds the value.
@@ -38,6 +51,13 @@ func Load() (Config, error) {
 		{"VITALSINK_GRAFANA_PASSWORD", "", &c.Grafana.Password},
 		{"VITALSINK_GARMIN_SECRET", "", &c.GarminSecret},
 		{"VITALSINK_ADAPTERS", "", &adapters},
+		{"VITALSINK_JOB_ENGINE", "", &c.JobEngine},
+		{"VITALSINK_TEMPORAL_ADDRESS", "", &c.Temporal.Address},
+		{"VITALSINK_TEMPORAL_NAMESPACE", "default", &c.Temporal.Namespace},
+		{"VITALSINK_TEMPORAL_CA", "", &c.Temporal.CA},
+		{"VITALSINK_TEMPORAL_CERT", "", &c.Temporal.Cert},
+		{"VITALSINK_TEMPORAL_KEY", "", &c.Temporal.Key},
+		{"VITALSINK_TEMPORAL_API_KEY", "", &c.Temporal.APIKey},
 	} {
 		value, err := lookup(v.name)
 		if err != nil {

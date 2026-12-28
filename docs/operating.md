@@ -20,14 +20,20 @@ Without containers, run `vitalsink migrate` first, with `VITALSINK_MIGRATE_URL`.
 | `pair [--url <https address>] <tenant> <adapter> <label>` | Prints a pairing code. With the address, also a link and a QR code for the [Android](android.md) or [iPhone app](iphone.md#pair) |
 | `device list` | Shows all devices with their ids |
 | `device revoke <id>` | Blocks a device for good. Pair it again to undo |
-| `status` | Shows tenants, devices, the messages of each adapter and the background jobs |
+| `status` | Shows tenants, devices, the messages of each adapter, the background jobs and the last [backup](backup.md), and warns if it is too old |
 | `replay <tenant>` | Parses stored messages again |
 | `summary show <tenant>` | Shows which summaries each metric gets |
 | `summary set <tenant> <metric> hourly\|daily\|both\|none` | Changes them, also for existing days |
 | `priority show <tenant> <metric>` | Shows the sources with their ids, best first |
 | `priority set <tenant> <metric> <source>,<source>...\|default` | Changes which source is shown, see [combined views](data-model.md#combined-views) |
+| `insights show <tenant>` | Shows which [insights](insights.md) are on, and their settings |
+| `insights set <tenant> <insight> on\|off` | Off removes the results at once |
+| `insights set <tenant> sleep-target <hours>\|default` | Default is 7 hours |
+| `insights set <tenant> max-heart-rate <bpm>\|unset` | Needed for heart rate zones and training load |
 | `retention show <tenant>` | Shows the periods and what is due now |
 | `retention set <tenant> [--originals <days>\|off] [--readings <days>\|off]` | Changes them, see [deleting old data](#deleting-old-data) |
+| `dashboards password <tenant>` | Sets a new Grafana password and shows it once, see [Dashboards](dashboards.md) |
+| `dashboards sync` | Creates or repairs the dashboards of all tenants |
 | `garmin connect <tenant>` | Enters or replaces a Garmin key, see [Garmin](garmin.md) |
 | `garmin disconnect <tenant>` | Forgets the key. The data stays |
 | `help`, `version` | Work without a database |
@@ -92,11 +98,12 @@ The database reuses the freed space, but the files do not get smaller.
 
 ## Background jobs
 
-Jobs run inside the service, on a queue in PostgreSQL. Garmin has its own two, see [Garmin](garmin.md#what-happens). The others:
+Jobs run inside the service, on a queue in PostgreSQL, or on [Temporal](job-engine.md) if you selected it. Garmin has its own two, see [Garmin](garmin.md#what-happens). The others:
 
 | Job | Interval | Work |
 |---|---|---|
 | `summaries` | 5 minutes | Brings the hourly and daily figures up to date |
+| `insights` | 5 minutes | Finds patterns in the summaries and workouts that changed |
 | `waiting-messages` | 5 minutes | Parses messages that a crash left behind |
 | `retention` | 1 day | Deletes old data of tenants that asked for it |
 
@@ -106,4 +113,4 @@ Jobs run inside the service, on a queue in PostgreSQL. Garmin has its own two, s
 
 ## Database roles
 
-If the migration role is not a superuser, it needs `CREATEROLE` and must own the database. When the `vitalsink_*` roles were created by someone else, it also needs `GRANT vitalsink_identity, vitalsink_retention TO <role> WITH ADMIN OPTION`.
+If the migration role is not a superuser, it needs `CREATEROLE` and must own the database. When the `vitalsink_*` roles were created by someone else, it also needs `GRANT vitalsink_identity, vitalsink_retention, vitalsink_dashboard, vitalsink_logins TO <role> WITH ADMIN OPTION`.

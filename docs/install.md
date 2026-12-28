@@ -1,6 +1,6 @@
 # Install
 
-**Early foundation.** It starts the database, the service and an empty Grafana. It cannot receive or store health data yet, and there are no dashboards. Backups do not exist yet either.
+**Early.** It starts the database, the service and Grafana. What works so far is in the [README](../README.md).
 
 ## Needs
 
@@ -43,9 +43,21 @@ VITALSINK_PORT=8081
 GRAFANA_PORT=3002
 ```
 
-Give people access to their charts with `just admin dashboards password <name>`, see [Dashboards](dashboards.md).
+Next steps:
 
-Add people and devices with `just admin`, see [Operating](operating.md).
+1. Set up [backups](backup.md), before any real data arrives.
+2. Set up [private HTTPS](network.md) for the phones.
+3. Add people and devices with `just admin`, see [Operating](operating.md).
+4. Give people access to their charts with `just admin dashboards password <name>`, see [Dashboards](dashboards.md).
+
+## Update
+
+```sh
+git pull
+just up
+```
+
+If the update changes the database, `just up` makes a [backup](backup.md#before-updates) first, and stops if that fails.
 
 ## Stop
 
@@ -53,7 +65,7 @@ Add people and devices with `just admin`, see [Operating](operating.md).
 
 ## Secrets
 
-Keep a copy of `secrets/` somewhere safe. Passwords are set in the database and in Grafana on the first start only, so new files do not match old data.
+Which of them you must keep is in [Backups](backup.md#what-to-keep-and-where). Do not delete the folder: passwords are set in the database and in Grafana on the first start only, so new files do not match old data.
 
 The files are readable by all users inside the folder because the containers run as other users. The folder itself is open to you only, so do not move the files out of it.
 

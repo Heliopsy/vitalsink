@@ -159,7 +159,7 @@ func TestTenantGetsItsDashboards(t *testing.T) {
 	for _, d := range list {
 		found = append(found, d.UID)
 	}
-	for _, want := range []string{"overview", "heart", "sleep", "activity", "body", "sync"} {
+	for _, want := range []string{"overview", "heart", "sleep", "activity", "body", "insights", "sync"} {
 		if !strings.Contains(strings.Join(found, " "), want) {
 			t.Errorf("no dashboard %s in %v", want, found)
 		}
@@ -222,7 +222,7 @@ func TestDashboardFilesWork(t *testing.T) {
 			}
 			for _, q := range p.Targets {
 				n++
-				sql := strings.NewReplacer("${source:csv}", "0,1").Replace(q.RawSQL)
+				sql := strings.NewReplacer("${source:csv}", "0,1", "${metric:sqlstring}", "'steps'", "$window", "30").Replace(q.RawSQL)
 				status := anna.call(t, "POST", "/api/ds/query", map[string]any{"from": "now-30d", "to": "now", "queries": []any{
 					map[string]any{"refId": "A", "format": q.Format, "rawSql": sql, "datasource": map[string]string{"uid": "vitalsink"}}}}, nil)
 				if status != http.StatusOK {

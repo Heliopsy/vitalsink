@@ -16,15 +16,9 @@ import (
 
 const (
 	schema = "river"
-	// Stops a hung job. Longer work has to continue in its next run.
-	jobTimeout = time.Hour
 	// How often to look for jobs that a crash left behind, and how old they must be.
 	recoverEvery = 10 * time.Second
-	// The advisory lock that proves a job is running, for the job name in %s.
-	lockKey = "hashtextextended('vitalsink job ' || %s, 0)"
 )
-
-var errLockLost = errors.New("the database connection that guards the job was lost")
 
 // River runs jobs from a queue inside PostgreSQL.
 type River struct {
@@ -46,7 +40,7 @@ func (r *River) Start(ctx context.Context, list []Job) error {
 	workers := river.NewWorkers()
 	periodic := make([]*river.PeriodicJob, 0, len(list))
 	for _, j := range list {
-		river.AddWorkerArgs(workers, args{j.Name}, &worker{pool: r.pool, job: j})
+		river.AddWorkerArgs(workers, args{j.Name}, &riverWorker{pool: r.pool, job: j})
 		periodic = append(periodic, river.NewPeriodicJob(river.PeriodicInterval(j.Every),
 			func() (river.JobArgs, *river.InsertOpts) {
 				// While one is waiting or running, no second one is added.
@@ -150,11 +144,6 @@ func (r *River) recoverLost(ctx context.Context) error {
 	return err
 }
 
-// warnings hides River's regular messages, which come every few seconds.
-type warnings struct{ slog.Handler }
-
-func (warnings) Enabled(_ context.Context, l slog.Level) bool { return l >= slog.LevelWarn }
-
 // failures logs failed jobs, which River only reports as information.
 type failures struct{}
 
@@ -174,50 +163,23 @@ type args struct{ name string }
 
 func (a args) Kind() string { return a.name }
 
-type worker struct {
+type riverWorker struct {
 	river.WorkerDefaults[args]
 	pool *pgxpool.Pool
 	job  Job
 }
 
 // NextRetry waits longer after each failure, but never longer than the job's interval.
-func (w *worker) NextRetry(j *river.Job[args]) time.Time {
+func (w *riverWorker) NextRetry(j *river.Job[args]) time.Time {
 	return time.Now().Add(min(w.job.Every, time.Duration(j.Attempt*j.Attempt)*5*time.Second))
 }
 
 // Work holds a lock while the job runs. River's own rule against duplicates is not enough,
 // because it gives up on a job that takes too long and starts it again.
-func (w *worker) Work(ctx context.Context, _ *river.Job[args]) error {
-	// Not from the pool, because a long job would keep that connection from everyone else.
-	// Closing it frees the lock, and so does a crash.
-	conn, err := pgx.ConnectConfig(ctx, w.pool.Config().ConnConfig)
-	if err != nil {
-		return fmt.Errorf("lock job: %w", err)
-	}
-	defer func() {
-		ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), time.Second)
-		defer cancel()
-		_ = conn.Close(ctx)
-	}()
-	var free bool
-	if err := conn.QueryRow(ctx, fmt.Sprintf("SELECT pg_try_advisory_lock("+lockKey+")", "$1"), w.job.Name).Scan(&free); err != nil {
-		return fmt.Errorf("lock job: %w", err)
-	}
-	if !free {
+func (w *riverWorker) Work(ctx context.Context, _ *river.Job[args]) error {
+	err := guarded(ctx, w.pool, w.job)
+	if errors.Is(err, errBusy) {
 		return river.JobSnooze(time.Second)
 	}
-
-	ctx, cancel := context.WithCancelCause(ctx)
-	watched := make(chan struct{})
-	go func() {
-		defer close(watched)
-		// Nothing is ever sent, so this returns when the connection breaks or ctx ends.
-		_, _ = conn.WaitForNotification(ctx)
-		cancel(errLockLost)
-	}()
-	defer func() {
-		cancel(nil)
-		<-watched
-	}()
-	return run(ctx, w.pool, w.job)
+	return err
 }

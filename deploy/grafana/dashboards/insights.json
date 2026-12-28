@@ -1,0 +1,964 @@
+{
+  "uid": "insights",
+  "title": "Insights",
+  "tags": [
+    "vitalsink"
+  ],
+  "schemaVersion": 42,
+  "version": 1,
+  "editable": false,
+  "graphTooltip": 1,
+  "time": {
+    "from": "now-90d",
+    "to": "now"
+  },
+  "refresh": "",
+  "timezone": "",
+  "weekStart": "monday",
+  "annotations": {
+    "list": []
+  },
+  "links": [
+    {
+      "type": "dashboards",
+      "tags": [
+        "vitalsink"
+      ],
+      "title": "Dashboards",
+      "asDropdown": false,
+      "includeVars": true,
+      "keepTime": true,
+      "targetBlank": false,
+      "icon": "external link",
+      "tooltip": "",
+      "url": ""
+    }
+  ],
+  "templating": {
+    "list": [
+      {
+        "name": "metric",
+        "label": "Metric",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "vitalsink"
+        },
+        "query": "SELECT DISTINCT i.subject AS __value, replace(i.subject, '_', ' ') AS __text FROM insight i WHERE i.name = 'normal_range' ORDER BY 2",
+        "definition": "SELECT DISTINCT i.subject AS __value, replace(i.subject, '_', ' ') AS __text FROM insight i WHERE i.name = 'normal_range' ORDER BY 2",
+        "refresh": 2,
+        "sort": 0,
+        "multi": false,
+        "includeAll": false,
+        "current": {
+          "text": "resting heart rate",
+          "value": "resting_heart_rate"
+        },
+        "options": []
+      },
+      {
+        "name": "window",
+        "label": "Compared with",
+        "type": "custom",
+        "query": "30 days : 30, 90 days : 90",
+        "current": {
+          "text": "90 days",
+          "value": "90"
+        },
+        "options": [
+          {
+            "text": "30 days",
+            "value": "30",
+            "selected": false
+          },
+          {
+            "text": "90 days",
+            "value": "90",
+            "selected": true
+          }
+        ],
+        "multi": false,
+        "includeAll": false
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "text",
+      "title": "",
+      "description": "",
+      "gridPos": {
+        "x": 0,
+        "y": 1,
+        "w": 24,
+        "h": 2
+      },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "These are **patterns in your own data**, calculated on this server with simple statistics. They are not medical advice and do not show causes. Yesterday is the newest day, because today is not over."
+      },
+      "transparent": true
+    },
+    {
+      "id": 2,
+      "type": "timeseries",
+      "title": "${metric:text}: each day and its normal range",
+      "description": "The band holds 8 of 10 days, and the gray line the middle, of the 30 or 90 days before each day. Orange days are clearly outside of what was usual.",
+      "gridPos": {
+        "x": 0,
+        "y": 3,
+        "w": 24,
+        "h": 10
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "vitalsink"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "vitalsink"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT i.day::timestamp AT TIME ZONE t.time_zone AS time,\n  (i.result->>'value')::float8 AS \"Day\",\n  (i.result->'days_$window'->>'low')::float8 AS \"Low\",\n  (i.result->'days_$window'->>'median')::float8 AS \"Usual\",\n  (i.result->'days_$window'->>'high')::float8 AS \"Normal range (8 of 10 days)\",\n  (u.result->>'value')::float8 AS \"Unusual day\"\nFROM insight i JOIN tenant t ON t.id = i.tenant_id\nLEFT JOIN insight u ON u.tenant_id = i.tenant_id AND u.name = 'unusual_days' AND u.subject = i.subject AND u.day = i.day\nWHERE i.name = 'normal_range' AND i.subject = ${metric:sqlstring} AND $__timeFilter(i.day::timestamp AT TIME ZONE t.time_zone)\nORDER BY 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "showPoints": "never",
+            "pointSize": 6,
+            "spanNulls": true
+          },
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#338ced"
+          },
+          "noValue": "Nothing here yet. The table \"Still missing\" says what is needed."
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Low"
+            },
+            "properties": [
+              {
+                "id": "custom.lineWidth",
+                "value": 0
+              },
+              {
+                "id": "custom.hideFrom",
+                "value": {
+                  "legend": true,
+                  "tooltip": false,
+                  "viz": false
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#8a8a8a"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Normal range (8 of 10 days)"
+            },
+            "properties": [
+              {
+                "id": "custom.lineWidth",
+                "value": 0
+              },
+              {
+                "id": "custom.fillBelowTo",
+                "value": "Low"
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 22
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#8a8a8a"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Usual"
+            },
+            "properties": [
+              {
+                "id": "custom.lineWidth",
+                "value": 1
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#8a8a8a"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Day"
+            },
+            "properties": [
+              {
+                "id": "custom.drawStyle",
+                "value": "line"
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 1
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "always"
+              },
+              {
+                "id": "custom.pointSize",
+                "value": 4
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#338ced"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Unusual day"
+            },
+            "properties": [
+              {
+                "id": "custom.drawStyle",
+                "value": "points"
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "always"
+              },
+              {
+                "id": "custom.pointSize",
+                "value": 11
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#e76624"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      }
+    },
+    {
+      "id": 3,
+      "type": "table",
+      "title": "Unusual days",
+      "description": "Days far outside of the 90 days before them. A watch that was not worn can also cause them.",
+      "gridPos": {
+        "x": 0,
+        "y": 13,
+        "w": 12,
+        "h": 9
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "vitalsink"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "vitalsink"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT to_char(i.day, 'YYYY-MM-DD') AS \"Day\", replace(i.subject, '_', ' ') AS \"Metric\",\n  CASE i.result->>'direction' WHEN 'high' THEN '▲ higher' ELSE '▼ lower' END AS \"Than usual\",\n  rtrim(to_char((i.result->>'value')::float8, CASE WHEN abs((i.result->>'median')::float8) >= 1000 THEN 'FM999999990' ELSE 'FM999999990.99' END), '.') || ' ' || m.unit AS \"Value\", rtrim(to_char((i.result->>'median')::float8, CASE WHEN abs((i.result->>'median')::float8) >= 1000 THEN 'FM999999990' ELSE 'FM999999990.99' END), '.') || ' ' || m.unit AS \"Usual\"\nFROM insight i JOIN tenant t ON t.id = i.tenant_id JOIN metric m ON m.name = i.subject\nWHERE i.name = 'unusual_days' AND i.result->>'score' IS NOT NULL AND $__timeFilter(i.day::timestamp AT TIME ZONE t.time_zone)\nORDER BY i.day DESC, i.subject"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "filterable": false,
+            "minWidth": 70
+          },
+          "noValue": "No unusual days in this period"
+        },
+        "overrides": []
+      },
+      "options": {
+        "cellHeight": "sm",
+        "showHeader": true
+      }
+    },
+    {
+      "id": 4,
+      "type": "table",
+      "title": "Trend of the last 12 weeks",
+      "description": "Always the last 12 full weeks, whatever period is selected. Rising or falling is neither good nor bad by itself.",
+      "gridPos": {
+        "x": 12,
+        "y": 13,
+        "w": 12,
+        "h": 9
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "vitalsink"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "vitalsink"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT replace(i.subject, '_', ' ') AS \"Metric\",\n  CASE i.result->>'direction' WHEN 'rising' THEN '▲ rising' WHEN 'falling' THEN '▼ falling' ELSE 'no clear trend' END AS \"Trend\",\n  CASE WHEN i.result->>'per_week' IS NULL THEN '-' ELSE rtrim(to_char((i.result->>'per_week')::float8, CASE WHEN abs((i.result->>'median')::float8) >= 1000 THEN 'FM999999990' ELSE 'FM999999990.99' END), '.') || ' ' || m.unit END AS \"Change per week\",\n  (i.result->>'weeks')::int AS \"Weeks used\"\nFROM insight i JOIN tenant t ON t.id = i.tenant_id JOIN metric m ON m.name = i.subject\nWHERE i.name = 'trend' AND i.result->>'missing_weeks' IS NULL\nORDER BY i.result->>'direction' = 'none', i.subject"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "filterable": false,
+            "minWidth": 70
+          },
+          "noValue": "Nothing here yet. The table \"Still missing\" says what is needed."
+        },
+        "overrides": []
+      },
+      "options": {
+        "cellHeight": "sm",
+        "showHeader": true
+      }
+    },
+    {
+      "id": 5,
+      "type": "table",
+      "title": "Links between metrics",
+      "description": "Patterns of the last 180 days, not causes. Something else, such as an illness or a holiday, can move both.",
+      "gridPos": {
+        "x": 0,
+        "y": 22,
+        "w": 14,
+        "h": 9
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "vitalsink"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "vitalsink"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT replace(i.result->>'first', '_', ' ') AS \"When this is higher\",\n  replace(i.result->>'second', '_', ' ') || CASE i.result->>'days_later' WHEN '1' THEN ' (next day)' ELSE '' END AS \"this tends to be\",\n  CASE WHEN i.result->>'link' = 'false' THEN 'no clear pattern' WHEN (i.result->>'rho')::float8 > 0 THEN '▲ higher' ELSE '▼ lower' END AS \"Pattern\",\n  coalesce(i.result->>'rho', '-') AS \"Strength (-1 to 1)\", (i.result->>'days')::int AS \"Days used\"\nFROM insight i\nWHERE i.name = 'links' AND i.result->>'missing_days' IS NULL\nORDER BY i.result->>'link' DESC, abs((i.result->>'rho')::float8) DESC NULLS LAST, 1, 2"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "filterable": false,
+            "minWidth": 70
+          },
+          "noValue": "Nothing here yet. The table \"Still missing\" says what is needed."
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "this tends to be"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 210
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Strength (-1 to 1)"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 125
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Days used"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 90
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "cellHeight": "sm",
+        "showHeader": true
+      }
+    },
+    {
+      "id": 6,
+      "type": "table",
+      "title": "Still missing",
+      "description": "No figure is shown until there are enough days.",
+      "gridPos": {
+        "x": 14,
+        "y": 22,
+        "w": 10,
+        "h": 9
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "vitalsink"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "vitalsink"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT what AS \"Insight\", string_agg(DISTINCT subject, ', ') AS \"About\", missing AS \"Missing\" FROM (\n  SELECT CASE i.name WHEN 'normal_range' THEN 'Normal range, 30 days' WHEN 'trend' THEN 'Trend' WHEN 'links' THEN 'Link'\n      WHEN 'sleep_regularity' THEN 'Sleep regularity' WHEN 'sleep_target' THEN 'Sleep, average of a week'\n      WHEN 'workout_zones' THEN 'Heart rate zones' ELSE 'Training load' END AS what,\n    CASE WHEN i.name IN ('normal_range', 'trend') THEN replace(i.subject, '_', ' ')\n      WHEN i.name = 'links' THEN replace(i.result->>'first', '_', ' ') || ' and ' || replace(i.result->>'second', '_', ' ')\n      ELSE 'all' END AS subject,\n    coalesce(coalesce(i.result->>'missing_days', i.result#>>'{days_30,missing_days}') || ' more days',\n      i.result->>'missing_weeks' || ' more weeks', 'Maximum heart rate, set by the operator') AS missing\n  FROM insight i\n  WHERE i.day = (SELECT max(day) FROM insight l WHERE l.name = i.name AND l.name <> 'unusual_days')\n    AND (i.result ->> 'missing_days' IS NOT NULL OR i.result#>>'{days_30,missing_days}' IS NOT NULL\n      OR i.result->>'missing_weeks' IS NOT NULL OR i.result->>'missing_setting' IS NOT NULL)\n) x GROUP BY what, missing ORDER BY what, missing"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "filterable": false,
+            "minWidth": 70
+          },
+          "noValue": "Nothing is missing"
+        },
+        "overrides": []
+      },
+      "options": {
+        "cellHeight": "sm",
+        "showHeader": true
+      }
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "Training load per week",
+      "description": "Minutes in each heart rate zone times the number of the zone, added up per full week from Monday. Workouts without heart rate are not included.",
+      "gridPos": {
+        "x": 0,
+        "y": 31,
+        "w": 10,
+        "h": 9
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "vitalsink"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "vitalsink"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT i.day::timestamp AT TIME ZONE t.time_zone AS time, (i.result->>'load')::float8 AS \"Load\"\nFROM insight i JOIN tenant t ON t.id = i.tenant_id\nWHERE i.name = 'training_load' AND i.subject = 'week' AND $__timeFilter(i.day::timestamp AT TIME ZONE t.time_zone)\nORDER BY 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "bars",
+            "lineWidth": 0,
+            "fillOpacity": 100,
+            "showPoints": "never",
+            "pointSize": 6,
+            "spanNulls": false,
+            "barAlignment": 1,
+            "barWidthFactor": 0.7
+          },
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#338ced"
+          },
+          "min": 0,
+          "noValue": "Nothing here yet. The table \"Still missing\" says what is needed."
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": false,
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      }
+    },
+    {
+      "id": 8,
+      "type": "timeseries",
+      "title": "Time in heart rate zones per week",
+      "description": "Percent of the maximum heart rate that the operator has set.",
+      "gridPos": {
+        "x": 10,
+        "y": 31,
+        "w": 14,
+        "h": 9
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "vitalsink"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "vitalsink"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT i.day::timestamp AT TIME ZONE t.time_zone AS time,\n  (i.result->'zone_min'->>0)::float8 AS \"Zone 1: 50-60 %\",\n  (i.result->'zone_min'->>1)::float8 AS \"Zone 2: 60-70 %\",\n  (i.result->'zone_min'->>2)::float8 AS \"Zone 3: 70-80 %\",\n  (i.result->'zone_min'->>3)::float8 AS \"Zone 4: 80-90 %\",\n  (i.result->'zone_min'->>4)::float8 AS \"Zone 5: 90-100 %\"\nFROM insight i JOIN tenant t ON t.id = i.tenant_id\nWHERE i.name = 'training_load' AND i.subject = 'week' AND $__timeFilter(i.day::timestamp AT TIME ZONE t.time_zone)\nORDER BY 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "bars",
+            "lineWidth": 0,
+            "fillOpacity": 100,
+            "showPoints": "never",
+            "pointSize": 6,
+            "spanNulls": false,
+            "barAlignment": 1,
+            "barWidthFactor": 0.7,
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            }
+          },
+          "unit": "suffix:min",
+          "min": 0,
+          "noValue": "Nothing here yet. The table \"Still missing\" says what is needed."
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Zone 1: 50-60 %"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#84b9f3"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Zone 2: 60-70 %"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#519ced"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Zone 3: 70-80 %"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#257de0"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Zone 4: 80-90 %"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#1b64be"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Zone 5: 90-100 %"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#0f4a96"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      }
+    },
+    {
+      "id": 9,
+      "type": "table",
+      "title": "Workouts with heart rate",
+      "description": "Minutes in each zone. Workouts without a heart rate curve are left out.",
+      "gridPos": {
+        "x": 0,
+        "y": 40,
+        "w": 24,
+        "h": 9
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "vitalsink"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "vitalsink"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT to_char((i.result->>'start')::timestamptz AT TIME ZONE t.time_zone, 'YYYY-MM-DD HH24:MI') AS \"Start\", coalesce(nullif(replace(i.result->>'activity', '_', ' '), ''), 'workout') AS \"Activity\",\n  (i.result->>'duration_min')::float8 AS \"Minutes\", (i.result->>'load')::float8 AS \"Load\",\n  (i.result->>'below_min')::float8 AS \"Below 50 %\",\n  (i.result->'zone_min'->>0)::float8 AS \"Zone 1\",\n  (i.result->'zone_min'->>1)::float8 AS \"Zone 2\",\n  (i.result->'zone_min'->>2)::float8 AS \"Zone 3\",\n  (i.result->'zone_min'->>3)::float8 AS \"Zone 4\",\n  (i.result->'zone_min'->>4)::float8 AS \"Zone 5\"\nFROM insight i JOIN tenant t ON t.id = i.tenant_id\nWHERE i.name = 'workout_zones' AND i.result ? 'load' AND $__timeFilter(i.day::timestamp AT TIME ZONE t.time_zone)\nORDER BY 1 DESC"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "filterable": false,
+            "minWidth": 70
+          },
+          "noValue": "Nothing here yet. The table \"Still missing\" says what is needed."
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Start"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 150
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Activity"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 160
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "cellHeight": "sm",
+        "showHeader": true
+      }
+    },
+    {
+      "id": 10,
+      "type": "timeseries",
+      "title": "Sleep regularity",
+      "description": "100 means asleep and awake at the same times every day, 0 means random times. Each point covers four weeks.",
+      "gridPos": {
+        "x": 0,
+        "y": 49,
+        "w": 10,
+        "h": 9
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "vitalsink"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "vitalsink"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT i.day::timestamp AT TIME ZONE t.time_zone AS time, (i.result->>'index')::float8 AS \"Regularity\"\nFROM insight i JOIN tenant t ON t.id = i.tenant_id\nWHERE i.name = 'sleep_regularity' AND $__timeFilter(i.day::timestamp AT TIME ZONE t.time_zone)\nORDER BY 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "showPoints": "never",
+            "pointSize": 6,
+            "spanNulls": true,
+            "axisSoftMin": 50
+          },
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#338ced"
+          },
+          "max": 100,
+          "noValue": "Nothing here yet. The table \"Still missing\" says what is needed."
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": false,
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      }
+    },
+    {
+      "id": 11,
+      "type": "timeseries",
+      "title": "Sleep compared with the target",
+      "description": "Zero is the target: 7 hours, unless the operator has set another one.",
+      "gridPos": {
+        "x": 10,
+        "y": 49,
+        "w": 14,
+        "h": 9
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "vitalsink"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "vitalsink"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT i.day::timestamp AT TIME ZONE t.time_zone AS time,\n  greatest((i.result->>'difference_min')::float8, 0) AS \"More than the target\",\n  least((i.result->>'difference_min')::float8, 0) AS \"Less than the target\",\n  (i.result->>'week_difference_min')::float8 AS \"Average of 7 days\"\nFROM insight i JOIN tenant t ON t.id = i.tenant_id\nWHERE i.name = 'sleep_target' AND $__timeFilter(i.day::timestamp AT TIME ZONE t.time_zone)\nORDER BY 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "bars",
+            "lineWidth": 0,
+            "fillOpacity": 80,
+            "showPoints": "never",
+            "pointSize": 6,
+            "spanNulls": false,
+            "barWidthFactor": 0.7,
+            "barAlignment": 1,
+            "axisCenteredZero": false
+          },
+          "unit": "suffix:min",
+          "noValue": "Nothing here yet. The table \"Still missing\" says what is needed."
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "More than the target"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#338ced"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Less than the target"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#e76624"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Average of 7 days"
+            },
+            "properties": [
+              {
+                "id": "custom.drawStyle",
+                "value": "line"
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 2
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              },
+              {
+                "id": "custom.spanNulls",
+                "value": true
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#8a8a8a"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      }
+    }
+  ]
+}

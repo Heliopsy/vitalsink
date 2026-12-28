@@ -26,6 +26,7 @@ To use an identity provider instead, see [Single sign-on](single-sign-on.md).
 | Sleep | Duration, stages, score, times |
 | Activity | Steps, distance, energy, active minutes, workouts |
 | Body | Weight, composition, fitness, temperature |
+| Insights | Trends, unusual days, links between metrics, training load |
 | Sync status | Late sources, failed messages, Garmin key, jobs |
 
 - **Source**: charts show the best source of each day. Choose several sources at the top to compare them. Numbers and colors of the sources stay the same on every page. Tiles always show the best source. Which one is best is decided with [`priority set`](operating.md).
@@ -44,7 +45,7 @@ just admin dashboards sync
 This creates or repairs the organization, account, data source and dashboards of every tenant, and removes those of deleted tenants. It is safe to repeat. `just up`, `tenant add` and `tenant delete` run it by themselves. Run it yourself:
 
 - when `tenant add` or `tenant delete` said that Grafana could not be reached
-- after restoring a backup. The database logins are not part of a database dump, this creates them again
+- after [restoring a backup](backup.md). Grafana's own data is not in it, so the people need new passwords. `just up` runs this for you
 - when the volume of Grafana was lost. The people then need new passwords
 - when charts of one person show `password authentication failed`
 

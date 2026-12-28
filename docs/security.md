@@ -9,9 +9,9 @@ The service refuses to start with a role that could see every tenant.
 | Phones | One-time pairing code, then a revocable token per device, stored as a hash | Codes and tokens built, uploads planned |
 | Garmin key | Encrypted with AES-256-GCM. The key file `secrets/garmin_secret` is outside the database. The operator role can enter a key but not read it, not even encrypted | Built |
 | Dashboards | One organization and one read-only database login per tenant, see [Dashboards](dashboards.md). Local accounts, or optional [OpenID Connect](single-sign-on.md) | Built |
-| Network | Ports on localhost only. Phones connect through private HTTPS | Localhost built, HTTPS planned |
+| Network | Ports on localhost only, `just check-ports` proves it. Phones connect through [private HTTPS](network.md) | Localhost built, HTTPS described but not tested with a phone |
 | Passwords | Files in `secrets/`, made by `just up`, never in git or container settings | Built |
-| Backups | Encrypted every night. Restore is tested before real use | Planned |
+| Backups | [Encrypted every night](backup.md) with a public key. The private key is never on the machine. `just restore-test` tests the restore | Built, copy over ssh not tested |
 | Logs | Ids and counts, never values, keys or pairing codes | Built |
 
 ## Deleting health data
@@ -24,9 +24,13 @@ The service cannot change or delete frozen summaries, or reopen a deleted day.
 
 ## Outbound traffic
 
-While running: `https://personal.connectapi.garmin.com`, only for tenants with a [Garmin key](garmin.md). The address is fixed in the code and redirects are not followed. Installing downloads images and Go modules.
+While running, vitalsink contacts only:
 
-Planned: whatever the operator configures: an identity provider, a backup target, Temporal. Nothing else.
+- `https://personal.connectapi.garmin.com`, for tenants with a [Garmin key](garmin.md). The address is fixed in the code and redirects are not followed.
+- A [Temporal server](job-engine.md), if the operator selected one.
+- The target for copies of the [backup](backup.md), if you set one. The host sends these, not a container.
+
+`just check-traffic` [lists what the containers contact](network.md#outbound-traffic). Installing downloads images and Go modules.
 
 ## Known limits
 
