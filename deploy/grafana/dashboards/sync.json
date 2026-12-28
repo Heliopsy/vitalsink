@@ -261,6 +261,10 @@
             },
             "properties": [
               {
+                "id": "noValue",
+                "value": "never"
+              },
+              {
                 "id": "custom.width",
                 "value": 160
               }
@@ -272,6 +276,10 @@
               "options": "Days ago"
             },
             "properties": [
+              {
+                "id": "noValue",
+                "value": "-"
+              },
               {
                 "id": "custom.width",
                 "value": 90
@@ -756,35 +764,7 @@
           "decimals": 0,
           "min": 0
         },
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Best source"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "#338ced"
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byType",
-              "options": "time"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "time:ddd D MMM YYYY"
-              }
-            ]
-          }
-        ]
+        "overrides": []
       },
       "options": {
         "legend": {

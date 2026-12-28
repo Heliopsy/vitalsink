@@ -89,6 +89,12 @@ CREATE FUNCTION source_label(provider text, device text, app text) RETURNS text
         WHEN app <> '' THEN provider || ' (' || app || ')'
         ELSE provider END;
 
+-- The number keeps the color of a source the same in every chart, and is easy to talk about.
+CREATE VIEW chart_source WITH (security_invoker = true) AS
+SELECT tenant_id, id AS source_id, source_label(provider, device, app) AS name,
+    row_number() OVER (PARTITION BY tenant_id ORDER BY id) || '. ' || source_label(provider, device, app) AS source
+FROM source;
+
 -- What the charts read. Every value appears twice: under its source, and under source 0,
 -- "Best source", if the combined views chose it. So a chart filters by source_id and needs
 -- no second query for the comparison. at is the start of the local day.
@@ -99,12 +105,12 @@ SELECT c.tenant_id, c.metric, c.unit, c.day, c.day::timestamp AT TIME ZONE t.tim
 FROM combined_day c JOIN tenant t ON t.id = c.tenant_id
 UNION ALL
 SELECT s.tenant_id, m.name, m.unit, s.day, s.day::timestamp AT TIME ZONE t.time_zone,
-    s.source_id, source_label(o.provider, o.device, o.app),
+    s.source_id, o.source,
     CASE m.kind WHEN 'total' THEN s.sum ELSE s.avg END, s.min, s.max
 FROM summary s
 JOIN metric m ON m.id = s.metric_id
 JOIN tenant t ON t.id = s.tenant_id
-JOIN source o ON o.tenant_id = s.tenant_id AND o.id = s.source_id
+JOIN chart_source o ON o.tenant_id = s.tenant_id AND o.source_id = s.source_id
 WHERE s.hour_at IS NULL;
 
 CREATE VIEW chart_hour WITH (security_invoker = true) AS
@@ -112,25 +118,25 @@ SELECT tenant_id, metric, unit, hour_at AS at, 0::bigint AS source_id, 'Best sou
     avg AS value, min, max
 FROM combined_hour
 UNION ALL
-SELECT s.tenant_id, m.name, m.unit, s.hour_at, s.source_id, source_label(o.provider, o.device, o.app),
+SELECT s.tenant_id, m.name, m.unit, s.hour_at, s.source_id, o.source,
     s.avg, s.min, s.max
 FROM summary s
 JOIN metric m ON m.id = s.metric_id
-JOIN source o ON o.tenant_id = s.tenant_id AND o.id = s.source_id
+JOIN chart_source o ON o.tenant_id = s.tenant_id AND o.source_id = s.source_id
 WHERE s.hour_at IS NOT NULL AND m.kind = 'sample';
 
 -- Sleep and workouts, with the day they count for in the summaries.
 CREATE VIEW chart_session WITH (security_invoker = true) AS
 SELECT s.tenant_id, s.id, s.kind, s.activity, s.start_at, s.end_at, d.day,
     d.day::timestamp AT TIME ZONE t.time_zone AS at, c.source_id, c.source,
-    source_label(o.provider, o.device, o.app) AS recorded_by, s.details
+    o.name AS recorded_by, s.details
 FROM session s
 JOIN tenant t ON t.id = s.tenant_id
-JOIN source o ON o.tenant_id = s.tenant_id AND o.id = s.source_id
+JOIN chart_source o ON o.tenant_id = s.tenant_id AND o.source_id = s.source_id
 CROSS JOIN LATERAL (
     SELECT local_day(CASE s.kind WHEN 'sleep' THEN s.end_at ELSE s.start_at END, s.offset_minutes, t.time_zone) AS day) d
 CROSS JOIN LATERAL (
-    SELECT s.source_id, source_label(o.provider, o.device, o.app) AS source
+    SELECT s.source_id, o.source
     UNION ALL
     SELECT 0, 'Best source' WHERE s.source_id = (SELECT b.source_id FROM combined_day b
         WHERE b.tenant_id = s.tenant_id AND b.metric = s.kind || '_duration' AND b.day = d.day)) c
@@ -166,20 +172,20 @@ WHERE s.kind = 'sleep' AND g.seconds > 0;
 -- When each source last had data. A scale used once a week is not late after three days,
 -- so the limit follows the usual gap. After 60 days a source counts as no longer used.
 CREATE VIEW source_state WITH (security_invoker = true) AS
-SELECT o.tenant_id, o.id AS source_id, source_label(o.provider, o.device, o.app) AS source,
+SELECT o.tenant_id, o.source_id, o.name AS source,
     x.last_day, x.days_ago,
     CASE WHEN x.last_day IS NULL THEN 'no data yet'
         WHEN x.days_ago > 60 THEN 'not used'
         WHEN x.days_ago > greatest(2, 2 * x.usual_gap) THEN 'late'
         ELSE 'ok' END AS state
-FROM source o
+FROM chart_source o
 JOIN tenant t ON t.id = o.tenant_id
 CROSS JOIN LATERAL (
     SELECT max(day) AS last_day, (now() AT TIME ZONE t.time_zone)::date - max(day) AS days_ago,
         (max(day) - min(day))::float8 / nullif(count(DISTINCT day) - 1, 0) AS usual_gap
     FROM (
         SELECT s.day, max(s.day) OVER () AS newest FROM summary s
-        WHERE s.tenant_id = o.tenant_id AND s.source_id = o.id AND s.hour_at IS NULL
+        WHERE s.tenant_id = o.tenant_id AND s.source_id = o.source_id AND s.hour_at IS NULL
     ) d
     WHERE day > newest - 60) x;
 
@@ -227,7 +233,7 @@ GRANT SELECT ON metric, source, source_priority, reading, session, session_stage
 -- Only what the sync page counts. The original itself stays out of reach.
 GRANT SELECT (tenant_id, received_at, adapter, status, rejected, expired) ON raw_message TO vitalsink_dashboard;
 GRANT SELECT ON combined_day, combined_hour, chart_day, chart_hour, chart_session,
-    chart_sleep_stage, source_state TO vitalsink_dashboard;
+    chart_sleep_stage, chart_source, source_state TO vitalsink_dashboard;
 
 -- The operator role may run these two things and cannot create other roles. The caller
 -- chooses neither the name nor the rights of a login, only the tenant and the password.

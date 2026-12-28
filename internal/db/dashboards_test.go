@@ -17,7 +17,7 @@ const verifier = "SCRAM-SHA-256$4096:AAAAAAAAAAAAAAAAAAAAAA==$Pqrc5aS1DPdY2pCbkz
 
 // Everything a dashboard may read. A new line here is a decision, not a formality.
 var dashboardTables = []string{
-	"chart_day", "chart_hour", "chart_session", "chart_sleep_stage", "combined_day", "combined_hour", "dirty_period",
+	"chart_day", "chart_hour", "chart_session", "chart_sleep_stage", "chart_source", "combined_day", "combined_hour", "dirty_period",
 	"garmin_account", "insight",
 	"job_state", "metric", "raw_message", "reading", "session", "session_stage", "source", "source_priority",
 	"source_state", "summary", "tenant",
@@ -271,7 +271,7 @@ func TestChartsShowBestAndSingleSources(t *testing.T) {
 	var got string
 	err := pool.QueryRow(ctx, `SELECT string_agg(source || '=' || value || '@' || to_char(at AT TIME ZONE 'UTC', 'MM-DD HH24:MI'), ' ' ORDER BY source_id)
 		FROM chart_day WHERE metric = 'steps'`).Scan(&got)
-	if want := "Best source=4000@03-09 23:00 test=4000@03-09 23:00 watch (test)=5000@03-09 23:00"; err != nil || got != want {
+	if want := "Best source=4000@03-09 23:00 1. test=4000@03-09 23:00 2. watch (test)=5000@03-09 23:00"; err != nil || got != want {
 		t.Errorf("got %q, want %q, %v", got, want, err)
 	}
 	var n int

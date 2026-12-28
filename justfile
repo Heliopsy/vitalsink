@@ -35,6 +35,10 @@ lint: (_need "go" "golangci-lint")
 test *args="./...": (_need "go" "podman")
     scripts/test.sh {{args}}
 
+# The dashboards and single sign-on, with a throwaway Grafana
+test-dashboards *args: (_need "go" "podman" "compose" "python3")
+    scripts/test-dashboards.sh {{args}}
+
 vuln: (_need "go")
     go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...
 

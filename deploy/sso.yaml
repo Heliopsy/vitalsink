@@ -1,0 +1,31 @@
+# Optional sign-in to Grafana with an OpenID Connect provider, see docs/single-sign-on.md.
+# To turn it on, put COMPOSE_FILE=compose.yaml:deploy/sso.yaml and the values below in .env.
+services:
+  grafana:
+    environment:
+      GF_SERVER_ROOT_URL: ${GRAFANA_URL:?the address people open, for example https://grafana.example.com}
+      GF_AUTH_GENERIC_OAUTH_ENABLED: "true"
+      GF_AUTH_GENERIC_OAUTH_NAME: ${SSO_NAME:-Single sign-on}
+      GF_AUTH_GENERIC_OAUTH_CLIENT_ID: ${SSO_CLIENT_ID:?}
+      GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET__FILE: /run/secrets/sso_client_secret
+      GF_AUTH_GENERIC_OAUTH_AUTH_URL: ${SSO_AUTH_URL:?}
+      GF_AUTH_GENERIC_OAUTH_TOKEN_URL: ${SSO_TOKEN_URL:?}
+      GF_AUTH_GENERIC_OAUTH_API_URL: ${SSO_USERINFO_URL:?}
+      GF_AUTH_GENERIC_OAUTH_SCOPES: ${SSO_SCOPES:-openid profile email groups}
+      GF_AUTH_GENERIC_OAUTH_USE_PKCE: "true"
+      # Which group sees which tenant. Strict refuses everyone without a group in this list,
+      # and everyone at all while the list names an organization that does not exist.
+      GF_AUTH_GENERIC_OAUTH_ORG_ATTRIBUTE_PATH: groups
+      GF_AUTH_GENERIC_OAUTH_ORG_MAPPING: ${SSO_GROUPS:?for example family-anna:vitalsink-anna:Viewer}
+      GF_AUTH_GENERIC_OAUTH_ROLE_ATTRIBUTE_STRICT: "true"
+      GF_AUTH_GENERIC_OAUTH_ALLOW_ASSIGN_GRAFANA_ADMIN: "false"
+      # A tenant's local account has the tenant's name. The colon, which no tenant name can
+      # contain, keeps people from the provider apart from it, also without an email address.
+      GF_AUTH_GENERIC_OAUTH_LOGIN_ATTRIBUTE_PATH: "join(':', ['sso', preferred_username])"
+      GF_AUTH_GENERIC_OAUTH_EMAIL_ATTRIBUTE_PATH: "email || join(':', ['sso', preferred_username])"
+      # Groups are read at sign-in only, so nobody stays signed in for longer than a day.
+      GF_AUTH_LOGIN_MAXIMUM_LIFETIME_DURATION: 1d
+    secrets: [sso_client_secret]
+
+secrets:
+  sso_client_secret: {file: secrets/sso_client_secret}

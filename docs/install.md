@@ -43,6 +43,8 @@ VITALSINK_PORT=8081
 GRAFANA_PORT=3002
 ```
 
+Give people access to their charts with `just admin dashboards password <name>`, see [Dashboards](dashboards.md).
+
 Add people and devices with `just admin`, see [Operating](operating.md).
 
 ## Stop
