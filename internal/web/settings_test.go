@@ -29,7 +29,8 @@ func TestChangePassword(t *testing.T) {
 		"needs 12 to 200":           form(s.passwords["anna"], "short", "short"),
 		"not the same":              form(s.passwords["anna"], next, next+"x"),
 	} {
-		if r := anna.post("/settings/password", f); r.Status != http.StatusUnprocessableEntity || !strings.Contains(r.Body, text) {
+		if r := anna.post("/settings/password", f); r.Status != http.StatusUnprocessableEntity || !strings.Contains(r.Body, text) ||
+			!strings.Contains(r.Body, "<details open><summary>Change your password") {
 			t.Errorf("%s: %d", text, r.Status)
 		}
 	}

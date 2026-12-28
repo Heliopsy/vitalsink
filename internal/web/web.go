@@ -29,8 +29,9 @@ import (
 var files embed.FS
 
 // Nothing from another host, no inline script or style, and no other site may frame a page.
+// No service worker either, because it could keep health data on the phone.
 const policy = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; " +
-	"connect-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"
+	"connect-src 'self'; manifest-src 'self'; worker-src 'none'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"
 
 // Forms are small. Uploads of health data have their own addresses.
 const maxForm = 64 << 10
@@ -78,6 +79,9 @@ func Routes(mux *http.ServeMux, pool *pgxpool.Pool, cfg config.Config) error {
 		w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
 		server.ServeHTTP(w, r)
 	})
+	if err := a.homeRoutes(); err != nil {
+		return err
+	}
 	a.signInRoutes()
 	a.healthRoutes()
 	a.deviceRoutes()

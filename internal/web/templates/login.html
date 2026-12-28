@@ -1,10 +1,14 @@
-{{define "content"}}<section class="card narrow">
+{{define "content"}}<div class="cover"><img src="{{asset "icon.svg"}}" width="96" height="96" alt=""></div>
+<section class="enter">
 <h1>vitalsink</h1>
+<p class="hint">Your health data, on your own server.</p>
 <form method="post" action="/login" class="stack">
 <label>Name <input name="name" value="{{.Data.Name}}" autocomplete="username" autocapitalize="none" spellcheck="false" required {{if not .Data.Name}}autofocus{{end}}></label>
 <label>Password <input name="password" type="password" autocomplete="current-password" required {{if .Data.Name}}autofocus{{end}}></label>
+{{with .Error}}<p class="error" role="alert">{{.}}</p>{{end}}
 <button>Sign in</button>
 </form>
-{{with .Data.Provider}}<a class="button quiet" href="/login/sso">Sign in with {{.}}</a>
+{{with .Data.Provider}}<p class="or"><span>or</span></p>
+<a class="button quiet" href="/login/sso">Sign in with {{.}}</a>
 {{end}}<p class="hint">No password yet? The person who runs this server can make one.</p>
 </section>{{end}}

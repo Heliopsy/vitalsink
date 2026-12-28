@@ -2,7 +2,7 @@
 
 Pages for people, on the same address as the uploads: look after devices, settings and people in the browser. Everything also works without JavaScript.
 
-**State:** tested in a browser with invented data at 360 and 1280 pixels width, in light and dark mode. The QR codes were read with a decoder, not with a phone. Garmin was tested with invented answers only.
+**State:** tested in a browser with invented data at 360, 768 and 1280 pixels width, in light and dark mode. The home screen icon was not yet tried on a real phone. The QR codes were read with a decoder, not with a phone. Garmin was tested with invented answers only.
 
 ## First sign-in
 
@@ -16,6 +16,17 @@ just admin web admin anna on
 The first command prints a password once. Open the address of vitalsink and sign in with the name `anna`. Then change the password under **Settings**.
 
 Use the [private HTTPS address](network.md). On the server itself, `http://127.0.0.1:8080` works too, but without a link and QR code for phones.
+
+Devices, settings and people are in the menu behind your name. The five health pages are in the bar at the top, on phones at the bottom.
+
+## On the home screen
+
+Open the [private HTTPS address](network.md) on the phone and sign in. It then opens like an app, without the bars of the browser.
+
+- **iPhone:** in Safari, tap **Share**, then **Add to Home Screen**.
+- **Android:** in Chrome, open the menu and tap **Add to Home screen**.
+
+The phone keeps no health data for later. If the server cannot be reached, the page does not open.
 
 ## Devices
 
@@ -56,6 +67,7 @@ A new person also needs `just admin dashboards sync` for Grafana.
 - A new code or password travels to the next page in an encrypted cookie. It ends after a minute, or when it is shown. The database has only the hash.
 - A Garmin key goes to Garmin for the check and is then stored encrypted. The service can read it, because it fetches with it, but no page shows it.
 - Nothing is loaded from other hosts, and forms of other sites are refused.
+- Browsers are told to store no page, and the policy of the pages refuses a service worker. The icons and the manifest for the home screen are open to everybody and hold nothing personal.
 
 ## Limits
 
