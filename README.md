@@ -24,18 +24,7 @@ vitalsink is a self-hosted service for one household. It collects data from Garm
 
 ## How it fits together
 
-```mermaid
-flowchart LR
-  P[Phone apps] --> V
-  G[Garmin] --> V
-  subgraph server[Your server]
-    V[vitalsink] --> D[(PostgreSQL)]
-    D --> F[Grafana]
-    D --> B[Encrypted backup]
-  end
-  V --> W[Your browser]
-  F --> W
-```
+![Garmin, phones and scripts send data to vitalsink on your server. It keeps every original, tidies it and shows one value where devices overlap. PostgreSQL stores it, Grafana and an encrypted backup read from there, and you see it in your browser.](docs/images/overview.svg)
 
 - Data arrives by itself, without manual exports.
 - Originals are kept. Deleting old data is opt-in.
