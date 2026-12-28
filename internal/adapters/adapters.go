@@ -9,16 +9,21 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/thereisnotime/vitalsink/internal/adapters/generic"
 	"github.com/thereisnotime/vitalsink/internal/identity"
 	"github.com/thereisnotime/vitalsink/internal/ingest"
 )
 
 // Parsers holds one entry per adapter. A disabled adapter keeps its parser, so that its
 // stored messages can still be replayed.
-var Parsers = map[string]ingest.Parser{}
+var Parsers = map[string]ingest.Parser{
+	"generic": generic.Parser,
+}
 
 // routes adds the addresses of the adapters that receive data over HTTP.
-var routes = map[string]func(*http.ServeMux, *pgxpool.Pool, *ingest.Ingester){}
+var routes = map[string]func(*http.ServeMux, *pgxpool.Pool, *ingest.Ingester){
+	"generic": generic.Routes,
+}
 
 // Mount adds the addresses of the enabled adapters. The others answer 404.
 func Mount(mux *http.ServeMux, enabled []string, pool *pgxpool.Pool, in *ingest.Ingester) error {
