@@ -98,7 +98,7 @@ func (in *Ingester) process(ctx context.Context, tenantID string, m Message) (Re
 		if err := save(ctx, tx, tenantID, m.ReceivedAt, &p); err != nil {
 			return err
 		}
-		return setStatus(ctx, tx, tenantID, m, "parsed", parser, p.result)
+		return setStatus(ctx, tx, tenantID, m, "parsed", parser, p.result, p.found())
 	})
 	var pgErr *pgconn.PgError
 	if errors.As(err, &pgErr) && (strings.HasPrefix(pgErr.Code, "22") || strings.HasPrefix(pgErr.Code, "23")) {
@@ -115,7 +115,7 @@ func (in *Ingester) process(ctx context.Context, tenantID string, m Message) (Re
 // fail marks the message. Unless that works, the fault counts as temporary.
 func (in *Ingester) fail(ctx context.Context, tenantID string, m Message, parser Parser, cause error) error {
 	err := db.InTenant(ctx, in.Pool, tenantID, func(tx pgx.Tx) error {
-		return setStatus(ctx, tx, tenantID, m, "failed", parser, Result{})
+		return setStatus(ctx, tx, tenantID, m, "failed", parser, Result{}, found{})
 	})
 	if err != nil {
 		return fmt.Errorf("mark as failed: %w", err)
@@ -123,18 +123,34 @@ func (in *Ingester) fail(ctx context.Context, tenantID string, m Message, parser
 	return fmt.Errorf("%w: %w", ErrUnparseable, cause)
 }
 
-func setStatus(ctx context.Context, tx pgx.Tx, tenantID string, m Message, status string, parser Parser, r Result) error {
+func setStatus(ctx context.Context, tx pgx.Tx, tenantID string, m Message, status string, parser Parser, r Result, f found) error {
 	var unknown any
 	if len(r.Unknown) > 0 {
 		unknown = r.Unknown
 	}
-	tag, err := tx.Exec(ctx, `UPDATE raw_message SET status = $4, parser_version = $5, unknown = $6::jsonb, rejected = $7, expired = $8
+	tag, err := tx.Exec(ctx, `UPDATE raw_message SET status = $4, parser_version = $5, unknown = $6::jsonb, rejected = $7, expired = $8,
+			readings = $9, sleeps = $10, workouts = $11
 		WHERE tenant_id = $1 AND received_at = $2 AND id = $3::uuid`,
-		tenantID, m.ReceivedAt, m.id, status, parser.Version, unknown, len(r.Rejected), r.Expired)
+		tenantID, m.ReceivedAt, m.id, status, parser.Version, unknown, len(r.Rejected), r.Expired, f.readings, f.sleeps, f.workouts)
 	if err == nil && tag.RowsAffected() != 1 {
 		err = errors.New("the original is gone")
 	}
 	return err
+}
+
+// found is what a message held, for the history. It is empty if the message could not be read.
+type found struct{ readings, sleeps, workouts *int }
+
+func (p *prepared) found() found {
+	readings, sleeps, workouts := len(p.readings), 0, 0
+	for _, s := range p.sessions {
+		if s.Kind == Sleep {
+			sleeps++
+		} else {
+			workouts++
+		}
+	}
+	return found{&readings, &sleeps, &workouts}
 }
 
 // safely turns a panic into an error, so that one broken parser cannot stop a replay.

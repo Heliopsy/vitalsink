@@ -21,7 +21,7 @@
 {{if eq .Step "arrived"}}<p class="lead">It works.</p>
 <p>{{.Device.Label}} sent data {{.Device.Since}}.</p>
 {{else if eq .Step "unreadable"}}<p class="lead">Something arrived, but it could not be read.</p>
-<p>The message is kept. The person who runs this server finds more under <code>just admin status</code>.</p>
+<p>The message is kept. <a href="/devices/history?show=problems">See what failed</a> and try again.</p>
 {{else if eq .Step "quiet"}}<p class="lead">{{.Device.Warning}}</p>
 <p>The last data of {{.Device.Label}} came on {{.Device.LastData}}.</p>
 {{else if eq .Step "waiting"}}<p class="lead">Paired. Now waiting for the first data.</p>

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"math"
 	"net/http"
 	"net/url"
@@ -17,6 +18,7 @@ import (
 
 	"github.com/heliopsy/vitalsink/internal/identity"
 	"github.com/heliopsy/vitalsink/internal/insights"
+	"github.com/heliopsy/vitalsink/internal/jobs"
 	"github.com/heliopsy/vitalsink/internal/retention"
 	"github.com/heliopsy/vitalsink/internal/summary"
 )
@@ -43,6 +45,7 @@ func (a *app) settingRoutes() {
 	})
 	a.page("POST /settings/retention", a.setRetention)
 	a.page("POST /settings/download", a.download)
+	a.page("POST /settings/job", a.runJob)
 }
 
 type insightChoice struct {
@@ -77,8 +80,10 @@ type metricChoice struct {
 
 type jobProblem struct{ Title, Since, Worked string }
 
+type jobChoice struct{ Name, Title, Worked string }
+
 type settingsPage struct {
-	Tried                    string // the address of the form with a mistake, which then stays open
+	Tried                    string // the address of the form that was used last, which then stays open
 	Region                   regionForm
 	HasPassword              bool
 	MinPassword, MaxPassword int
@@ -94,6 +99,7 @@ type settingsPage struct {
 	MinDays, MaxDays                  int
 	Backup, BackupCopy, BackupWarning string
 	Jobs                              []jobProblem
+	CanRun                            []jobChoice // only for administrators
 }
 
 var settingNotices = map[string]string{
@@ -103,6 +109,7 @@ var settingNotices = map[string]string{
 	"sources":   "The order of sources is changed.",
 	"insights":  "Your insight settings are saved. New results follow within a few minutes.",
 	"retention": "Your choice is saved.",
+	"job":       "The job is started, unless it runs already. Reload this page to see when it last worked.",
 }
 
 func (a *app) settingsPage(w http.ResponseWriter, r *http.Request, v visitor, status int, problem string) error {
@@ -112,6 +119,9 @@ func (a *app) settingsPage(w http.ResponseWriter, r *http.Request, v visitor, st
 		MinRate: insights.MinHeartRate, MaxRate: insights.MaxHeartRate, MinDays: retention.MinDays, MaxDays: retention.MaxDays}
 	if problem != "" {
 		p.Tried = r.URL.Path
+	}
+	if r.URL.Query().Get("done") == "job" {
+		p.Tried = "/settings/job" // the result shows there after a reload
 	}
 	zones, err := a.zones.choices(ctx, a.pool, v.TimeZone)
 	if err != nil {
@@ -148,7 +158,11 @@ func (a *app) settingsPage(w http.ResponseWriter, r *http.Request, v visitor, st
 		}
 		p.Originals, p.Readings = optional(keep.Originals), optional(keep.Readings)
 		p.OriginalsText, p.ReadingsText = kept(keep.Originals), kept(keep.Readings)
-		return p.server(ctx, tx, v)
+		if err := p.server(ctx, tx, v); err != nil || !v.Admin {
+			return err
+		}
+		p.CanRun, err = a.jobsToRun(ctx, tx, v)
+		return err
 	})
 	if err != nil {
 		return err
@@ -188,6 +202,55 @@ func (p *settingsPage) server(ctx context.Context, tx pgx.Tx, v visitor) error {
 		return nil
 	})
 	return err
+}
+
+// anytime are the jobs that only do earlier what they would do within minutes. Deleting old
+// data is not one of them: it keeps to its time, so that a mistake in the settings can still
+// be taken back.
+var anytime = []string{"summaries", "insights", "waiting-messages", "garmin-sync", "garmin-import"}
+
+func (a *app) canRun(job string) bool {
+	return slices.Contains(anytime, job) && (a.cfg.GarminSecret != "" || !strings.HasPrefix(job, "garmin-"))
+}
+
+func (a *app) jobsToRun(ctx context.Context, tx pgx.Tx, v visitor) ([]jobChoice, error) {
+	rows, err := tx.Query(ctx, "SELECT name, last_success_at FROM job_state")
+	if err != nil {
+		return nil, err
+	}
+	worked := map[string]string{}
+	var name string
+	var at *time.Time
+	if _, err = pgx.ForEachRow(rows, []any{&name, &at}, func() error { worked[name] = v.clock(at); return nil }); err != nil {
+		return nil, err
+	}
+	var list []jobChoice
+	for _, job := range anytime {
+		if a.canRun(job) {
+			list = append(list, jobChoice{job, jobTitles[job], worked[job]})
+		}
+	}
+	return list, nil
+}
+
+func (a *app) runJob(w http.ResponseWriter, r *http.Request, v visitor) error {
+	if !v.Admin {
+		return a.settingsPage(w, r, v, http.StatusForbidden, "Only an administrator can do this.")
+	}
+	job := r.PostFormValue("job")
+	if !a.canRun(job) {
+		return a.settingsPage(w, r, v, http.StatusUnprocessableEntity, "This job cannot be started here.")
+	}
+	err := a.engine.Trigger(r.Context(), job)
+	if errors.Is(err, jobs.ErrWaiting) {
+		slog.Warn("job not started", "job", job, "error", err)
+		return a.settingsPage(w, r, v, http.StatusServiceUnavailable, "Background jobs cannot start just now. They go on by themselves when that is over.")
+	}
+	if err != nil {
+		return err
+	}
+	http.Redirect(w, r, "/settings?done=job", http.StatusSeeOther)
+	return nil
 }
 
 var jobTitles = map[string]string{

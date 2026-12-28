@@ -115,6 +115,12 @@
 {{if not .Jobs}}<div><dt>Background work</dt><dd>No problems</dd></div>{{end}}
 </dl>
 {{range .Jobs}}<p class="caution">{{.Title}}: failed on {{.Since}}, {{if .Worked}}last worked on {{.Worked}}{{else}}has never worked{{end}}. It is tried again by itself.</p>{{end}}
+{{if .CanRun}}<details{{if eq .Tried "/settings/job"}} open{{end}}><summary>Start background work now</summary>
+<p class="hint">All of it runs by itself every few minutes. Deleting old data keeps to its own time.</p>
+<ul class="jobs">{{range .CanRun}}
+<li><div><strong>{{.Title}}</strong><span class="hint">{{if .Worked}}last worked on {{.Worked}}{{else}}has not worked yet{{end}}</span></div>
+<form method="post" action="/settings/job"><input type="hidden" name="job" value="{{.Name}}"><button class="quiet" aria-label="Run now: {{.Title}}">Run now</button></form></li>{{end}}
+</ul></details>{{end}}
 </section>
 </div></div>
 {{end}}{{end}}

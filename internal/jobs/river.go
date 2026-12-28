@@ -43,11 +43,7 @@ func (r *River) Start(ctx context.Context, list []Job) error {
 		river.AddWorkerArgs(workers, args{j.Name}, &riverWorker{pool: r.pool, job: j})
 		periodic = append(periodic, river.NewPeriodicJob(river.PeriodicInterval(j.Every),
 			func() (river.JobArgs, *river.InsertOpts) {
-				// While one is waiting or running, no second one is added.
-				return args{j.Name}, &river.InsertOpts{UniqueOpts: river.UniqueOpts{ByState: []rivertype.JobState{
-					rivertype.JobStateAvailable, rivertype.JobStatePending, rivertype.JobStateRunning,
-					rivertype.JobStateRetryable, rivertype.JobStateScheduled,
-				}}}
+				return args{j.Name}, once()
 			},
 			// River forgets the schedule when the service stops, so a missed job runs now.
 			&river.PeriodicJobOpts{RunOnStart: true}))
@@ -88,6 +84,32 @@ func (r *River) Stop(ctx context.Context) error {
 	defer r.cancel()
 	if err := r.client.StopAndCancel(ctx); err != nil {
 		return fmt.Errorf("stop jobs: %w", err)
+	}
+	return nil
+}
+
+// once are the options with which no second job is added while one is waiting or running.
+func once() *river.InsertOpts {
+	return &river.InsertOpts{UniqueOpts: river.UniqueOpts{ByState: []rivertype.JobState{
+		rivertype.JobStateAvailable, rivertype.JobStatePending, rivertype.JobStateRunning,
+		rivertype.JobStateRetryable, rivertype.JobStateScheduled,
+	}}}
+}
+
+// Trigger implements Engine.
+func (r *River) Trigger(ctx context.Context, name string) error {
+	if r.client == nil {
+		return ErrWaiting
+	}
+	res, err := r.client.Insert(ctx, args{name}, once())
+	if err != nil {
+		return fmt.Errorf("start job %s: %w", name, err)
+	}
+	// After a failure it waits for its next try. Now is better. River leaves a running one alone.
+	if res.UniqueSkippedAsDuplicate {
+		if _, err := r.client.JobRetry(ctx, res.Job.ID); err != nil && !errors.Is(err, river.ErrNotFound) {
+			return fmt.Errorf("start job %s: %w", name, err)
+		}
 	}
 	return nil
 }

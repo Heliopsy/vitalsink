@@ -1,0 +1,28 @@
+/* What arrived and what failed. Colors and basic shapes come from app.css. */
+.filter { justify-self: start; display: flex; gap: .2rem; padding: .25rem; background: var(--card); border-radius: 2rem; box-shadow: var(--shade); }
+.filter a { display: flex; align-items: center; min-height: 2.5rem; padding: 0 1.2rem; border-radius: 2rem; color: var(--soft); font-size: .9rem; font-weight: 600; text-decoration: none; }
+.filter a:hover { color: var(--text); }
+.filter a[aria-current] { background: var(--accent); color: var(--on-accent); }
+.day { gap: .2rem; }
+.entries, .single { list-style: none; margin: 0; padding: 0; }
+.entries { --tone: var(--soft); }
+.entries > li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 1rem; padding: 1rem 0; border-top: 1px solid var(--line); }
+.entries > li:first-child { border-top: 0; }
+.entries > li:last-child { padding-bottom: .2rem; }
+.is-arrived { --tone: var(--good); }
+.is-partly { --tone: var(--warn); }
+.is-failed { --tone: var(--bad); }
+.sign { display: grid; place-items: center; width: 2.4rem; height: 2.4rem; border-radius: .9rem; color: var(--tone); background: color-mix(in srgb, var(--tone) 11%, var(--card)); }
+.about { display: grid; gap: .2rem; min-width: 0; }
+.line { display: flex; flex-wrap: wrap; gap: 0 .7rem; align-items: baseline; }
+.line strong { font-size: 1.05rem; letter-spacing: -.01em; }
+.state { color: var(--tone); font-size: .9rem; font-weight: 600; }
+.at { margin-left: auto; font-variant-numeric: tabular-nums; }
+.about summary { width: fit-content; padding: .5rem 0; color: var(--soft); font-size: .9rem; font-weight: 600; cursor: pointer; }
+.about summary:hover { color: var(--text); }
+.single > li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .2rem 1rem; min-height: 2.6rem; border-top: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+.single > li:has(button) { padding: .35rem 0; }
+.pager { padding-top: .4rem; }
+@media (max-width: 39.99rem) {
+  .at { margin-left: 0; flex-basis: 100%; }
+}

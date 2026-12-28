@@ -1,0 +1,44 @@
+{{define "head"}}<link rel="stylesheet" href="{{asset "history.css"}}">{{end}}
+{{define "content"}}{{with .Data}}
+<header class="opening with-button"><div><p class="back"><a href="/devices">Devices</a></p>
+<h1>Sync history</h1>
+<p class="lead">{{.Lead}}</p></div>
+<div class="row">{{if .Failed}}<form method="post" action="/devices/history/read">{{template "place" .}}<button class="quiet">Read {{if eq .Failed 1}}it{{else}}all{{end}} again</button></form>{{end}}
+{{with .Garmin}}{{if .Connected}}{{if .Due}}<span class="hint">Garmin is asked now or within 5 minutes</span>{{else}}<form method="post" action="/devices/garmin/fetch"><button>Fetch from Garmin now</button></form>{{end}}{{end}}{{end}}</div>
+</header>
+
+<nav class="filter" aria-label="Which entries">
+<a href="{{.All}}"{{if not .Problems}} aria-current="page"{{end}}>All</a>
+<a href="{{.OnlyWrong}}"{{if .Problems}} aria-current="page"{{end}}>Problems</a>
+</nav>
+
+{{$page := .}}
+{{range .Days}}<section class="card day"><h2>{{.Title}}</h2>
+<ul class="entries">{{range .Entries}}
+<li class="is-{{.State}}"><span class="sign">{{template "icon" .State}}</span>
+<div class="about"><div class="line"><strong>{{.Source}}</strong><span class="state">{{template "state" .State}}</span><span class="hint at">{{.When}}</span></div>
+<p>{{.Text}}</p>
+{{range .Notes}}<p class="hint">{{.}}</p>{{end}}
+{{if .NewKey}}<p><a href="/devices/connect/garmin/key">Enter a new key</a></p>{{end}}
+{{$source := .Source}}{{if .Failed}}<details><summary>Show {{if eq (len .Failed) 1}}it{{else}}them{{end}}</summary>
+<ul class="single">{{range .Failed}}
+<li><span>Arrived at {{.When}}</span><form method="post" action="/devices/history/read">{{template "place" $page}}<input type="hidden" name="message" value="{{.ID}}"><button class="quiet" aria-label="Read again: {{$source}}, {{.When}}">Read again</button></form></li>{{end}}
+</ul>{{if .More}}<p class="hint">And {{.More}} more. "Read all again" covers them too.</p>{{end}}</details>{{end}}
+{{if .Hours}}<details><summary>Over the day</summary>
+<ul class="single">{{range .Hours}}<li><span>{{.When}}</span><span class="hint">{{.Text}}</span></li>{{end}}</ul></details>{{end}}
+</div></li>{{end}}
+</ul></section>
+{{else}}<section class="card">{{if .Problems}}<h2>No problems{{if .Before}} before that day{{end}}</h2><p>Everything {{if .Before}}older {{end}}that arrived could be read.</p>
+{{else if .Before}}<h2>Nothing older</h2><p>This is where the history begins.</p>
+{{else}}<h2>Nothing has arrived yet</h2><p>As soon as a device sends something, you see it here.</p>
+<p><a class="button" href="/devices/connect">Connect something</a></p>{{end}}</section>{{end}}
+
+{{if or .OlderAddress .Before}}<nav class="row pager" aria-label="Pages">
+{{if .Before}}<a class="button quiet" href="{{if .Problems}}{{.OnlyWrong}}{{else}}{{.All}}{{end}}">Newest</a>{{end}}
+{{if .OlderAddress}}<a class="button quiet" href="{{.OlderAddress}}">Older</a>{{end}}
+</nav>{{end}}
+{{end}}{{end}}
+
+{{define "place"}}{{if .Problems}}<input type="hidden" name="show" value="problems">{{end}}{{if .Before}}<input type="hidden" name="before" value="{{.Before}}">{{end}}{{end}}
+
+{{define "state"}}{{if eq . "arrived"}}Arrived{{else if eq . "empty"}}Nothing new{{else if eq . "partly"}}Partly read{{else if eq . "failed"}}Failed{{else}}Waiting{{end}}{{end}}

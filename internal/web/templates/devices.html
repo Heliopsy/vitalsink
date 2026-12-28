@@ -2,7 +2,8 @@
 {{define "content"}}{{with .Data}}
 <header class="opening with-button"><div><h1>Devices</h1>
 <p class="lead">{{.Lead}}</p></div>
-<a class="button" href="/devices/connect">{{template "thing-icon" "plus"}}Connect something</a>
+<div class="row"><a class="button quiet" href="/devices/history">Sync history</a>
+<a class="button" href="/devices/connect">{{template "thing-icon" "plus"}}Connect something</a></div>
 </header>
 
 {{if or .Active .Garmin}}<ul class="links">
@@ -12,6 +13,7 @@
 <div class="when">{{if .LastData}}<strong>{{.Since}}</strong><span class="hint">last data {{.LastData}}</span>{{else}}<strong class="none">No data yet</strong><span class="hint">paired {{.Paired}}</span>{{end}}</div>
 {{if .Warning}}<p class="warning">{{.Warning}}{{if .LastContact}} Last contact {{.LastContact}}.{{end}}</p>{{end}}
 <div class="acts">{{if or .Warning (not .LastData)}}<a href="/devices/check/{{.ID}}">What to check</a>{{end}}
+{{if .Unreadable}}<a href="/devices/history?show=problems">See what failed</a>{{end}}
 <details><summary>Block</summary>
 <form method="post" action="/devices/revoke">
 <input type="hidden" name="device" value="{{.ID}}">
@@ -39,7 +41,9 @@
 <div class="when">{{if .LastData}}<strong>{{.Since}}</strong><span class="hint">fetched {{.LastData}}</span>{{else}}<strong class="none">No data yet</strong><span class="hint">the first fetch takes up to 5 minutes</span>{{end}}</div>
 {{range .Warnings}}<p class="warning">{{.}}</p>{{end}}
 <p class="hint full">History: {{.History}}. Key ends on {{.KeyEnds}}.</p>
-<div class="acts"><a href="/devices/connect/garmin/key">New key</a>
+<div class="acts">{{if .Due}}<span class="hint">Fetching now or within 5 minutes</span>{{else}}<form method="post" action="/devices/garmin/fetch"><button class="quiet">Fetch now</button></form>{{end}}
+{{if .Warnings}}<a href="/devices/history?show=problems">See what failed</a>{{end}}
+<a href="/devices/connect/garmin/key">New key</a>
 <details><summary>Disconnect</summary>
 <form method="post" action="/devices/garmin/disconnect">
 <p>The key is forgotten and nothing is fetched any more. The data stays.</p>

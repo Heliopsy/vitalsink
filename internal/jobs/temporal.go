@@ -339,6 +339,24 @@ func again(text string, delay time.Duration) error {
 	})
 }
 
+// Trigger implements Engine. A job that failed keeps its time of the next try.
+func (t *Temporal) Trigger(ctx context.Context, name string) error {
+	ctx, cancel := context.WithTimeout(ctx, statusTimeout)
+	defer cancel()
+	c, err := client.DialContext(ctx, t.options)
+	if err != nil {
+		return fmt.Errorf("%w: Temporal is not usable: %w", ErrWaiting, err)
+	}
+	defer c.Close()
+	// If it runs, once more after that, because it may have looked for work already.
+	err = c.ScheduleClient().GetHandle(ctx, temporalPrefix+name).
+		Trigger(ctx, client.ScheduleTriggerOptions{Overlap: enums.SCHEDULE_OVERLAP_POLICY_BUFFER_ONE})
+	if err != nil {
+		return fmt.Errorf("%w: start job %s: %w", ErrWaiting, name, err)
+	}
+	return nil
+}
+
 // Status implements Engine.
 func (t *Temporal) Status(ctx context.Context) ([]Status, error) {
 	rows, _ := t.pool.Query(ctx, "SELECT name, last_success_at, last_error_at, false FROM job_state ORDER BY 1")

@@ -205,3 +205,52 @@ Each person SHALL be able to download all their health data as one ZIP file from
 #### Scenario: Text of a device
 - **WHEN** a device sent a name that a spreadsheet would run as a formula
 - **THEN** the spreadsheet shows it as text, and no file name in the ZIP contains it
+
+### Requirement: Sync history
+Each person SHALL see what arrived from each of their sources, when, and whether it could be read, newest first and for each day. Failures SHALL be explained in plain words, with what to do. Messages of one source and day that ended the same way SHALL be shown together.
+
+#### Scenario: Two people
+- **WHEN** a person opens the history
+- **THEN** it shows only their own messages and fetches
+
+#### Scenario: Many small messages
+- **WHEN** a phone sent hundreds of messages on one day
+- **THEN** they are one entry with their total, and each hour can be opened
+
+#### Scenario: Only problems
+- **WHEN** a person chooses to see only problems
+- **THEN** entries that failed or were read in part stay, also those of days long ago
+
+#### Scenario: Nothing new
+- **WHEN** Garmin was asked and had nothing new, or did not answer
+- **THEN** the history shows that too
+
+### Requirement: Try again
+The app SHALL let each person fetch from Garmin at once and read their failed messages again. This SHALL NOT store a value twice, and SHALL NOT ask Garmin earlier than Garmin allowed.
+
+#### Scenario: Fetch twice
+- **WHEN** a person asks for a fetch while one waits or runs
+- **THEN** no second one is added and the page says so
+
+#### Scenario: Garmin asked to wait
+- **WHEN** a person asks for a fetch before that time
+- **THEN** nothing is sent to Garmin and the page says when it is possible
+
+#### Scenario: Still not readable
+- **WHEN** a message is read again and fails again
+- **THEN** it stays stored and in the history as failed
+
+#### Scenario: Message of somebody else
+- **WHEN** a person sends the id of a message that is not theirs
+- **THEN** nothing happens, and the answer is the same as for an id that does not exist
+
+### Requirement: Start background work
+Administrators SHALL be able to start background jobs early, with either job engine. Jobs that delete data SHALL keep to their own time.
+
+#### Scenario: Not an administrator
+- **WHEN** another person sends such a request
+- **THEN** it is refused
+
+#### Scenario: Job that deletes
+- **WHEN** an administrator asks for the job that deletes old data
+- **THEN** it is refused

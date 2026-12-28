@@ -310,6 +310,71 @@ func TestWorkSurvivesLostConnections(t *testing.T) {
 	})
 }
 
+// spec: web-app/Start background work
+func TestTrigger(t *testing.T) {
+	onEachEngine(t, func(t *testing.T, k kit) {
+		pool := testdb.Pool(t, testdb.New(t).AppURL)
+		var runs, running, most atomic.Int32
+		hold := make(chan struct{})
+		e := k.start(t, pool, Job{Name: "daily", Every: 24 * time.Hour, Run: func(context.Context) error {
+			most.Store(max(most.Load(), running.Add(1)))
+			defer running.Add(-1)
+			if runs.Add(1) == 2 {
+				<-hold
+			}
+			return nil
+		}})
+		within(t, 10*time.Second, "the first run", func() bool { return runs.Load() == 1 && k.status(t, pool, "daily").LastSuccessAt != nil })
+		time.Sleep(time.Second) // the engine still has to notice the end
+		trigger := func() {
+			t.Helper()
+			if err := e.Trigger(t.Context(), "daily"); err != nil {
+				t.Error(err)
+			}
+		}
+		trigger()
+		within(t, 10*time.Second, "a run long before its time", func() bool { return runs.Load() == 2 })
+		// Impatience adds one run at most, and never a second one at once.
+		for range 5 {
+			trigger()
+		}
+		close(hold)
+		time.Sleep(4 * time.Second)
+		if runs.Load() > 3 || most.Load() != 1 {
+			t.Errorf("%d runs, %d at once", runs.Load(), most.Load())
+		}
+		if err := e.Trigger(t.Context(), "nonsense"); err == nil {
+			t.Error("started a job that does not exist")
+		}
+	})
+}
+
+// A job that waits for a later try after a failure starts at once.
+func TestTriggerAfterAFailure(t *testing.T) {
+	t.Parallel()
+	pool := testdb.Pool(t, testdb.New(t).AppURL)
+	var runs atomic.Int32
+	r := startRiver(t, pool, Job{Name: "flaky", Every: 24 * time.Hour, Run: func(context.Context) error {
+		if runs.Add(1) == 1 {
+			return errors.New("first try fails")
+		}
+		return nil
+	}})
+	// The next try is far away then, whatever River chose.
+	retryable := func() bool {
+		tag, err := pool.Exec(t.Context(), "UPDATE river.river_job SET scheduled_at = now() + interval '1 hour' WHERE state IN ('retryable', 'available') AND attempt = 1")
+		return err == nil && tag.RowsAffected() == 1
+	}
+	within(t, 10*time.Second, "a failure", retryable)
+	if err := r.Trigger(t.Context(), "flaky"); err != nil {
+		t.Fatal(err)
+	}
+	within(t, 10*time.Second, "the next try", func() bool { return runs.Load() == 2 })
+	if err := NewRiver(pool).Trigger(t.Context(), "flaky"); !errors.Is(err, ErrWaiting) {
+		t.Errorf("not started: %v", err)
+	}
+}
+
 func TestStopWithoutJobs(t *testing.T) {
 	t.Parallel()
 	r := NewRiver(nil)

@@ -27,6 +27,10 @@ There is no option for the key itself, because it would end up in the shell hist
 
 The key belongs to one person. Garmin's terms allow personal use only.
 
+## Fetch at once
+
+**Devices**, **Fetch now** in the [web app](web-app.md#sync-history) fetches without waiting for the next hour. It keeps to the same pace of requests. While Garmin asks to wait, or within 5 minutes of the last fetch, it is refused.
+
 ## Renew
 
 `just admin status` warns from 14 days before the end. Garmin also sends an email about a week before.
@@ -101,6 +105,8 @@ The table `garmin_account` has one row per connected person. Dashboards may read
 | `unreachable`, `token_http_...` | Garmin or the network is down. The next try is in 15 minutes |
 | `<kind>_http_4..` | Garmin refuses this kind of data. The others go on |
 | `<kind>_http_5..` | Garmin failed. The next try is in 15 minutes |
+
+`garmin_run` has one row per sync, and per failed week of the import, for 90 days: when it started, how many answers were new, and the same codes. People see it as [sync history](web-app.md#sync-history).
 
 The date alone does not pause anything. Garmin's answer decides, in case the date was entered wrong.
 

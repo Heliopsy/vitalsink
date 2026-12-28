@@ -381,10 +381,12 @@ type garminState struct {
 	KeyEnds, LastData, History string
 	Since                      string
 	Warnings                   []string
+	Due                        bool // a fetch waits or runs
+	lastSuccess                *time.Time
 }
 
 func (v visitor) garminState(a garmin.Account, now time.Time) *garminState {
-	s := &garminState{Connected: true, LastData: v.clock(a.LastSuccessAt),
+	s := &garminState{Connected: true, LastData: v.clock(a.LastSuccessAt), Due: a.Due, lastSuccess: a.LastSuccessAt,
 		KeyEnds: v.show.date(a.KeyExpiresAt.UTC()), History: "complete"}
 	if !a.ImportDone {
 		s.History = "going on, back to " + v.show.date(a.ImportedFrom) + " so far"

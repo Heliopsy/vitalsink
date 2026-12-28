@@ -45,7 +45,7 @@ func Run(ctx context.Context, cfg config.Config) error {
 			return err
 		}
 	}
-	h, err := handler(pool, cfg, in)
+	h, err := handler(pool, cfg, in, engine)
 	if err != nil {
 		return err
 	}
@@ -114,7 +114,7 @@ func checkRole(ctx context.Context, pool *pgxpool.Pool) error {
 	return nil
 }
 
-func handler(pool *pgxpool.Pool, cfg config.Config, in *ingest.Ingester) (http.Handler, error) {
+func handler(pool *pgxpool.Pool, cfg config.Config, in *ingest.Ingester, engine jobs.Engine) (http.Handler, error) {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {
 		_, _ = w.Write([]byte("ok\n"))
@@ -129,7 +129,7 @@ func handler(pool *pgxpool.Pool, cfg config.Config, in *ingest.Ingester) (http.H
 		}
 		_, _ = w.Write([]byte("ok\n"))
 	})
-	if err := web.Routes(mux, pool, cfg); err != nil {
+	if err := web.Routes(mux, pool, cfg, in, engine); err != nil {
 		return nil, err
 	}
 	return mux, adapters.Mount(mux, cfg.Adapters, pool, in)
