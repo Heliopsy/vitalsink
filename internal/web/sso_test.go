@@ -261,7 +261,7 @@ func TestSSOOff(t *testing.T) {
 	cfg.SSO.Issuer = ""
 	s := newSite(t, cfg)
 	b := s.browser(t)
-	if r := b.get("/login"); strings.Contains(r.Body, "sso") || strings.Contains(r.Body, "Example ID") {
+	if r := b.get("/login"); strings.Contains(r.Body, "/login/sso") || strings.Contains(r.Body, "Example ID") {
 		t.Error("the button is there")
 	}
 	for _, path := range []string{"/login/sso", ssoCallback + "?code=x&state=y"} {

@@ -1,30 +1,18 @@
 /* Devices, and the steps to connect one. Colors and basic shapes come from app.css. */
-.opening { display: grid; gap: .6rem; padding-bottom: 1.25rem; }
-.opening > * { margin: 0; min-width: 0; }
-.opening h1 { font-size: 1rem; line-height: 1.4; font-weight: 600; letter-spacing: 0; color: var(--soft); }
-.lead { font-size: clamp(1.75rem, 1.2rem + 2.4vw, 2.75rem); line-height: 1.12; font-weight: 680; letter-spacing: -.03em; max-width: 22em; text-wrap: balance; }
-.lead .on { color: var(--soft); font-weight: 500; }
-.opening > .lead + p { margin-top: .5rem; }
-.back a { display: inline-block; padding: .3rem 0; font-weight: 600; text-decoration: none; }
-.back a:hover { text-decoration: underline; }
-.back a::before { content: "\2190"; margin-right: .45rem; }
 .intro, .prose { max-width: 42rem; }
 .prose { display: grid; gap: .6rem; }
 .warning { color: var(--warn); font-weight: 600; }
-code, pre, .code { font-family: ui-monospace, monospace; }
-code { font-size: .92em; }
-.opening .button { gap: .5rem; }
-.button .icon { width: 1.1rem; height: 1.1rem; stroke-width: 2.4; }
 .acts { display: flex; flex-wrap: wrap; gap: .25rem 1.5rem; align-items: center; }
 
 /* What is connected: one line each, what matters on the right. */
-.links { list-style: none; margin: 0; padding: 0; }
-.links > li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .4rem 1.5rem; padding: 1.3rem 0; border-top: 1px solid var(--line); }
+.links { list-style: none; margin: 0; padding: .3rem 1.5rem; background: var(--card); border-radius: var(--round); box-shadow: var(--shade); }
+.links > li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .4rem 1.5rem; padding: 1.15rem 0; border-top: 1px solid var(--line); }
+.links > li:first-child { border-top: 0; }
 .links > li > * { min-width: 0; }
 .what, .when { display: grid; align-content: start; }
-.what strong { font-size: 1.25rem; line-height: 1.35; font-weight: 650; letter-spacing: -.01em; }
+.what strong { font-size: 1.05rem; line-height: 1.35; font-weight: 650; letter-spacing: -.01em; }
 .when { text-align: right; font-variant-numeric: tabular-nums; }
-.when strong { font-size: 1.05rem; line-height: 1.6; font-weight: 650; color: var(--good); }
+.when strong { font-size: .95rem; line-height: 1.6; font-weight: 650; color: var(--good); }
 .when .none { color: var(--soft); }
 .wrong .when strong { color: var(--warn); }
 .links .warning, .links .full, .links .acts { grid-column: 1 / -1; }
@@ -34,27 +22,24 @@ code { font-size: .92em; }
 .links .acts summary:hover { color: var(--text); }
 .links .acts details[open] { flex-basis: 100%; }
 .links .acts form { display: grid; gap: .8rem; max-width: 34rem; padding: 0 0 .5rem; }
-.past { border-top: 1px solid var(--line); }
 .past > summary { padding: 1rem 0; cursor: pointer; color: var(--soft); font-weight: 600; }
 .past .what strong { font-size: 1rem; }
 
 /* What do you have? */
-.shelf { display: grid; gap: .5rem 2.5rem; padding: 1.25rem 0; border-top: 1px solid var(--line); }
-.shelf h2 { padding: .5rem 0; }
-.shelf > ul:not(.prose) { list-style: none; margin: 0; padding: 0; display: grid; gap: 0 2rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); }
-.shelf a:has(.icon) { display: flex; gap: 1rem; align-items: center; padding: .8rem .75rem; margin: 0 -.75rem; border-radius: .8rem; color: var(--text); text-decoration: none; }
-.shelf a:has(.icon):hover { background: var(--card); }
-.shelf a:has(.icon):hover strong { text-decoration: underline; }
+.shelf { display: grid; gap: .8rem; padding-top: .8rem; }
+.shelf:not(:has(.icon)) { margin-top: .8rem; padding: 1.35rem 1.5rem; background: var(--card); border-radius: var(--round); box-shadow: var(--shade); }
+.shelf > ul:not(.prose) { list-style: none; margin: 0; padding: 0; display: grid; gap: .8rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); }
+.shelf a:has(.icon) { display: flex; gap: 1rem; align-items: center; height: 100%; padding: 1rem 1.1rem; border-radius: var(--round); background: var(--card); box-shadow: var(--shade); color: var(--text); text-decoration: none; }
+.shelf a:has(.icon):hover, .ways a:hover { box-shadow: var(--shade), 0 0 0 2px color-mix(in srgb, var(--soft) 45%, transparent); }
 .shelf a > span { display: grid; }
-.shelf a strong { font-size: 1.1rem; font-weight: 650; }
-.shelf .icon { width: 2rem; height: 2rem; }
+.shelf a strong { font-size: 1rem; }
+.shelf .icon { width: 2.9rem; height: 2.9rem; padding: .6rem; border-radius: 1rem; background: var(--well); }
 ul.prose { margin: 0; padding-left: 1.2rem; }
-.ways { list-style: none; margin: 0; padding: 0; border-bottom: 1px solid var(--line); }
-.ways a { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .1rem 1rem; padding: 1.3rem 0; border-top: 1px solid var(--line); color: var(--text); text-decoration: none; }
-.ways strong { font-size: 1.35rem; font-weight: 650; letter-spacing: -.015em; }
-.ways a:hover strong { text-decoration: underline; }
+.ways { list-style: none; margin: 0; padding: 0; display: grid; gap: .8rem; }
+.ways a { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .1rem 1rem; padding: 1.2rem 1.5rem; border-radius: var(--round); background: var(--card); box-shadow: var(--shade); color: var(--text); text-decoration: none; }
+.ways strong { font-size: 1.1rem; }
 .ways span { grid-column: 1; color: var(--soft); max-width: 42rem; }
-.ways a::after { content: "\2192"; grid-area: 1 / 2 / span 2; align-self: center; font-size: 1.5rem; }
+.ways a::after { content: "\2192"; grid-area: 1 / 2 / span 2; align-self: center; font-size: 1.3rem; }
 
 /* The way of the data: stations on a line, and the sun at its end. */
 .route { list-style: none; margin: .9rem 0 0; padding: 0; display: grid; gap: .55rem; }
@@ -64,46 +49,46 @@ ul.prose { margin: 0; padding-left: 1.2rem; }
 .route .end { font-weight: 700; }
 .route .end::before { background: var(--gold); }
 
-.blocked { display: grid; gap: .5rem; padding: 1rem 1.25rem; border-radius: .6rem; background: var(--card); box-shadow: inset 4px 0 var(--warn); }
+.blocked { display: grid; gap: .5rem; padding: 1.1rem 1.5rem; border-radius: var(--round); background: color-mix(in srgb, var(--warn) 11%, var(--card)); }
 .blocked > * { max-width: 46rem; min-width: 0; }
 
-.guide { display: grid; gap: 2.5rem 4rem; grid-template-columns: minmax(0, 1fr); padding-top: 1.25rem; border-top: 1px solid var(--line); }
-.main, .more { display: grid; gap: 2.25rem; align-content: start; min-width: 0; }
+.guide { display: grid; gap: var(--gap); grid-template-columns: minmax(0, 1fr); }
+.main > section, .more > section, .main > .todo, .main > .status, .first { padding: 1.35rem 1.5rem; background: var(--card); border-radius: var(--round); box-shadow: var(--shade); }
+.main, .more { display: grid; gap: var(--gap); align-content: start; min-width: 0; }
 .main > *, .more > * { min-width: 0; }
 .guide section { display: grid; gap: .8rem; }
 .guide section > * { min-width: 0; }
-.guide h2 { font-size: 1.35rem; font-weight: 650; letter-spacing: -.015em; }
-.guide h3 { font-size: 1.1rem; line-height: 1.35; font-weight: 650; margin: 0; }
+.guide h2 { font-size: 1.1rem; }
+.guide h3 { font-size: 1rem; line-height: 1.35; font-weight: 650; margin: 0; }
 .do ul { list-style: disc; }
 .guide ul { margin: 0; padding-left: 1.2rem; display: grid; gap: .5rem; }
 .more { font-size: .95rem; }
-.todo { counter-reset: do; list-style: none; margin: .5rem 0 0; padding: 0; display: grid; gap: 2rem; }
+.todo { counter-reset: do; list-style: none; margin: 0; padding: 0; display: grid; gap: 1.75rem; }
+section > .todo { margin-top: .5rem; }
 .do { counter-increment: do; position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: .7rem; padding-left: 3.1rem; }
-.do::before { content: counter(do); position: absolute; left: 0; top: -.2rem; display: grid; place-items: center; width: 2.1rem; height: 2.1rem; border-radius: 50%; border: 1.5px solid var(--text); font-weight: 700; font-variant-numeric: tabular-nums; }
-.do:not(:last-child)::after { content: ""; position: absolute; left: 1.05rem; top: 1.9rem; bottom: -1.8rem; border-left: 1px solid var(--line); }
+.do::before { content: counter(do); position: absolute; left: 0; top: -.2rem; display: grid; place-items: center; width: 2.1rem; height: 2.1rem; border-radius: 50%; background: var(--well); font-size: .85rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.do:not(:last-child)::after { content: ""; position: absolute; left: 1.05rem; top: 1.9rem; bottom: -1.55rem; border-left: 1px solid var(--line); }
 .do form { display: grid; gap: .8rem; max-width: 26rem; }
 .do form p { display: grid; justify-items: start; }
-.do input { font-weight: 400; }
 /* Where something has to be done on this page. */
-#pair::before { background: var(--gold); border-color: var(--gold); color: #2b251d; }
-pre { margin: 0; padding: .9rem 1rem; max-height: 22rem; overflow: auto; background: var(--card); border: 1px solid var(--line); border-radius: .6rem; font-size: .85rem; line-height: 1.5; overflow-wrap: normal; tab-size: 4; }
-.command { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; background: var(--card); border: 1px solid var(--line); border-radius: .6rem; overflow: hidden; }
+#pair::before { background: var(--gold); color: var(--on-gold); }
+pre { margin: 0; padding: .9rem 1rem; max-height: 22rem; overflow: auto; background: var(--well); border-radius: 1rem; font-size: .82rem; line-height: 1.5; overflow-wrap: normal; tab-size: 4; }
+.command { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; background: var(--well); border-radius: 1rem; overflow: hidden; }
 .command .hint { padding: .5rem 1rem; }
-.command .clip { border: 0; border-radius: 0; padding: .5rem 1rem; font-weight: 600; background: none; text-decoration: underline; }
+.command .clip { border: 0; border-radius: 0; padding: .5rem 1rem; font-size: .85rem; background: none; color: var(--text); text-decoration: underline; }
 .command .clip:focus-visible, .command pre:focus-visible { outline-offset: -3px; }
 .command pre { grid-column: 1 / -1; border: 0; border-top: 1px solid var(--line); border-radius: 0; }
-.first { max-width: 42rem; padding-top: 1rem; }
+.first { max-width: 42rem; }
 .first h2 { font-size: 1.15rem; }
 .status { display: grid; gap: .5rem; }
 
-/* The code: the only thing on its page that looks like a card, because it is one to hand over. */
-.pass { align-self: start; align-content: start; justify-items: start; padding: 1.25rem; background: var(--card); border-radius: 1.1rem; box-shadow: var(--shade); border-top: 5px solid var(--gold); }
+.pass { align-self: start; align-content: start; justify-items: start; padding: 1.35rem 1.5rem; background: var(--card); border-radius: var(--round); box-shadow: var(--shade); }
 .code { font-size: clamp(1.2rem, 5.4vw, 1.6rem); line-height: 1.3; font-weight: 700; letter-spacing: .02em; white-space: nowrap; }
 .address { color: var(--text); user-select: all; }
 /* Dark on light in both modes, because scanners expect that. */
 .qr { display: block; width: 100%; max-width: 24rem; border-radius: .6rem; forced-color-adjust: none; }
 .arrival { display: grid; gap: .5rem; }
-.guide .arrival .lead { font-size: 1.35rem; line-height: 1.25; letter-spacing: -.015em; }
+.arrival .lead { font-size: 1.2rem; line-height: 1.35; font-weight: 650; letter-spacing: -.015em; color: var(--text); }
 .is-arrived .lead { color: var(--good); }
 .is-unreadable .lead, .is-quiet .lead { color: var(--warn); }
 
@@ -119,15 +104,12 @@ pre { margin: 0; padding: .9rem 1rem; max-height: 22rem; overflow: auto; backgro
   .route li:not(:last-child)::after { left: .7rem; right: 0; top: calc(.55rem - 1px); height: 0; border-left: 0; border-top: 2px solid var(--text); }
 }
 @media (min-width: 46rem) {
-  .guide.pairing { grid-template-columns: 18rem minmax(0, 1fr); gap: 2.5rem; }
+  .guide.pairing { grid-template-columns: 18rem minmax(0, 1fr); gap: var(--gap); }
   .pairing .code { font-size: 1.35rem; }
 }
 @media (min-width: 60rem) {
-  .shelf { grid-template-columns: 13rem minmax(0, 1fr); }
-  .shelf h2 { padding: .9rem 0; }
-  .guide { grid-template-columns: minmax(0, 1fr) 19rem; padding-top: 2rem; }
-  .guide.pairing { grid-template-columns: 25rem minmax(0, 1fr); gap: 4rem; }
+  .guide { grid-template-columns: minmax(0, 1fr) 21rem; align-items: start; }
+  .guide.pairing { grid-template-columns: 25rem minmax(0, 1fr); gap: var(--gap); }
   .pairing .code { font-size: 1.6rem; }
-  .more { padding-left: 2rem; border-left: 1px solid var(--line); }
   .pass { position: sticky; top: 5rem; }
 }

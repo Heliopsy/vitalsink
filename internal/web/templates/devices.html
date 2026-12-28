@@ -1,8 +1,8 @@
 {{define "head"}}<link rel="stylesheet" href="{{asset "connect.css"}}">{{end}}
 {{define "content"}}{{with .Data}}
-<header class="opening"><h1>Devices</h1>
-<p class="lead">{{.Lead}}</p>
-<p><a class="button" href="/devices/connect">{{template "thing-icon" "plus"}}Connect something</a></p>
+<header class="opening with-button"><div><h1>Devices</h1>
+<p class="lead">{{.Lead}}</p></div>
+<a class="button" href="/devices/connect">{{template "thing-icon" "plus"}}Connect something</a>
 </header>
 
 {{if or .Active .Garmin}}<ul class="links">

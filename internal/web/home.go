@@ -18,7 +18,7 @@ func (a *app) homeRoutes() error {
 		"id": "/", "start_url": "/", "scope": "/", "display": "standalone", "lang": "en",
 		"name": "vitalsink", "short_name": "vitalsink", "description": "Your health data, on your own server.",
 		// --ground of the light mode. A manifest has no second colour for the dark one.
-		"background_color": "#f6f2ea", "theme_color": "#f6f2ea",
+		"background_color": "#f2f3f7", "theme_color": "#f2f3f7",
 		"icons": []icon{
 			{a.assets["icon.svg"], "any", "image/svg+xml", "any"},
 			{a.assets["icon-192.png"], "192x192", "image/png", "any"},

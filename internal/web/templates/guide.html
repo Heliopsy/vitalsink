@@ -1,8 +1,8 @@
 {{define "head"}}<link rel="stylesheet" href="{{asset "connect.css"}}"><script src="{{asset "connect.js"}}" defer></script>{{end}}
 {{define "content"}}{{with .Data}}
 <header class="opening"><p class="back">{{if gt (len .Thing.Ways) 1}}<a href="/devices/connect/{{.Thing.Slug}}">{{.Thing.Title}}</a>{{else}}<a href="/devices/connect">What do you have?</a>{{end}}</p>
-<h1>Connect{{if .Garmin}}{{if .Garmin.Connected}}ed{{end}}{{end}}</h1>
-<p class="lead">{{.Thing.Title}}{{if gt (len .Thing.Ways) 1}} <span class="on">{{if .KeyForm}}with a key{{else}}{{if .Client.Phone}}with {{end}}{{.Way.Title}}{{end}}</span>{{end}}</p>
+<h1>Connect{{if .Garmin}}{{if .Garmin.Connected}}ed{{end}}{{end}}: {{.Thing.Title}}</h1>
+{{if gt (len .Thing.Ways) 1}}<p class="lead">{{if .KeyForm}}With a key{{else}}{{if .Client.Phone}}With {{end}}{{.Way.Title}}{{end}}</p>{{end}}
 <ol class="route" aria-label="The way of your data">{{if ne .Thing.Slug "script"}}<li>{{.Thing.Title}}</li>{{end}}{{range .Way.Route}}<li>{{.}}</li>{{end}}<li class="end">vitalsink</li></ol>
 </header>
 
