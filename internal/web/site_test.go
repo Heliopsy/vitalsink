@@ -19,7 +19,7 @@ import (
 
 // site is the app on a database of its own, with the people anna and ben.
 type site struct {
-	URL        string
+	URL, Owner string
 	App, Admin *pgxpool.Pool
 	passwords  map[string]string
 }
@@ -27,7 +27,7 @@ type site struct {
 func newSite(t *testing.T, cfg config.Config) *site {
 	t.Helper()
 	d := testdb.New(t)
-	s := &site{App: testdb.Pool(t, d.AppURL), Admin: testdb.Pool(t, d.AdminURL), passwords: map[string]string{}}
+	s := &site{Owner: d.OwnerURL, App: testdb.Pool(t, d.AppURL), Admin: testdb.Pool(t, d.AdminURL), passwords: map[string]string{}}
 	for _, name := range []string{"anna", "ben"} {
 		if err := identity.CreateTenant(t.Context(), s.Admin, name, "Europe/Berlin"); err != nil {
 			t.Fatal(err)

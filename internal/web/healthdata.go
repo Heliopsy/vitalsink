@@ -1,0 +1,519 @@
+package web
+
+import (
+	"cmp"
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"math"
+	"slices"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+)
+
+// metric says how a figure of the catalogue is named and written for people.
+type metric struct {
+	Name, Unit string
+	Digits     int
+	Page, Icon string
+	Total      bool    // counted over the day, so today is not complete
+	Divide     float64 // from the unit of the catalogue to the one shown
+	Span       float64 // least height of the scale of its chart
+	Sparse     bool    // not measured every day
+	Steps      []float64
+}
+
+var metrics = map[string]metric{
+	"sleep_duration":           {Name: "Time asleep", Page: "sleep", Icon: "sleep", Total: true, Steps: []float64{30, 60, 120, 180, 240}},
+	"sleep_score":              {Name: "Sleep score", Unit: "points", Page: "sleep", Icon: "sleep", Span: 20},
+	"resting_heart_rate":       {Name: "Resting pulse", Unit: "bpm", Page: "heart", Icon: "heart", Span: 12},
+	"heart_rate":               {Name: "Pulse", Unit: "bpm", Page: "heart", Icon: "heart", Span: 20},
+	"hrv_rmssd":                {Name: "HRV", Unit: "ms", Page: "heart", Icon: "wave", Span: 20},
+	"hrv_sdnn":                 {Name: "HRV", Unit: "ms", Page: "heart", Icon: "wave", Span: 20},
+	"vo2_max":                  {Name: "VO2 max", Digits: 1, Page: "heart", Icon: "heart", Span: 6, Sparse: true},
+	"blood_pressure_systolic":  {Name: "Blood pressure, upper value", Unit: "mmHg", Page: "heart", Icon: "heart", Span: 40, Sparse: true},
+	"blood_pressure_diastolic": {Name: "Blood pressure, lower value", Unit: "mmHg", Page: "heart", Icon: "heart", Span: 40, Sparse: true},
+	"steps":                    {Name: "Steps", Page: "activity", Icon: "activity", Total: true},
+	"distance":                 {Name: "Distance", Unit: "km", Digits: 1, Divide: 1000, Page: "activity", Icon: "activity", Total: true},
+	"floors":                   {Name: "Floors", Page: "activity", Icon: "activity", Total: true},
+	"active_energy":            {Name: "Active energy", Unit: "kcal", Page: "activity", Icon: "activity", Total: true},
+	"moderate_activity":        {Name: "Moderate", Page: "activity", Icon: "activity", Total: true, Steps: []float64{15, 30, 60, 120}},
+	"vigorous_activity":        {Name: "Vigorous", Page: "activity", Icon: "activity", Total: true, Steps: []float64{15, 30, 60, 120}},
+	"workout_duration":         {Name: "Workout time", Page: "activity", Icon: "activity", Total: true, Steps: []float64{15, 30, 60, 120}},
+	"weight":                   {Name: "Weight", Unit: "kg", Digits: 1, Page: "body", Icon: "body", Span: 3, Sparse: true},
+	"body_fat":                 {Name: "Body fat", Unit: "%", Digits: 1, Page: "body", Icon: "body", Span: 4, Sparse: true},
+	"muscle_mass":              {Name: "Muscle mass", Unit: "kg", Digits: 1, Page: "body", Icon: "body", Span: 4, Sparse: true},
+	"lean_mass":                {Name: "Lean mass", Unit: "kg", Digits: 1, Page: "body", Icon: "body", Span: 4, Sparse: true},
+	"body_water":               {Name: "Body water", Unit: "%", Digits: 1, Page: "body", Icon: "body", Span: 4, Sparse: true},
+	"oxygen_saturation":        {Name: "Blood oxygen", Unit: "%", Digits: 1, Page: "body", Icon: "drop", Span: 6},
+	"respiratory_rate":         {Name: "Breathing rate", Unit: "a minute", Digits: 1, Page: "body", Icon: "wave", Span: 5},
+	"body_temperature":         {Name: "Body temperature", Unit: "°C", Digits: 1, Page: "body", Icon: "drop", Span: 2, Sparse: true},
+	"skin_temperature_change":  {Name: "Skin temperature change", Unit: "°C", Digits: 1, Page: "body", Icon: "drop", Span: 2},
+	"blood_glucose":            {Name: "Blood glucose", Unit: "mmol/L", Digits: 1, Page: "body", Icon: "drop", Span: 4, Sparse: true},
+	"stress":                   {Name: "Stress", Unit: "points", Page: "body", Icon: "wave", Span: 30},
+	"body_battery":             {Name: "Body Battery", Unit: "points", Page: "body", Icon: "wave", Span: 40},
+	"hydration":                {Name: "Drinks", Unit: "L", Digits: 1, Divide: 1000, Page: "body", Icon: "drop", Total: true},
+}
+
+// minutes reports whether the figure is a length of time.
+func (m metric) minutes() bool { return m.Steps != nil }
+
+func (m metric) shown(v float64) float64 {
+	if m.Divide != 0 {
+		return v / m.Divide
+	}
+	return v
+}
+
+// plain writes a value without its unit, format with it.
+func (m metric) plain(v float64) string {
+	if m.minutes() {
+		return duration(v)
+	}
+	return number(m.shown(v), m.Digits)
+}
+
+func (m metric) format(v float64) string {
+	return m.plain(v) + m.ending()
+}
+
+func (m metric) ending() string {
+	if m.Unit == "%" || m.Unit == "" {
+		return m.Unit
+	}
+	return " " + m.Unit
+}
+
+func (m metric) axis(v, most float64) string {
+	if m.minutes() {
+		return hours(v)
+	}
+	return short(v, most)
+}
+
+// about writes the size of a change with two digits that count.
+func (m metric) about(v float64) string {
+	v = math.Abs(v)
+	if m.minutes() {
+		return duration(max(v, 1))
+	}
+	v = m.shown(v)
+	digits := 0
+	if v > 0 {
+		digits = max(1-int(math.Floor(math.Log10(v))), 0)
+		// One digit more than the metric is measured with is the most that makes sense.
+		digits = min(digits, m.Digits+1)
+		p := math.Pow10(max(digits, 0))
+		if v >= 100 {
+			p = math.Pow10(1 - int(math.Floor(math.Log10(v))))
+		}
+		v = math.Round(v*p) / p
+	}
+	s := number(v, digits)
+	if strings.Contains(s, ".") {
+		s = strings.TrimRight(strings.TrimRight(s, "0"), ".")
+	}
+	return s + m.ending()
+}
+
+// query reads for one page. Days are counted from today: 0 is today, -1 yesterday.
+type query struct {
+	ctx   context.Context
+	tx    pgx.Tx
+	today time.Time // the date of the person, as midnight UTC
+	zone  *time.Location
+}
+
+func newQuery(ctx context.Context, tx pgx.Tx, v visitor) query {
+	zone := v.location()
+	y, m, d := time.Now().In(zone).Date()
+	return query{ctx, tx, time.Date(y, m, d, 0, 0, 0, 0, time.UTC), zone}
+}
+
+func (q query) date(day int) time.Time { return q.today.AddDate(0, 0, day) }
+
+type figure struct{ Value, Min, Max float64 }
+
+type days map[int]figure
+
+func (d days) value(day int) float64 {
+	if f, ok := d[day]; ok {
+		return f.Value
+	}
+	return none
+}
+
+// daily returns the figures of the source that is shown for each day.
+func (q query) daily(from, to int, names ...string) (map[string]days, error) {
+	rows, _ := q.tx.Query(q.ctx, `SELECT metric, day - $1::date, coalesce(avg, sum), coalesce(min, sum), coalesce(max, sum)
+		FROM combined_day WHERE metric = ANY($2) AND day BETWEEN $3::date AND $4::date`, q.today, names, q.date(from), q.date(to))
+	out := map[string]days{}
+	for _, n := range names {
+		out[n] = days{}
+	}
+	var name string
+	var day int
+	var f figure
+	_, err := pgx.ForEachRow(rows, []any{&name, &day, &f.Value, &f.Min, &f.Max}, func() error {
+		out[name][day] = f
+		return nil
+	})
+	return out, err
+}
+
+// latest returns the last day with data of each metric.
+func (q query) latest(names ...string) (map[string]int, error) {
+	rows, _ := q.tx.Query(q.ctx, `SELECT m.name, x.day - $1::date FROM metric m CROSS JOIN LATERAL (
+			SELECT day FROM summary s WHERE s.metric_id = m.id AND s.hour_at IS NULL AND s.day <= $1::date ORDER BY day DESC LIMIT 1) x
+		WHERE m.name = ANY($2)`, q.today, names)
+	out := map[string]int{}
+	var name string
+	var day int
+	_, err := pgx.ForEachRow(rows, []any{&name, &day}, func() error {
+		out[name] = day
+		return nil
+	})
+	return out, err
+}
+
+// usual is the normal range of one metric, from the insight of that name.
+type usual struct {
+	Low, Median, High float64
+	Missing           int // more days needed until there is one
+}
+
+// normal returns the range that belongs to each day, calculated from the 30 days before it.
+func (q query) normal(from, to int, names ...string) (map[string]map[int]usual, error) {
+	rows, _ := q.tx.Query(q.ctx, `SELECT subject, day - $1::date, (r->>'low')::float8, (r->>'median')::float8, (r->>'high')::float8, coalesce((r->>'missing_days')::int, 0)
+		FROM (SELECT subject, day, result->'days_30' AS r FROM insight
+			WHERE name = 'normal_range' AND subject = ANY($2) AND day BETWEEN $3::date AND $4::date) x`, q.today, names, q.date(from), q.date(to))
+	out := map[string]map[int]usual{}
+	for _, n := range names {
+		out[n] = map[int]usual{}
+	}
+	var name string
+	var day int
+	var low, median, high *float64
+	var u usual
+	_, err := pgx.ForEachRow(rows, []any{&name, &day, &low, &median, &high, &u.Missing}, func() error {
+		if low != nil && median != nil && high != nil {
+			u.Low, u.Median, u.High = *low, *median, *high
+			out[name][day] = u
+		} else if u.Missing > 0 {
+			out[name][day] = usual{Low: none, Median: none, High: none, Missing: u.Missing}
+		}
+		return nil
+	})
+	return out, err
+}
+
+// trends returns the change per week of the metrics with a clear direction.
+func (q query) trends() (map[string]float64, error) {
+	rows, _ := q.tx.Query(q.ctx, `SELECT subject, (result->>'per_week')::float8 FROM insight
+		WHERE name = 'trend' AND day > $1::date - 4 AND result->>'direction' IN ('rising', 'falling') AND result->>'per_week' IS NOT NULL
+		ORDER BY day`, q.today)
+	out := map[string]float64{}
+	var name string
+	var v float64
+	_, err := pgx.ForEachRow(rows, []any{&name, &v}, func() error {
+		out[name] = v
+		return nil
+	})
+	return out, err
+}
+
+func (m metric) trend(perWeek float64) string {
+	word := "Falling"
+	if perWeek > 0 {
+		word = "Rising"
+	}
+	return fmt.Sprintf("%s over the last 12 weeks, by about %s a week.", word, m.about(perWeek))
+}
+
+type unusual struct {
+	Metric        string
+	Day           int
+	Value, Median float64
+	High          bool
+}
+
+func (q query) unusual(from int) ([]unusual, error) {
+	rows, _ := q.tx.Query(q.ctx, `SELECT subject, day - $1::date, (result->>'value')::float8, (result->>'median')::float8, result->>'direction' = 'high'
+		FROM insight WHERE name = 'unusual_days' AND day >= $2::date AND result ? 'direction' ORDER BY day DESC`, q.today, q.date(from))
+	return pgx.CollectRows(rows, pgx.RowToStructByPos[unusual])
+}
+
+// session is a night or a workout. The times are what the clock of the person showed.
+type session struct {
+	ID         int64
+	Source     int64
+	Activity   string
+	Day        int
+	From, To   time.Time
+	Start, End time.Time
+	Curve      bool
+	Totals     map[string]float64
+	Stages     map[string]float64 // minutes
+}
+
+func (s session) minutes() float64 { return s.End.Sub(s.Start).Minutes() }
+
+const localTimes = `CASE WHEN s.offset_minutes IS NULL THEN s.start_at AT TIME ZONE t.time_zone ELSE s.start_at AT TIME ZONE 'UTC' + s.offset_minutes * interval '1 minute' END,
+	CASE WHEN s.offset_minutes IS NULL THEN s.end_at AT TIME ZONE t.time_zone ELSE s.end_at AT TIME ZONE 'UTC' + s.offset_minutes * interval '1 minute' END`
+
+// once removes what a second device recorded of the same night or workout. The first one
+// stays, so sort by preference before. The rule is the one of the insights.
+func once(all []session) []session {
+	out := all[:0:0]
+	near := map[int][]session{}
+	for _, s := range all {
+		same := func(o session) bool {
+			shorter := min(s.End.Sub(s.Start), o.End.Sub(o.Start))
+			from, to := s.Start, s.End
+			if o.Start.After(from) {
+				from = o.Start
+			}
+			if o.End.Before(to) {
+				to = o.End
+			}
+			return to.Sub(from) > shorter/2
+		}
+		if slices.ContainsFunc(near[s.Day-1], same) || slices.ContainsFunc(near[s.Day], same) || slices.ContainsFunc(near[s.Day+1], same) {
+			continue
+		}
+		near[s.Day] = append(near[s.Day], s)
+		out = append(out, s)
+	}
+	slices.SortFunc(out, func(a, b session) int { return b.Start.Compare(a.Start) })
+	return out
+}
+
+// byPreference sorts what several sources recorded: with a pulse curve first, then from the
+// source that is shown for the day, then the longer one. This is not part of the queries,
+// because PostgreSQL expects too few sessions and would search the days again for each.
+func (q query) byPreference(list []session, metric string, from, to int) error {
+	rows, _ := q.tx.Query(q.ctx, "SELECT day - $1::date, source_id FROM combined_day WHERE metric = $2 AND day BETWEEN $3::date AND $4::date",
+		q.today, metric, q.date(from), q.date(to))
+	shown := map[int]int64{}
+	var day int
+	var source int64
+	if _, err := pgx.ForEachRow(rows, []any{&day, &source}, func() error {
+		shown[day] = source
+		return nil
+	}); err != nil {
+		return err
+	}
+	last := func(b bool) int {
+		if b {
+			return 1
+		}
+		return 0
+	}
+	slices.SortFunc(list, func(a, b session) int {
+		return cmp.Or(last(!a.Curve)-last(!b.Curve), last(shown[a.Day] != a.Source)-last(shown[b.Day] != b.Source),
+			cmp.Compare(a.Source, b.Source), cmp.Compare(b.minutes(), a.minutes()), cmp.Compare(a.ID, b.ID))
+	})
+	return nil
+}
+
+// nights returns the sleep that ended on the given days, naps included, newest first.
+func (q query) nights(from, to int) ([]session, error) {
+	const day = "local_day(s.end_at, s.offset_minutes, t.time_zone)"
+	rows, _ := q.tx.Query(q.ctx, `SELECT s.id, s.source_id, `+day+` - $1::date, `+localTimes+`, s.start_at, s.end_at, s.details->'totals', g.names, g.minutes
+		FROM session s JOIN tenant t ON t.id = s.tenant_id
+		CROSS JOIN LATERAL (SELECT array_agg(stage) AS names, array_agg(m) AS minutes FROM (
+			SELECT stage, sum(extract(epoch FROM end_at - start_at))::float8 / 60 AS m FROM session_stage g
+			WHERE g.tenant_id = s.tenant_id AND g.session_id = s.id AND g.deleted_at IS NULL GROUP BY stage) x) g
+		WHERE s.kind = 'sleep' AND s.deleted_at IS NULL AND s.end_at > $2::date - 1 AND s.end_at < $3::date + 2 AND `+day+` BETWEEN $2::date AND $3::date`, q.today, q.date(from), q.date(to))
+	all, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (s session, err error) {
+		var totals []byte
+		var names []string
+		var minutes []float64
+		if err := r.Scan(&s.ID, &s.Source, &s.Day, &s.From, &s.To, &s.Start, &s.End, &totals, &names, &minutes); err != nil {
+			return s, err
+		}
+		s.Totals, s.Stages = numbers(totals), map[string]float64{}
+		for i, n := range names {
+			s.Stages[n] = minutes[i]
+		}
+		if len(names) == 0 {
+			// Some sources give the sum of each stage but not when it was.
+			for _, n := range []string{"deep", "light", "rem", "awake"} {
+				if v, ok := s.Totals[n+"_s"]; ok {
+					s.Stages[n] = v / 60
+				}
+			}
+		}
+		return s, nil
+	})
+	if err == nil {
+		err = q.byPreference(all, "sleep_duration", from, to)
+	}
+	return once(all), err
+}
+
+// numbers reads the totals of a session. A source could send anything, so all but numbers is left out.
+func numbers(body []byte) map[string]float64 {
+	var all map[string]any
+	out := map[string]float64{}
+	if json.Unmarshal(body, &all) != nil {
+		return out
+	}
+	for k, v := range all {
+		if f, ok := v.(float64); ok {
+			out[k] = f
+		}
+	}
+	return out
+}
+
+type stagePart struct {
+	Stage         string
+	From, Minutes float64 // from the start of the night
+}
+
+func (q query) stages(id int64) ([]stagePart, error) {
+	rows, _ := q.tx.Query(q.ctx, `SELECT g.stage, extract(epoch FROM g.start_at - s.start_at)::float8 / 60, extract(epoch FROM g.end_at - g.start_at)::float8 / 60
+		FROM session s JOIN session_stage g ON g.tenant_id = s.tenant_id AND g.session_id = s.id
+		WHERE s.id = $1 AND g.deleted_at IS NULL ORDER BY g.start_at`, id)
+	return pgx.CollectRows(rows, pgx.RowToStructByPos[stagePart])
+}
+
+// workouts returns those that started on the given days, newest first, without their totals:
+// these are stored together with the curve and slow to read.
+func (q query) workouts(from, to int) ([]session, error) {
+	const day = "local_day(s.start_at, s.offset_minutes, t.time_zone)"
+	rows, _ := q.tx.Query(q.ctx, `SELECT s.id, s.source_id, coalesce(s.activity, ''), `+day+` - $1::date, `+localTimes+`, s.start_at, s.end_at,
+			coalesce(cardinality(h.seconds), 0) > 0 AS curve
+		FROM session s JOIN tenant t ON t.id = s.tenant_id
+		LEFT JOIN workout_heart_rate h ON h.tenant_id = s.tenant_id AND h.session_id = s.id
+		WHERE s.kind = 'workout' AND s.deleted_at IS NULL AND s.start_at > $2::date - 1 AND s.start_at < $3::date + 2 AND `+day+` BETWEEN $2::date AND $3::date`, q.today, q.date(from), q.date(to))
+	all, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (s session, err error) {
+		return s, r.Scan(&s.ID, &s.Source, &s.Activity, &s.Day, &s.From, &s.To, &s.Start, &s.End, &s.Curve)
+	})
+	if err == nil {
+		err = q.byPreference(all, "workout_duration", from, to)
+	}
+	return once(all), err
+}
+
+func (q query) addTotals(list []session) error {
+	ids := []int64{}
+	for _, s := range list {
+		ids = append(ids, s.ID)
+	}
+	rows, _ := q.tx.Query(q.ctx, "SELECT id, details->'totals' FROM session WHERE id = ANY($1)", ids)
+	totals := map[int64]map[string]float64{}
+	var id int64
+	var body []byte
+	_, err := pgx.ForEachRow(rows, []any{&id, &body}, func() error {
+		totals[id] = numbers(body)
+		return nil
+	})
+	for i := range list {
+		list[i].Totals = totals[list[i].ID]
+	}
+	return err
+}
+
+type moment struct {
+	T     *float64 `json:"t"`
+	HR    *float64 `json:"hr"`
+	Speed *float64 `json:"speed"`
+	Alt   *float64 `json:"alt"`
+}
+
+type workout struct {
+	session
+	Device string
+	Points []moment
+	Zones  []float64 // minutes in zones 1 to 5
+	MaxHR  int
+}
+
+// workout returns false if the person has no workout with this id.
+func (q query) workout(id int64) (w workout, ok bool, err error) {
+	var totals, points, zones []byte
+	err = q.tx.QueryRow(q.ctx, `SELECT s.id, coalesce(s.activity, ''), local_day(s.start_at, s.offset_minutes, t.time_zone) - $2::date, `+localTimes+`, s.start_at, s.end_at,
+			coalesce(nullif(o.device, ''), nullif(o.app, ''), o.provider), s.details->'totals', s.details->'curve',
+			(SELECT i.result FROM insight i WHERE i.name = 'workout_zones' AND i.subject = s.id::text ORDER BY i.day DESC LIMIT 1)
+		FROM session s JOIN tenant t ON t.id = s.tenant_id JOIN source o ON o.tenant_id = s.tenant_id AND o.id = s.source_id
+		WHERE s.id = $1 AND s.kind = 'workout' AND s.deleted_at IS NULL`, id, q.today).
+		Scan(&w.ID, &w.Activity, &w.Day, &w.From, &w.To, &w.Start, &w.End, &w.Device, &totals, &points, &zones)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return w, false, nil
+	}
+	if err != nil {
+		return w, false, err
+	}
+	w.Totals = numbers(totals)
+	// A curve in an unknown form is shown as no curve.
+	if json.Unmarshal(points, &w.Points) != nil {
+		w.Points = nil
+	}
+	w.Points = slices.DeleteFunc(w.Points, func(p moment) bool { return p.T == nil || *p.T < 0 })
+	slices.SortStableFunc(w.Points, func(a, b moment) int { return cmp.Compare(*a.T, *b.T) })
+	var z struct {
+		Max     int       `json:"max_heart_rate"`
+		Minutes []float64 `json:"zone_min"`
+	}
+	if json.Unmarshal(zones, &z) == nil && len(z.Minutes) == 5 {
+		w.Zones, w.MaxHR = z.Minutes, z.Max
+	}
+	return w, true, nil
+}
+
+// problems returns what stops new data from arriving, in short sentences.
+func (q query) problems() ([]string, error) {
+	var out []string
+	// Late compared with how often the source usually sends. After a month it is no news any
+	// more, most likely the device is no longer used.
+	rows, _ := q.tx.Query(q.ctx, `SELECT coalesce(nullif(o.device, ''), nullif(o.app, ''), o.provider), x.last - $1::date
+		FROM (SELECT source_id, max(day) AS last, (max(day) - min(day))::float8 / nullif(count(DISTINCT day) - 1, 0) AS gap
+			FROM summary WHERE hour_at IS NULL AND day > $1::date - 60 GROUP BY source_id) x
+		JOIN source o ON o.id = x.source_id
+		WHERE $1::date - x.last > greatest(2, 2 * x.gap) AND $1::date - x.last <= 30 ORDER BY x.last DESC`, q.today)
+	var name string
+	var day int
+	_, err := pgx.ForEachRow(rows, []any{&name, &day}, func() error {
+		out = append(out, fmt.Sprintf("Nothing new from %s since %s.", name, q.date(day).Format("2 January")))
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	var paused bool
+	var ends time.Time
+	err = q.tx.QueryRow(q.ctx, "SELECT paused, key_expires_at FROM garmin_account").Scan(&paused, &ends)
+	switch {
+	case errors.Is(err, pgx.ErrNoRows):
+	case err != nil:
+		return nil, err
+	case !ends.After(time.Now()):
+		out = append(out, "The Garmin key has ended.")
+	case paused:
+		out = append(out, "Garmin is paused until you enter a new key.")
+	case time.Until(ends) < 14*24*time.Hour:
+		left := int(math.Ceil(time.Until(ends).Hours() / 24))
+		out = append(out, "The Garmin key ends in "+plural(left, "day")+".")
+	}
+	return out, nil
+}
+
+func plural(n int, word string) string {
+	if n != 1 {
+		word += "s"
+	}
+	return strconv.Itoa(n) + " " + word
+}
+
+// state says whether there is any data, or data that waits for its first summary.
+func (q query) state() (some, waiting bool, err error) {
+	err = q.tx.QueryRow(q.ctx, `SELECT EXISTS (SELECT FROM summary) OR EXISTS (SELECT FROM session WHERE deleted_at IS NULL),
+		EXISTS (SELECT FROM dirty_period)`).Scan(&some, &waiting)
+	return some, waiting, err
+}

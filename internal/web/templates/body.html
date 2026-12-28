@@ -1,0 +1,7 @@
+{{define "head"}}{{template "health-head"}}{{end}}
+{{define "content"}}{{with .Data}}<header class="page"><h1>Body</h1></header>
+{{template "periods" .Period}}
+{{template "charts" .}}
+{{if .Cards}}<h2 class="section">Also measured</h2><div class="tiles even">{{range .Cards}}{{template "small-card" .}}{{end}}</div>
+{{with .Table}}{{template "card-table" .}}{{end}}{{end}}
+{{end}}{{end}}
