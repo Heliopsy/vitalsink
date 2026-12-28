@@ -13,11 +13,11 @@ import (
 	"github.com/jackc/pgx/v5"
 	"rsc.io/qr"
 
-	"github.com/thereisnotime/vitalsink/internal/adapters/garmin"
-	"github.com/thereisnotime/vitalsink/internal/adapters/healthbridge"
-	"github.com/thereisnotime/vitalsink/internal/adapters/healthlog"
-	"github.com/thereisnotime/vitalsink/internal/identity"
-	"github.com/thereisnotime/vitalsink/internal/pairing"
+	"github.com/heliopsy/vitalsink/internal/adapters/garmin"
+	"github.com/heliopsy/vitalsink/internal/adapters/healthbridge"
+	"github.com/heliopsy/vitalsink/internal/adapters/healthlog"
+	"github.com/heliopsy/vitalsink/internal/identity"
+	"github.com/heliopsy/vitalsink/internal/pairing"
 )
 
 const codePage = "/devices/code"

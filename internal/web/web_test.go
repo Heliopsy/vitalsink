@@ -13,9 +13,9 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 
-	"github.com/thereisnotime/vitalsink/internal/config"
-	"github.com/thereisnotime/vitalsink/internal/db"
-	"github.com/thereisnotime/vitalsink/internal/identity"
+	"github.com/heliopsy/vitalsink/internal/config"
+	"github.com/heliopsy/vitalsink/internal/db"
+	"github.com/heliopsy/vitalsink/internal/identity"
 )
 
 // spec: web-app/Sign-in

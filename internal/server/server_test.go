@@ -12,10 +12,10 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/thereisnotime/vitalsink/internal/config"
-	"github.com/thereisnotime/vitalsink/internal/ingest"
-	"github.com/thereisnotime/vitalsink/internal/jobs"
-	"github.com/thereisnotime/vitalsink/internal/testdb"
+	"github.com/heliopsy/vitalsink/internal/config"
+	"github.com/heliopsy/vitalsink/internal/ingest"
+	"github.com/heliopsy/vitalsink/internal/jobs"
+	"github.com/heliopsy/vitalsink/internal/testdb"
 )
 
 func get(t *testing.T, h http.Handler, path string) *httptest.ResponseRecorder {

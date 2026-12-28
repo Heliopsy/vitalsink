@@ -7,9 +7,9 @@ import (
 
 	"rsc.io/qr"
 
-	"github.com/thereisnotime/vitalsink/internal/adapters/healthbridge"
-	"github.com/thereisnotime/vitalsink/internal/adapters/healthlog"
-	"github.com/thereisnotime/vitalsink/internal/identity"
+	"github.com/heliopsy/vitalsink/internal/adapters/healthbridge"
+	"github.com/heliopsy/vitalsink/internal/adapters/healthlog"
+	"github.com/heliopsy/vitalsink/internal/identity"
 )
 
 // ErrNoLink is for adapters without a phone app.

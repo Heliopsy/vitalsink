@@ -11,13 +11,13 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/thereisnotime/vitalsink/internal/adapters"
-	"github.com/thereisnotime/vitalsink/internal/config"
-	"github.com/thereisnotime/vitalsink/internal/db"
-	"github.com/thereisnotime/vitalsink/internal/ingest"
-	"github.com/thereisnotime/vitalsink/internal/jobs"
-	"github.com/thereisnotime/vitalsink/internal/summary"
-	"github.com/thereisnotime/vitalsink/internal/testdb"
+	"github.com/heliopsy/vitalsink/internal/adapters"
+	"github.com/heliopsy/vitalsink/internal/config"
+	"github.com/heliopsy/vitalsink/internal/db"
+	"github.com/heliopsy/vitalsink/internal/ingest"
+	"github.com/heliopsy/vitalsink/internal/jobs"
+	"github.com/heliopsy/vitalsink/internal/summary"
+	"github.com/heliopsy/vitalsink/internal/testdb"
 )
 
 // The parsers of the running service are global. This one turns the body into the name of a

@@ -16,8 +16,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/thereisnotime/vitalsink/internal/ingest"
-	"github.com/thereisnotime/vitalsink/internal/testdb"
+	"github.com/heliopsy/vitalsink/internal/ingest"
+	"github.com/heliopsy/vitalsink/internal/testdb"
 )
 
 var received = time.Date(2026, 6, 10, 12, 0, 0, 0, time.UTC)

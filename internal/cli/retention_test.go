@@ -6,8 +6,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/thereisnotime/vitalsink/internal/db"
-	"github.com/thereisnotime/vitalsink/internal/testdb"
+	"github.com/heliopsy/vitalsink/internal/db"
+	"github.com/heliopsy/vitalsink/internal/testdb"
 )
 
 // spec: summaries/Retention is opt-in

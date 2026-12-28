@@ -19,8 +19,8 @@ import (
 	"github.com/muktihari/fit/profile/mesgdef"
 	"github.com/muktihari/fit/profile/typedef"
 
-	"github.com/thereisnotime/vitalsink/internal/ingest"
-	"github.com/thereisnotime/vitalsink/internal/testdb"
+	"github.com/heliopsy/vitalsink/internal/ingest"
+	"github.com/heliopsy/vitalsink/internal/testdb"
 )
 
 const (

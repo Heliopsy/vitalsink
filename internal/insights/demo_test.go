@@ -4,10 +4,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/thereisnotime/vitalsink/internal/adapters/generic"
-	"github.com/thereisnotime/vitalsink/internal/demo"
-	"github.com/thereisnotime/vitalsink/internal/ingest"
-	"github.com/thereisnotime/vitalsink/internal/summary"
+	"github.com/heliopsy/vitalsink/internal/adapters/generic"
+	"github.com/heliopsy/vitalsink/internal/demo"
+	"github.com/heliopsy/vitalsink/internal/ingest"
+	"github.com/heliopsy/vitalsink/internal/summary"
 )
 
 // The whole way from uploads to insights, with the patterns named in internal/demo.

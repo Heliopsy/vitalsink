@@ -17,11 +17,11 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/thereisnotime/vitalsink/internal/adapters"
-	"github.com/thereisnotime/vitalsink/internal/adapters/generic"
-	"github.com/thereisnotime/vitalsink/internal/identity"
-	"github.com/thereisnotime/vitalsink/internal/ingest"
-	"github.com/thereisnotime/vitalsink/internal/testdb"
+	"github.com/heliopsy/vitalsink/internal/adapters"
+	"github.com/heliopsy/vitalsink/internal/adapters/generic"
+	"github.com/heliopsy/vitalsink/internal/identity"
+	"github.com/heliopsy/vitalsink/internal/ingest"
+	"github.com/heliopsy/vitalsink/internal/testdb"
 )
 
 type fixture struct {

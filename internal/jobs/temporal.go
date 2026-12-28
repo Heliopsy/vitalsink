@@ -23,7 +23,7 @@ import (
 	"go.temporal.io/sdk/worker"
 	"go.temporal.io/sdk/workflow"
 
-	"github.com/thereisnotime/vitalsink/internal/config"
+	"github.com/heliopsy/vitalsink/internal/config"
 )
 
 const (

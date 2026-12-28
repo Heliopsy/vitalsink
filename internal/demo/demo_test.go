@@ -5,8 +5,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/thereisnotime/vitalsink/internal/adapters/generic"
-	"github.com/thereisnotime/vitalsink/internal/ingest"
+	"github.com/heliopsy/vitalsink/internal/adapters/generic"
+	"github.com/heliopsy/vitalsink/internal/ingest"
 )
 
 func TestMessagesAreValidAndRepeatable(t *testing.T) {

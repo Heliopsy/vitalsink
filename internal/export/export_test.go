@@ -9,12 +9,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/thereisnotime/vitalsink/internal/adapters"
-	"github.com/thereisnotime/vitalsink/internal/demo"
-	"github.com/thereisnotime/vitalsink/internal/identity"
-	"github.com/thereisnotime/vitalsink/internal/ingest"
-	"github.com/thereisnotime/vitalsink/internal/summary"
-	"github.com/thereisnotime/vitalsink/internal/testdb"
+	"github.com/heliopsy/vitalsink/internal/adapters"
+	"github.com/heliopsy/vitalsink/internal/demo"
+	"github.com/heliopsy/vitalsink/internal/identity"
+	"github.com/heliopsy/vitalsink/internal/ingest"
+	"github.com/heliopsy/vitalsink/internal/summary"
+	"github.com/heliopsy/vitalsink/internal/testdb"
 )
 
 // spec: tenancy/Tenant administration

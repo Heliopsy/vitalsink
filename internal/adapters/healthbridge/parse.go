@@ -6,7 +6,7 @@ import (
 	"slices"
 	"time"
 
-	"github.com/thereisnotime/vitalsink/internal/ingest"
+	"github.com/heliopsy/vitalsink/internal/ingest"
 )
 
 const (

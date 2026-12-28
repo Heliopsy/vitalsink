@@ -12,8 +12,8 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"golang.org/x/term"
 
-	"github.com/thereisnotime/vitalsink/internal/adapters/garmin"
-	"github.com/thereisnotime/vitalsink/internal/config"
+	"github.com/heliopsy/vitalsink/internal/adapters/garmin"
+	"github.com/heliopsy/vitalsink/internal/config"
 )
 
 const garminUsage = `

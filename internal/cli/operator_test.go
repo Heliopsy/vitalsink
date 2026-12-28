@@ -9,9 +9,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/thereisnotime/vitalsink/internal/cli"
-	"github.com/thereisnotime/vitalsink/internal/identity"
-	"github.com/thereisnotime/vitalsink/internal/testdb"
+	"github.com/heliopsy/vitalsink/internal/cli"
+	"github.com/heliopsy/vitalsink/internal/identity"
+	"github.com/heliopsy/vitalsink/internal/testdb"
 )
 
 func run(t *testing.T, stdin string, args ...string) (string, error) {

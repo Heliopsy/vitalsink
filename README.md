@@ -1,6 +1,6 @@
 # vitalsink
 
-[![CI](https://github.com/thereisnotime/vitalsink/actions/workflows/ci.yml/badge.svg)](https://github.com/thereisnotime/vitalsink/actions/workflows/ci.yml)
+[![CI](https://github.com/heliopsy/vitalsink/actions/workflows/ci.yml/badge.svg)](https://github.com/heliopsy/vitalsink/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
 Your health data from every device, on your own server.
@@ -46,7 +46,7 @@ flowchart LR
 Needs Linux, rootless Podman with Docker Compose, `just` and `openssl`. Details are in [Install](docs/install.md).
 
 ```sh
-git clone https://github.com/thereisnotime/vitalsink.git
+git clone https://github.com/heliopsy/vitalsink.git
 cd vitalsink
 just up
 just admin tenant add --time-zone Europe/Berlin anna
@@ -76,4 +76,4 @@ More in [Security](docs/security.md).
 
 vitalsink is not a medical device and gives no medical advice. It is not affiliated with any company named here.
 
-[MIT license](LICENSE)
+vitalsink is an open source product of [Heliopsy](https://heliopsy.cc), under the [MIT license](LICENSE).

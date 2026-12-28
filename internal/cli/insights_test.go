@@ -4,7 +4,7 @@ import (
 	"regexp"
 	"testing"
 
-	"github.com/thereisnotime/vitalsink/internal/testdb"
+	"github.com/heliopsy/vitalsink/internal/testdb"
 )
 
 // spec: insights/Selectable insights

@@ -6,7 +6,7 @@ import (
 	"os"
 	"strings"
 
-	"github.com/thereisnotime/vitalsink/internal/dashboards"
+	"github.com/heliopsy/vitalsink/internal/dashboards"
 )
 
 // Config holds every setting. Each URL uses a different database role.

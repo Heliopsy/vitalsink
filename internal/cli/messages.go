@@ -11,10 +11,10 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/thereisnotime/vitalsink/internal/adapters"
-	"github.com/thereisnotime/vitalsink/internal/config"
-	"github.com/thereisnotime/vitalsink/internal/identity"
-	"github.com/thereisnotime/vitalsink/internal/ingest"
+	"github.com/heliopsy/vitalsink/internal/adapters"
+	"github.com/heliopsy/vitalsink/internal/config"
+	"github.com/heliopsy/vitalsink/internal/identity"
+	"github.com/heliopsy/vitalsink/internal/ingest"
 )
 
 const replayUsage = `  replay <tenant>                          parse stored messages again, limited by

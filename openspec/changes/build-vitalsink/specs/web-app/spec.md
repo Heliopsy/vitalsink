@@ -89,3 +89,35 @@ The app SHALL support the same optional identity provider as the dashboards, wit
 #### Scenario: Group changed
 - **WHEN** a person loses a group at the provider
 - **THEN** an open session ends within a day, and the next sign-in is refused
+
+### Requirement: Any day
+The today page SHALL also open for any earlier day, with links to the day before and after. It SHALL compare that day only with what was usual then.
+
+#### Scenario: Look back
+- **WHEN** a person opens a day in the past
+- **THEN** its values, normal ranges and unusual results of that day are shown, and nothing that came later
+
+#### Scenario: Impossible day
+- **WHEN** the day in the address is in the future or not a date
+- **THEN** the page for today opens
+
+### Requirement: The week at a glance
+The today page SHALL compare the last 7 days with the 7 days before for sleep, steps and workout time, and say how many days had data.
+
+#### Scenario: Too few days
+- **WHEN** one of the two weeks has fewer than 4 days with data
+- **THEN** no comparison is made for that value
+
+### Requirement: Values that move together
+The app SHALL show the stored links between metrics with the number of days behind them, and say that a link is not a cause.
+
+#### Scenario: No links
+- **WHEN** no link passed the test
+- **THEN** the page says so and invents none
+
+### Requirement: On the home screen
+Phones SHALL be able to add the app to the home screen. The app SHALL NOT keep health data on the phone for use without a connection.
+
+#### Scenario: Server away
+- **WHEN** the app is opened from the home screen and the server cannot be reached
+- **THEN** no earlier health data is shown

@@ -11,7 +11,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/thereisnotime/vitalsink/internal/identity"
+	"github.com/heliopsy/vitalsink/internal/identity"
 )
 
 // One query per kind of line. Ids of sources and sessions stay, because lines refer to them.

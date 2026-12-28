@@ -6,9 +6,9 @@ import (
 
 	"rsc.io/qr"
 
-	"github.com/thereisnotime/vitalsink/internal/adapters/healthbridge"
-	"github.com/thereisnotime/vitalsink/internal/adapters/healthlog"
-	"github.com/thereisnotime/vitalsink/internal/pairing"
+	"github.com/heliopsy/vitalsink/internal/adapters/healthbridge"
+	"github.com/heliopsy/vitalsink/internal/adapters/healthlog"
+	"github.com/heliopsy/vitalsink/internal/pairing"
 )
 
 // pairingLink returns what a phone app opens to pair, and the same as a QR code.

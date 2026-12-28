@@ -8,7 +8,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/thereisnotime/vitalsink/internal/web"
+	"github.com/heliopsy/vitalsink/internal/web"
 )
 
 const webUsage = `

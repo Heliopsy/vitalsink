@@ -9,8 +9,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/thereisnotime/vitalsink/internal/db"
-	"github.com/thereisnotime/vitalsink/internal/identity"
+	"github.com/heliopsy/vitalsink/internal/db"
+	"github.com/heliopsy/vitalsink/internal/identity"
 )
 
 // The functions in this file need the operator role, or the transaction of the tenant.

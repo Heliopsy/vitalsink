@@ -18,13 +18,13 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/thereisnotime/vitalsink/internal/adapters"
-	"github.com/thereisnotime/vitalsink/internal/adapters/healthlog"
-	"github.com/thereisnotime/vitalsink/internal/db"
-	"github.com/thereisnotime/vitalsink/internal/identity"
-	"github.com/thereisnotime/vitalsink/internal/ingest"
-	"github.com/thereisnotime/vitalsink/internal/summary"
-	"github.com/thereisnotime/vitalsink/internal/testdb"
+	"github.com/heliopsy/vitalsink/internal/adapters"
+	"github.com/heliopsy/vitalsink/internal/adapters/healthlog"
+	"github.com/heliopsy/vitalsink/internal/db"
+	"github.com/heliopsy/vitalsink/internal/identity"
+	"github.com/heliopsy/vitalsink/internal/ingest"
+	"github.com/heliopsy/vitalsink/internal/summary"
+	"github.com/heliopsy/vitalsink/internal/testdb"
 )
 
 // phone behaves like the app: same addresses, headers, envelope and compression.

@@ -5,4 +5,4 @@ formatters:
   enable: [gofmt, goimports]
   settings:
     goimports:
-      local-prefixes: [github.com/thereisnotime/vitalsink]
+      local-prefixes: [github.com/heliopsy/vitalsink]

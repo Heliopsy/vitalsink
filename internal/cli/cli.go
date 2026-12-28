@@ -8,9 +8,9 @@ import (
 	"io"
 	"runtime/debug"
 
-	"github.com/thereisnotime/vitalsink/internal/config"
-	"github.com/thereisnotime/vitalsink/internal/db"
-	"github.com/thereisnotime/vitalsink/internal/server"
+	"github.com/heliopsy/vitalsink/internal/config"
+	"github.com/heliopsy/vitalsink/internal/db"
+	"github.com/heliopsy/vitalsink/internal/server"
 )
 
 const usage = `usage: vitalsink <command>

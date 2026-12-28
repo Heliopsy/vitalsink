@@ -13,7 +13,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/thereisnotime/vitalsink/internal/db"
+	"github.com/heliopsy/vitalsink/internal/db"
 )
 
 type day struct {

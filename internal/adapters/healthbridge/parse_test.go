@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/thereisnotime/vitalsink/internal/ingest"
+	"github.com/heliopsy/vitalsink/internal/ingest"
 )
 
 type object = map[string]any

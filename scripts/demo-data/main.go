@@ -17,7 +17,7 @@ import (
 	"time"
 	_ "time/tzdata" // the machine may have no time zones
 
-	"github.com/thereisnotime/vitalsink/internal/demo"
+	"github.com/heliopsy/vitalsink/internal/demo"
 )
 
 const (

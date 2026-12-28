@@ -14,8 +14,8 @@ import (
 
 	"golang.org/x/sys/unix"
 
-	"github.com/thereisnotime/vitalsink/internal/cli"
-	"github.com/thereisnotime/vitalsink/internal/testdb"
+	"github.com/heliopsy/vitalsink/internal/cli"
+	"github.com/heliopsy/vitalsink/internal/testdb"
 )
 
 const garminKey = "synthetic-garmin-key"

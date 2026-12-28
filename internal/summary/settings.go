@@ -8,7 +8,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 
-	"github.com/thereisnotime/vitalsink/internal/db"
+	"github.com/heliopsy/vitalsink/internal/db"
 )
 
 // The functions in this file need the operator role, or the transaction of the tenant.

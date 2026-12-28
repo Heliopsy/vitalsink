@@ -15,9 +15,9 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/thereisnotime/vitalsink/internal/insights"
-	"github.com/thereisnotime/vitalsink/internal/retention"
-	"github.com/thereisnotime/vitalsink/internal/summary"
+	"github.com/heliopsy/vitalsink/internal/insights"
+	"github.com/heliopsy/vitalsink/internal/retention"
+	"github.com/heliopsy/vitalsink/internal/summary"
 )
 
 // One night may fail before somebody is warned, as in "vitalsink status".

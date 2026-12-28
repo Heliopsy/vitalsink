@@ -11,8 +11,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/thereisnotime/vitalsink/internal/identity"
-	"github.com/thereisnotime/vitalsink/internal/testdb"
+	"github.com/heliopsy/vitalsink/internal/identity"
+	"github.com/heliopsy/vitalsink/internal/testdb"
 )
 
 func gzipped(t *testing.T, s string) []byte {

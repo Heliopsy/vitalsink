@@ -23,8 +23,8 @@ import (
 	"go.temporal.io/sdk/client"
 	"google.golang.org/protobuf/encoding/protojson"
 
-	"github.com/thereisnotime/vitalsink/internal/config"
-	"github.com/thereisnotime/vitalsink/internal/testdb"
+	"github.com/heliopsy/vitalsink/internal/config"
+	"github.com/heliopsy/vitalsink/internal/testdb"
 )
 
 func newTemporal(t *testing.T, pool *pgxpool.Pool, cfg config.Temporal) *Temporal {

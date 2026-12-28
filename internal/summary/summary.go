@@ -10,7 +10,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/thereisnotime/vitalsink/internal/db"
+	"github.com/heliopsy/vitalsink/internal/db"
 )
 
 // batch is the work of one transaction: marked days of one source and metric in one month.

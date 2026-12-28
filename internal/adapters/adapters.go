@@ -9,12 +9,12 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/thereisnotime/vitalsink/internal/adapters/garmin"
-	"github.com/thereisnotime/vitalsink/internal/adapters/generic"
-	"github.com/thereisnotime/vitalsink/internal/adapters/healthbridge"
-	"github.com/thereisnotime/vitalsink/internal/adapters/healthlog"
-	"github.com/thereisnotime/vitalsink/internal/identity"
-	"github.com/thereisnotime/vitalsink/internal/ingest"
+	"github.com/heliopsy/vitalsink/internal/adapters/garmin"
+	"github.com/heliopsy/vitalsink/internal/adapters/generic"
+	"github.com/heliopsy/vitalsink/internal/adapters/healthbridge"
+	"github.com/heliopsy/vitalsink/internal/adapters/healthlog"
+	"github.com/heliopsy/vitalsink/internal/identity"
+	"github.com/heliopsy/vitalsink/internal/ingest"
 )
 
 // Parsers holds one entry per adapter. A disabled adapter keeps its parser, so that its

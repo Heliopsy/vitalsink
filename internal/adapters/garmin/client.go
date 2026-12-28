@@ -19,7 +19,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/thereisnotime/vitalsink/internal/db"
+	"github.com/heliopsy/vitalsink/internal/db"
 )
 
 // Fixed on purpose: a setting could send keys and health data to another host.

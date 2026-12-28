@@ -21,7 +21,7 @@ Without `--no-install-recommends`, the second line also installs Docker. The las
 ## Start
 
 ```sh
-git clone https://github.com/thereisnotime/vitalsink.git
+git clone https://github.com/heliopsy/vitalsink.git
 cd vitalsink
 just up
 ```

@@ -19,7 +19,7 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/thereisnotime/vitalsink/internal/db"
+	"github.com/heliopsy/vitalsink/internal/db"
 )
 
 // Adapters are the sources a device can be paired with. Garmin is missing because it uses a key.

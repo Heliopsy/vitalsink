@@ -8,7 +8,7 @@ import (
 	"os/signal"
 	"syscall"
 
-	"github.com/thereisnotime/vitalsink/internal/cli"
+	"github.com/heliopsy/vitalsink/internal/cli"
 )
 
 func main() {

@@ -13,15 +13,15 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/thereisnotime/vitalsink/internal/adapters"
-	"github.com/thereisnotime/vitalsink/internal/adapters/garmin"
-	"github.com/thereisnotime/vitalsink/internal/config"
-	"github.com/thereisnotime/vitalsink/internal/ingest"
-	"github.com/thereisnotime/vitalsink/internal/insights"
-	"github.com/thereisnotime/vitalsink/internal/jobs"
-	"github.com/thereisnotime/vitalsink/internal/retention"
-	"github.com/thereisnotime/vitalsink/internal/summary"
-	"github.com/thereisnotime/vitalsink/internal/web"
+	"github.com/heliopsy/vitalsink/internal/adapters"
+	"github.com/heliopsy/vitalsink/internal/adapters/garmin"
+	"github.com/heliopsy/vitalsink/internal/config"
+	"github.com/heliopsy/vitalsink/internal/ingest"
+	"github.com/heliopsy/vitalsink/internal/insights"
+	"github.com/heliopsy/vitalsink/internal/jobs"
+	"github.com/heliopsy/vitalsink/internal/retention"
+	"github.com/heliopsy/vitalsink/internal/summary"
+	"github.com/heliopsy/vitalsink/internal/web"
 )
 
 // Run serves until ctx is cancelled, then lets open requests finish and cancels running jobs.

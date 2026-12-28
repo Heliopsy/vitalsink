@@ -1,4 +1,4 @@
-module github.com/thereisnotime/vitalsink
+module github.com/heliopsy/vitalsink
 
 go 1.27.5
 

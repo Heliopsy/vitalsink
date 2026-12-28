@@ -20,7 +20,7 @@ import (
 	"github.com/coreos/go-oidc/v3/oidc"
 	"github.com/coreos/go-oidc/v3/oidc/oidctest"
 
-	"github.com/thereisnotime/vitalsink/internal/config"
+	"github.com/heliopsy/vitalsink/internal/config"
 )
 
 // fakeProvider signs in whoever asks, with the claims that a test sets.

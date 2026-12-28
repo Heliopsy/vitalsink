@@ -17,7 +17,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"golang.org/x/oauth2"
 
-	"github.com/thereisnotime/vitalsink/internal/config"
+	"github.com/heliopsy/vitalsink/internal/config"
 )
 
 const (

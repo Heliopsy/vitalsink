@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/thereisnotime/vitalsink/internal/ingest"
+	"github.com/heliopsy/vitalsink/internal/ingest"
 )
 
 // Name is the adapter's name in raw_message.

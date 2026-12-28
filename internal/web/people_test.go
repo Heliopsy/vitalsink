@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/thereisnotime/vitalsink/internal/config"
+	"github.com/heliopsy/vitalsink/internal/config"
 )
 
 var passwordPattern = regexp.MustCompile(`class="code">([A-Z2-7]{26})<`)

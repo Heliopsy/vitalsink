@@ -98,6 +98,13 @@ Added after the first plan, because Grafana shows charts but cannot pair a phone
 - One login per tenant. Its name is the tenant name.
 - An administrator can set a new password for somebody and could then sign in as them. The operator of the server can read everything anyway. The other sessions of that person end, so it is noticed.
 
+### 16. Look of the web app
+
+- One sentence at the top of each page says what matters. Numbers come second, charts third.
+- vitalsink has its own mark and accent colour, because a teal square with a white line already belongs to another product of Heliopsy. The colours of the four areas stay, and always come with an icon and a name.
+- Tables stay for everybody who cannot use a chart, but behind one small control per card.
+- No web fonts, no libraries and no service worker. A service worker would keep health data on the phone.
+
 ## Risks / Trade-offs
 
 - **An app changes its format** → recorded sample messages in tests, unknown fields kept in the archive, app version pinned on Android.

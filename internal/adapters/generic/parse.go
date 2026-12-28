@@ -10,7 +10,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/thereisnotime/vitalsink/internal/ingest"
+	"github.com/heliopsy/vitalsink/internal/ingest"
 )
 
 // Format is the name and version every message carries. An incompatible change gets a new number.

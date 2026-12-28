@@ -3,7 +3,7 @@ package db_test
 import (
 	"testing"
 
-	"github.com/thereisnotime/vitalsink/internal/testdb"
+	"github.com/heliopsy/vitalsink/internal/testdb"
 )
 
 // spec: health-data/Local time

@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/thereisnotime/vitalsink/internal/testdb"
+	"github.com/heliopsy/vitalsink/internal/testdb"
 )
 
 // The tenant is what matters. A Grafana that is down only delays the dashboards.

@@ -12,7 +12,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/thereisnotime/vitalsink/internal/insights"
+	"github.com/heliopsy/vitalsink/internal/insights"
 )
 
 const insightsUsage = `

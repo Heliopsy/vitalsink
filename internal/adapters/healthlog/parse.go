@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/thereisnotime/vitalsink/internal/ingest"
+	"github.com/heliopsy/vitalsink/internal/ingest"
 )
 
 // provider covers everything from Health Connect. Record ids are unique within it, also

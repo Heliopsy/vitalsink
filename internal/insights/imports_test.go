@@ -19,7 +19,7 @@ func TestNoWayOut(t *testing.T) {
 	allowed := []string{"bytes", "cmp", "context", "crypto/sha256", "encoding/binary", "encoding/json", "errors", "fmt", "hash",
 		"maps", "math", "math/bits", "slices", "strconv", "time",
 		"github.com/jackc/pgx/v5", "github.com/jackc/pgx/v5/pgxpool",
-		"github.com/thereisnotime/vitalsink/internal/db", "github.com/thereisnotime/vitalsink/internal/identity"}
+		"github.com/heliopsy/vitalsink/internal/db", "github.com/heliopsy/vitalsink/internal/identity"}
 	checked := 0
 	for _, name := range files {
 		if strings.HasSuffix(name, "_test.go") {
