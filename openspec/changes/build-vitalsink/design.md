@@ -133,6 +133,17 @@ Added after the first plan, because Grafana shows charts but cannot pair a phone
 - The compiler runs on the machine that builds and writes the program for the other processor. Nothing is emulated.
 - The version tag of an image is never moved. `latest` follows the newest version, and nothing in this repository uses it.
 
+### 21. Nickname and shared pictures
+
+- The nickname is for the person's own pages and pictures only. Everything that identifies somebody keeps the user name, so a nickname cannot be used to pose as another person.
+- Pictures are made on the server in Go, so that they look the same on every device and work without JavaScript. The page would otherwise need a canvas, and browsers draw that differently. They are made for each request and never stored.
+- What is drawn is one plain structure. It has no field for the user name, a device or the server, so none of them can slip in.
+- Charts are drawn from the same figures as on the page. A new chart can be shared without more code.
+- Sharing goes through the share sheet of the browser, with the file and nothing else. A public link was ruled out: it would put health data on an address that anybody can open.
+- The route loses at least 400 m at each end, more on long ones, and every other part near these places. North stays up, because a turned route is no longer the person's own. Somebody who knows the area could recognise it, so the page says that.
+- Go cannot read the font of the pages. Two fixed weights of it are stored for the pictures. They have no emoji, so these are left out. A nickname in a script that the font lacks cannot be shown, and the page says so.
+- `golang.org/x/image` reads the font and fills shapes. It is by the Go authors, under the BSD license, and makes no network calls.
+
 ## Risks / Trade-offs
 
 - **An app changes its format** → recorded sample messages in tests, unknown fields kept in the archive, app version pinned on Android.

@@ -366,3 +366,60 @@ Administrators SHALL be able to start background jobs early, with either job eng
 #### Scenario: Job that deletes
 - **WHEN** an administrator asks for the job that deletes old data
 - **THEN** it is refused
+
+### Requirement: Nickname
+Each person SHALL be able to choose a nickname in any language. Their own pages SHALL show it instead of the user name. Sign-in, single sign-on, operator commands and the list of people for administrators SHALL keep the user name.
+
+#### Scenario: Nickname chosen
+- **WHEN** a person saves a nickname
+- **THEN** the header, the menu and the letter beside it show the nickname, and the person still signs in with the user name
+
+#### Scenario: Nickname removed
+- **WHEN** a person saves an empty nickname
+- **THEN** their pages show the user name again
+
+#### Scenario: Characters that deceive
+- **WHEN** a nickname has control characters, characters that change the direction of text, nothing visible, or more than 40 characters
+- **THEN** it is refused with the reason, and the old one stays
+
+#### Scenario: Name of somebody else
+- **WHEN** a person takes the user name of another person as nickname
+- **THEN** administrators still see both people under their user names
+
+### Requirement: Share a picture
+The app SHALL make a picture of a card, a chart, a workout or a summary for the signed-in person, who can download it without JavaScript or hand it to another app where the browser can do that. The person SHALL see the picture before. The server SHALL NOT publish anything, and SHALL NOT offer addresses that work without the session.
+
+#### Scenario: Preview
+- **WHEN** a person chooses to share something
+- **THEN** the page shows the picture with the chosen look, shape and details, and the download is the same picture
+
+#### Scenario: Somebody else's data
+- **WHEN** a person opens the address of a picture of another person's workout, or without a session
+- **THEN** they get no picture of it, and the answer is the same as for a workout that does not exist
+
+#### Scenario: True summaries
+- **WHEN** the app offers a summary, such as the best day of the week, a row of nights or the most steps in a day
+- **THEN** it is calculated from the person's own data, names its basis, and is left out with too little data
+
+#### Scenario: Many requests
+- **WHEN** a person asks for many pictures at once
+- **THEN** only a few are made at the same time, and the others wait or are refused
+
+### Requirement: Private pictures
+A picture SHALL hold nothing about the person or the server that its preview does not show. The user name, the names of devices and the address of the server SHALL never be in it. The nickname, dates and times, and the shape of a route SHALL only be in it when the person ticks them, and nothing is ticked at first.
+
+#### Scenario: Nickname ticked
+- **WHEN** a person ticks the nickname
+- **THEN** the picture shows it, and without the tick the same picture has no name
+
+#### Scenario: No nickname
+- **WHEN** a person has no nickname
+- **THEN** the tick cannot be used, and the page leads to the settings and never offers the user name
+
+#### Scenario: Route of a workout
+- **WHEN** a person ticks the route
+- **THEN** the picture shows its shape without map, place or scale, and without the parts near the start and the end
+
+#### Scenario: Hidden information
+- **WHEN** somebody examines the file
+- **THEN** it has no text, time or program name in its metadata, and its file name says nothing about the person
