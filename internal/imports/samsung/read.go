@@ -18,6 +18,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/heliopsy/vitalsink/internal/imports/keep"
 	"github.com/heliopsy/vitalsink/internal/ingest"
 )
 
@@ -50,7 +51,7 @@ type (
 		Tables  []table                    `json:"tables,omitempty"`
 		Files   map[string]json.RawMessage `json:"files,omitempty"`   // by the name in the row
 		Devices map[string]device          `json:"devices,omitempty"` // by deviceuuid
-		Unread  map[string]int             `json:"unread,omitempty"`  // left out, and how often
+		Unread  map[string]int             `json:"unread,omitempty"`  // not stored, and how often
 	}
 	table struct {
 		Name    string     `json:"name"`
@@ -83,11 +84,11 @@ func Detect(fsys fs.FS) bool {
 	return found
 }
 
-// Read passes the tables with known health data on as messages of about 1 MB, always the
-// same ones for the same export. Other tables are only counted.
+// Read passes the tables and their JSON files on as messages of about 1 MB, always the same
+// ones for the same export. Tables that are not about health are only counted.
 func Read(ctx context.Context, fsys fs.FS, emit func(ingest.Message) error) error {
 	r := reader{ctx: ctx, fsys: fsys, emit: emit, files: map[string][]string{},
-		devices: map[string]device{}, sleeps: map[string]table{}, unread: map[string]int{}}
+		used: map[string]bool{}, devices: map[string]device{}, sleeps: map[string]table{}, unread: map[string]int{}}
 	err := fs.WalkDir(fsys, ".", func(name string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
@@ -114,6 +115,7 @@ type reader struct {
 	fsys    fs.FS
 	emit    func(ingest.Message) error
 	files   map[string][]string // paths by table
+	used    map[string]bool     // JSON files that are in a message with their row
 	devices map[string]device
 	sleeps  map[string]table // the row of each sleep, for the messages with its stages
 	unread  map[string]int
@@ -179,15 +181,76 @@ func (r *reader) all() error {
 		}
 	}
 
-	for name := range r.files {
-		if tables[name].parse != nil || slices.Contains(silent, name) {
+	for _, name := range slices.Sorted(maps.Keys(r.files)) {
+		if name == steps || name == deviceTable || slices.Contains(order, name) {
 			continue
 		}
-		if err := r.rows(name, func(table, string) error { r.unread[name]++; return nil }); err != nil {
+		err := r.rows(name, func(t table, dir string) error {
+			if personal(name) || strings.HasSuffix(name, profileTable) && !profileKeys.MatchString(view(t).get("key")) {
+				r.unread[name]++
+				return nil
+			}
+			if slices.Contains(again, name) {
+				t.Name += " (the same values once more)"
+			}
+			return r.add(t, dir, "")
+		})
+		if err != nil {
+			return err
+		}
+		if err := r.flush(); err != nil {
 			return err
 		}
 	}
-	return nil
+	return r.others()
+}
+
+// profileTable has one row for each fact about the person. Only those about the body are kept.
+const profileTable = "health.user_profile"
+
+var profileKeys = regexp.MustCompile(`(?i)sex|gender|birth|height|weight`)
+
+// personal tables are about the app and other people, not about health.
+func personal(name string) bool {
+	for _, word := range []string{"social", "preferences", "notification", "badge", "permission", "leaderboard", "public_challenge", "message"} {
+		if strings.Contains(name, word) {
+			return true
+		}
+	}
+	return false
+}
+
+// others keeps the files that no row above has brought in: curves of other tables, and what
+// is too large or damaged to belong to its row.
+func (r *reader) others() error {
+	k := keep.Files{FS: r.fsys, Emit: func(m ingest.Message) error {
+		m.Adapter = Name
+		return r.emit(m)
+	}}
+	err := fs.WalkDir(r.fsys, ".", func(name string, d fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if err := r.ctx.Err(); err != nil || d.IsDir() || r.used[name] || fileName.MatchString(d.Name()) || strings.HasPrefix(d.Name(), ".") {
+			return err
+		}
+		// The folder in front has the date of the export in its name.
+		id, table := d.Name(), "files"
+		for _, part := range strings.Split(path.Dir(name), "/") {
+			if strings.HasPrefix(part, "com.samsung.") {
+				id, table = part+"/"+d.Name(), part
+			}
+		}
+		if personal(table) || strings.HasSuffix(table, profileTable) {
+			r.unread[table+" (files)"]++
+			return nil
+		}
+		return k.Add(name, id, table+" (files)")
+	})
+	if err != nil {
+		return err
+	}
+	return k.Flush()
 }
 
 // rows calls each with a table of one row and the folder of its file.
@@ -273,15 +336,18 @@ func (r *reader) add(t table, dir, sleep string) error {
 		if name == "" {
 			continue
 		}
-		body, err := r.json(dir, t.Name, name)
+		body, found, err := r.json(dir, t.Name, name)
 		if err != nil {
 			return err
 		}
 		if body == nil {
-			r.unread[t.Name+"."+column+" (no readable file)"]++
-			continue
+			if found == "" {
+				r.unread[t.Name+"."+column+" (its file is missing)"]++
+			}
+			continue // others keeps it as it is
 		}
 		files[name] = body
+		r.used[found] = true
 		size += len(body)
 	}
 	if r.count > 0 && (r.size+size > maxMessage || r.count >= maxRows) {
@@ -322,35 +388,41 @@ func (r *reader) put(t table) {
 	r.open.Tables = append(r.open.Tables, table{t.Name, t.Columns, slices.Clone(t.Rows)})
 }
 
-// json returns nil for a file that is missing or useless.
-func (r *reader) json(dir, table, name string) (json.RawMessage, error) {
+// json returns the content of a file and its path. The content is nil if it is useless, and
+// the path is empty if there is none.
+func (r *reader) json(dir, table, name string) (json.RawMessage, string, error) {
 	if !jsonName.MatchString(name) {
-		return nil, nil
+		return nil, "", nil
 	}
 	folder := path.Join(dir, "jsons", table)
-	f, err := r.fsys.Open(path.Join(folder, name[:1], name))
+	found := path.Join(folder, name[:1], name)
+	f, err := r.fsys.Open(found)
 	if errors.Is(err, fs.ErrNotExist) {
-		f, err = r.fsys.Open(path.Join(folder, name))
+		found = path.Join(folder, name)
+		f, err = r.fsys.Open(found)
 	}
-	if errors.Is(err, fs.ErrNotExist) || damaged(err) {
-		return nil, nil
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil, "", nil
+	}
+	if damaged(err) {
+		return nil, found, nil
 	}
 	if err != nil {
-		return nil, err
+		return nil, "", err
 	}
 	defer func() { _ = f.Close() }()
 	body, err := io.ReadAll(io.LimitReader(f, maxFile+1))
 	if damaged(err) {
-		return nil, nil
+		return nil, found, nil
 	}
 	if err != nil {
-		return nil, err
+		return nil, "", err
 	}
 	body = bytes.TrimPrefix(body, []byte("\ufeff"))
 	if len(body) > maxFile || !json.Valid(body) {
-		return nil, nil
+		return nil, found, nil
 	}
-	return body, nil
+	return body, found, nil
 }
 
 func (r *reader) flush() error {

@@ -10,13 +10,18 @@ import (
 	"io"
 	"io/fs"
 	"maps"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/heliopsy/vitalsink/internal/db"
+	"github.com/heliopsy/vitalsink/internal/imports/apple"
 	"github.com/heliopsy/vitalsink/internal/imports/google"
+	"github.com/heliopsy/vitalsink/internal/imports/keep"
+	"github.com/heliopsy/vitalsink/internal/imports/samsung"
+	"github.com/heliopsy/vitalsink/internal/imports/xiaomi"
 	"github.com/heliopsy/vitalsink/internal/ingest"
 )
 
@@ -37,6 +42,9 @@ type Format struct {
 // Formats are all known ones, one line each. The first that detects a file reads it.
 var Formats = []Format{
 	{google.Name, "Google Takeout", google.Detect, google.Read, google.Parser},
+	{samsung.Name, "Samsung Health", samsung.Detect, samsung.Read, samsung.Parser},
+	{apple.Name, "Apple Health", apple.Detect, apple.Read, apple.Parser},
+	{xiaomi.Name, "Xiaomi Mi Fitness", xiaomi.Detect, xiaomi.Read, xiaomi.Parser},
 }
 
 // Title is the name of a format for people, or empty.
@@ -54,7 +62,9 @@ type Result struct {
 	Parts, KnownParts, FailedParts int
 	Found, New                     int // readings, nights and workouts
 	Rejected, Expired              int
-	NotRead                        map[string]int // what was not understood or left out, by type
+	// By type: what is stored but not shown, because its meaning is not known or vitalsink has
+	// no place for it yet, and what is not stored.
+	Kept, LeftOut map[string]int
 }
 
 // Detect returns the format of an archive.
@@ -67,6 +77,9 @@ func Detect(r io.ReaderAt, size int64) (Format, fs.FS, error) {
 		if f.Detect(fsys) {
 			return f, fsys, nil
 		}
+	}
+	if a, ok := fsys.(archive); ok && a.disk.fault != nil {
+		return Format{}, nil, a.disk.fault
 	}
 	return Format{}, nil, ErrFormat
 }
@@ -90,7 +103,7 @@ func Run(ctx context.Context, in *ingest.Ingester, tenantID string, f Format, fs
 	if err != nil {
 		return Result{}, err
 	}
-	res := Result{New: added, NotRead: map[string]int{}}
+	res := Result{New: added, Kept: map[string]int{}, LeftOut: map[string]int{}}
 	var temporary error
 	err = f.Read(ctx, fsys, func(m ingest.Message) error {
 		if temporary = ctx.Err(); temporary != nil {
@@ -130,6 +143,9 @@ func Run(ctx context.Context, in *ingest.Ingester, tenantID string, f Format, fs
 		temporary = progress(res)
 		return temporary
 	})
+	if a, ok := fsys.(archive); ok && temporary == nil {
+		temporary = a.disk.fault
+	}
 	switch {
 	case temporary != nil:
 		return res, temporary
@@ -143,7 +159,11 @@ func Run(ctx context.Context, in *ingest.Ingester, tenantID string, f Format, fs
 
 func (r *Result) notRead(names map[string]int) {
 	for name, n := range names {
-		r.NotRead[name] += n
+		if left, ok := strings.CutPrefix(name, keep.LeftOut); ok {
+			r.LeftOut[left] += n
+		} else {
+			r.Kept[name] += n
+		}
 	}
 }
 

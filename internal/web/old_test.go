@@ -130,8 +130,8 @@ func TestUploadOldData(t *testing.T) {
 		t.Fatal(err)
 	}
 	page = anna.get(importPath).Body
-	contains(t, page, "Read. 1 value, all of them new.", `data-arrival="arrived"`, "Google Takeout, less than 1 MB", "weight (time not clear)", "Social (personal)", `type="file"`)
-	contains(t, anna.get(historyPath).Body, "Google Takeout, from a file")
+	contains(t, page, "Read. 1 value, all of them new.", `data-arrival="arrived"`, "Google Takeout, less than 1 MB", "weight (time not clear)", "Social (personal, not health data)", "Kept, but not shown yet", `type="file"`)
+	contains(t, anna.get(historyPath).Body, "Google Takeout file")
 
 	if r := anna.upload("a.zip", good, nil); r.Status != http.StatusSeeOther {
 		t.Fatalf("again: %d", r.Status)
@@ -165,11 +165,11 @@ func TestPageForOldData(t *testing.T) {
 		contains(t, page, `href="#`+o.Slug+`"`, `<section class="source" id="`+o.Slug+`"`)
 		_, section, _ := strings.Cut(page, `<section class="source" id="`+o.Slug+`"`)
 		section, _, _ = strings.Cut(section, "</section>")
-		if got := strings.Contains(section, `type="file"`); got != o.Readable() {
+		if got := strings.Contains(section, `type="file"`); got != (o.Format != "") {
 			t.Errorf("%s: takes a file: %t", o.Slug, got)
 		}
-		if got := strings.Contains(section, "cannot read it yet"); got != (o.Format != "" && !o.Readable()) {
-			t.Errorf("%s: says that it cannot be read: %t", o.Slug, got)
+		if o.Format != "" && imports.Title(o.Format) == "" {
+			t.Errorf("%s: no reader", o.Slug)
 		}
 		if o.Takes == "" || len(o.Steps) == 0 || len(o.Arrives) == 0 || len(o.Missing) == 0 || (o.Expires == "") != o.Live {
 			t.Errorf("%s: something is missing", o.Slug)
@@ -198,6 +198,12 @@ func TestPageForOldData(t *testing.T) {
 			t.Errorf("%s leads nowhere", link)
 		}
 	}
+	for _, f := range imports.Formats {
+		if !slices.ContainsFunc(oldSources, func(o oldSource) bool { return o.Format == f.Name }) {
+			t.Errorf("no steps for %s", f.Name)
+		}
+	}
+	contains(t, page, "cannot read <code>Health Connect.zip</code> itself")
 	// People find it from everywhere.
 	contains(t, b.get("/").Body, `href="/devices/import"`)
 	contains(t, b.get("/devices").Body, `href="/devices/import"`)
@@ -212,6 +218,13 @@ func TestPageForOldData(t *testing.T) {
 	contains(t, page, "This server takes no files yet", "VITALSINK_IMPORT_DIR")
 	if strings.Contains(page, `type="file"`) {
 		t.Error("offers an upload that is turned off")
+	}
+}
+
+func TestNamesOfTypes(t *testing.T) {
+	got := typeCounts(map[string]int{"com.samsung.shealth.food_info": 1200, "HKCategoryTypeIdentifierMindfulSession": 2})
+	if want := []typeCount{{"Mindful Session", number(2, 0)}, {"food info", number(1200, 0)}}; !slices.Equal(got, want) {
+		t.Errorf("%v", got)
 	}
 }
 

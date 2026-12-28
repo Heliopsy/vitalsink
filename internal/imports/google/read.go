@@ -1,6 +1,7 @@
 // Package google reads the health data in a file of Google Takeout: the folders of Google
 // Health, of Fitbit before that, and of Google Fit. Where each fact about the files comes
-// from is listed in docs/backfill.md. What is not confirmed there is counted, not read.
+// from is listed in docs/backfill.md. What is not confirmed there is stored and counted, but
+// not shown.
 package google
 
 import (
@@ -11,12 +12,14 @@ import (
 	"errors"
 	"io"
 	"io/fs"
+	"maps"
 	"path"
 	"regexp"
 	"slices"
 	"strings"
 	"time"
 
+	"github.com/heliopsy/vitalsink/internal/imports/keep"
 	"github.com/heliopsy/vitalsink/internal/imports/split"
 	"github.com/heliopsy/vitalsink/internal/ingest"
 )
@@ -111,12 +114,13 @@ type reader struct {
 	ctx  context.Context
 	fsys fs.FS
 	emit func(ingest.Message) error
-	left map[string]int
+	kept keep.Files
+	left map[string]int // not stored, and how often
 }
 
 // Read cuts the export into messages: rows of a table with their header, or JSON arrays.
 func Read(ctx context.Context, fsys fs.FS, emit func(ingest.Message) error) error {
-	r := reader{ctx, fsys, emit, map[string]int{}}
+	r := reader{ctx, fsys, emit, keep.Files{FS: fsys, Emit: emit}, map[string]int{}}
 	var nights, stages, oldNights, points, profiles []string
 	err := fs.WalkDir(fsys, ".", func(name string, d fs.DirEntry, err error) error {
 		if err != nil || d.IsDir() || !d.Type().IsRegular() {
@@ -129,14 +133,14 @@ func Read(ctx context.Context, fsys fs.FS, emit func(ingest.Message) error) erro
 		case strings.Contains(p.base, "readme") || p.base == "archive_browser.html" || p.base == ".ds_store" || strings.HasPrefix(p.base, "._"):
 			return ctx.Err()
 		case p.product == "":
-			r.left["other Google products (not health data)"]++
+			r.leave("other Google products", "not health data")
 		case p.product == googleFit:
 			return r.fit(name, p, ext, &points)
 		case (p.base == "user_profile.csv" || p.base == "profile.csv") && isPersonal(p.folder):
-			profiles = append(profiles, name) // only for its time zone
-			r.leave(p.folder, "personal")
+			profiles = append(profiles, name) // also for its time zone
+			return r.profile(name, p)
 		case isPersonal(p.folder):
-			r.leave(p.folder, "personal")
+			r.leave(p.folder, "personal, not health data")
 		case strings.HasSuffix(p.parent, tables) && ext == ".csv":
 			switch {
 			case kind == "usersleeps":
@@ -146,9 +150,9 @@ func Read(ctx context.Context, fsys fs.FS, emit func(ingest.Message) error) erro
 			case knownTables[kind].columns != nil || kind == kindExercises || kind == kindScores:
 				return r.table(name, kind)
 			case personalTables[kind]:
-				r.leave(kind, "personal")
+				return r.profile(name, p)
 			default:
-				r.leave(kind, leftOut[kind])
+				return r.keep(name, kind, notShown[kind])
 			}
 		case p.parent == exports && ext == ".json":
 			switch {
@@ -157,7 +161,7 @@ func Read(ctx context.Context, fsys fs.FS, emit func(ingest.Message) error) erro
 			case oldSeries[oldJSON+kind].metric != "":
 				return r.array(name, oldJSON+kind)
 			default:
-				r.leave(kind, leftOut[oldJSON+kind])
+				return r.keep(name, kind, notShown[oldJSON+kind])
 			}
 		default:
 			for _, t := range oldTables {
@@ -165,7 +169,7 @@ func Read(ctx context.Context, fsys fs.FS, emit func(ingest.Message) error) erro
 					return r.table(name, t.kind)
 				}
 			}
-			r.leave(p.folder, leftOut[strings.ToLower(p.folder)])
+			return r.keep(name, p.folder, notShown[strings.ToLower(p.folder)])
 		}
 		return ctx.Err()
 	})
@@ -181,6 +185,9 @@ func Read(ctx context.Context, fsys fs.FS, emit func(ingest.Message) error) erro
 	if err := r.points(points); err != nil {
 		return err
 	}
+	if err := r.kept.Flush(); err != nil {
+		return err
+	}
 	if len(r.left) == 0 {
 		return nil
 	}
@@ -193,19 +200,45 @@ func Read(ctx context.Context, fsys fs.FS, emit func(ingest.Message) error) erro
 
 var strange = regexp.MustCompile(`[^\pL\pN ()._-]+`)
 
-// leave counts a file that is not read. Names can only come from Google, but nobody checked.
-func (r *reader) leave(name, why string) {
+// keep stores a file that cannot be shown. The reason is for people.
+func (r *reader) keep(name, kind, why string) error {
+	if why == "" {
+		why = unknownFormat
+	}
+	// The path in the product is the same in every export, unlike the folders around it.
+	parts := strings.Split(name, "/")
+	for i, part := range parts {
+		if products[strings.ToLower(part)] != "" {
+			parts = parts[i:]
+			break
+		}
+	}
+	return errors.Join(r.kept.Add(name, strings.Join(parts, "/"), readable(kind)+" ("+why+")"), r.ctx.Err())
+}
+
+// profile stores what a table says about the body, and not the name or address.
+func (r *reader) profile(name string, p place) error {
+	if _, err := r.kept.Profile(name, p.folder+"/"+p.base, "birth date, sex, height and weight of the profile"); err != nil {
+		return err
+	}
+	r.leave(stem(p.base), "name and other personal details")
+	return r.ctx.Err()
+}
+
+func readable(name string) string {
 	if name = strings.TrimSpace(strange.ReplaceAllString(name, " ")); name == "" {
-		name = "files"
+		return "files"
 	}
 	if runes := []rune(name); len(runes) > 60 {
 		name = string(runes[:60])
 	}
-	if why == "" {
-		why = unknownFormat
-	}
-	if name += " (" + why + ")"; r.left[name] == 0 && len(r.left) >= 200 {
-		name = "other files (" + unknownFormat + ")"
+	return name
+}
+
+// leave counts a file that is not stored. Names can only come from Google, but nobody checked.
+func (r *reader) leave(name, why string) {
+	if name = keep.LeftOut + readable(name) + " (" + why + ")"; r.left[name] == 0 && len(r.left) >= 200 {
+		name = keep.LeftOut + "other files"
 	}
 	r.left[name]++
 }
@@ -216,7 +249,7 @@ func (r *reader) broken(err error, kind string) error {
 		return r.ctx.Err()
 	}
 	if errors.Is(err, split.ErrDamaged) {
-		r.leave(kind, "damaged file")
+		r.leave(kind, "the rest of a damaged file")
 		return r.ctx.Err()
 	}
 	return err
@@ -279,21 +312,24 @@ func (r *reader) nights(nights, stages []string) error {
 	}
 	byNight := map[string]*rows{}
 	total := 0
+	incomplete := map[string]bool{} // files with rows that will be in no message with a night
+	from := map[string]string{}
 	for _, name := range stages {
 		err := r.rows(name, "usersleepstages", func(head, row []string) error {
 			id := cell(head, row, "sleep_id")
 			if total++; id == "" || total > 300_000 { // more than 25 years
-				r.leave("usersleepstages", "row without a night, or too many")
+				incomplete[name] = true
 				return nil
 			}
 			// Two files can have different columns. A night is only in one of them.
 			if byNight[id] == nil {
 				byNight[id] = &rows{head: head}
+				from[id] = name
 			}
 			if slices.Equal(byNight[id].head, head) {
 				byNight[id].rows = append(byNight[id].rows, row)
 			} else {
-				r.leave("usersleepstages", "columns differ")
+				incomplete[name] = true
 			}
 			return nil
 		})
@@ -346,8 +382,13 @@ func (r *reader) nights(nights, stages []string) error {
 		}
 	}
 	// Google cuts large exports into several files, and the night can be in another one.
-	for range byNight {
-		r.leave("sleep stages", "their night is not in this file")
+	for id := range byNight {
+		incomplete[from[id]] = true
+	}
+	for _, name := range slices.Sorted(maps.Keys(incomplete)) {
+		if err := r.keep(name, "usersleepstages", "some of their nights are not in this file"); err != nil {
+			return err
+		}
 	}
 	return nil
 }
@@ -405,7 +446,9 @@ func (r *reader) oldNights(names, profiles []string) error {
 	zone := r.zone(profiles)
 	for _, name := range names {
 		if zone == "" {
-			r.leave("sleep", "local times, but the file names no time zone")
+			if err := r.keep(name, "sleep", "local times, but the file names no time zone"); err != nil {
+				return err
+			}
 			continue
 		}
 		m := zoned{Zone: zone}

@@ -4,8 +4,10 @@ import (
 	"html/template"
 	"slices"
 
-	"github.com/heliopsy/vitalsink/internal/imports"
+	"github.com/heliopsy/vitalsink/internal/imports/apple"
 	"github.com/heliopsy/vitalsink/internal/imports/google"
+	"github.com/heliopsy/vitalsink/internal/imports/samsung"
+	"github.com/heliopsy/vitalsink/internal/imports/xiaomi"
 )
 
 // This file holds everything the page about old data says. Where each fact comes from is
@@ -16,8 +18,7 @@ const importPath = "/devices/import"
 // oldSource is one maker or app that can give back old data.
 type oldSource struct {
 	Slug, Title, Text, Icon string
-	// Format reads the file. Until the server has it, the page says that it cannot be read.
-	Format string
+	Format                  string // the reader of its file, empty if there is none
 	// Live means that no file is needed, because connecting also brings the history.
 	Live bool
 	// Things are the ones in clients.go whose steps lead here.
@@ -27,9 +28,6 @@ type oldSource struct {
 	Arrives        []template.HTML
 	Missing        []template.HTML
 }
-
-// Readable reports whether this server can read the file.
-func (s oldSource) Readable() bool { return s.Format != "" && imports.Title(s.Format) != "" }
 
 const (
 	takeout  = `<a href="https://takeout.google.com/" rel="noreferrer" target="_blank">Google Takeout</a>`
@@ -52,11 +50,10 @@ var oldSources = []oldSource{
 			"Sleep with its stages, sleep score, readiness, workouts as summaries, weight, height and body fat.",
 		},
 		Missing: []template.HTML{
-			"Calories: Google estimates them from your profile, also without a watch.",
-			"The way of a workout.",
-			"Weight from before 2025, if it is only in the older files. They do not say whether it is in pounds or kilograms.",
+			"Kept, but not shown yet: routes, cycle, food, stress, all kinds of details, and calories, which Google estimates from your profile also without a watch.",
+			"The same for weight from before 2025, if it is only in the older files. They do not say whether it is in pounds or kilograms.",
 			"A weight or height that you typed in when you set up the app arrives like a measured one. Nothing in the file tells them apart.",
-			"Friends, profile and purchases in the file are not stored.",
+			"Friends, messages and purchases in the file are not stored. Of your profile, only birth date, sex, height and weight are.",
 		}},
 	{Slug: "google-fit", Title: "Google Fit", Text: "A file from Google, for the older app", Icon: "phone", Format: google.Name,
 		Takes:   "Minutes to a few days. Google sends an email.",
@@ -72,41 +69,65 @@ var oldSources = []oldSource{
 			"Workouts as summaries, and when you slept.",
 		},
 		Missing: []template.HTML{
-			"Sleep stages, routes, heart points and calories.",
-			"Google keeps the same steps in several lists. vitalsink reads the one that Google has cleaned up.",
+			"Sleep stages, routes, heart points, calories and everything else is kept, but not shown yet.",
+			"Google keeps the same steps in several lists. vitalsink shows the one that Google has cleaned up.",
 		}},
-	{Slug: "samsung", Title: "Samsung Health", Text: "A folder that the app saves on the phone", Things: []string{"samsung"}, Icon: "phone", Format: "samsung-export",
-		Takes:   "Usually minutes. Leave the app open until it is done.",
+	{Slug: "samsung", Title: "Samsung Health", Text: "A folder that the app saves on the phone", Things: []string{"samsung"}, Icon: "phone", Format: samsung.Name,
+		Takes:   "Samsung does not say. Leave the app open until it is done.",
 		Expires: "Never, the files are on your phone.",
 		Steps: []template.HTML{
-			"Open Samsung Health on the phone, tap the three dots, then <b>Settings</b>.",
-			"Scroll to <b>Download personal data</b> and tap <b>Download</b>. Allow what it asks for and sign in to your Samsung account.",
-			"Open the app <b>My Files</b>, <b>Downloads</b>, <b>Samsung Health</b>. There is a folder with the date.",
-			"Hold your finger on this folder and choose to compress it. That makes one ZIP file.",
+			"Open Samsung Health on the phone, tap <b>More options</b> (the three dots), then <b>Settings</b>.",
+			"Tap <b>Download personal data</b>, then <b>Download</b>. Allow what it asks for and sign in to your Samsung account if needed. Wait, then tap <b>OK</b>.",
+			"Open the app <b>My Files</b>, then <b>Internal storage</b>, <b>Download</b>, <b>Samsung Health</b>. There is a folder with a date in its name.",
+			"Hold your finger on this folder, tap <b>More</b>, then <b>Compress</b>. That makes one ZIP file next to it.",
 		},
-		Arrives: []template.HTML{"What vitalsink understands in the file. After reading, this page lists what it did not."},
-		Missing: []template.HTML{"To get new data by itself, <a href=\"/devices/connect/samsung\">connect the phone</a> as well."}},
-	{Slug: "apple", Title: "Apple Health", Text: "A file that the iPhone makes", Things: []string{"iphone", "apple-watch"}, Icon: "phone", Format: "apple-export",
-		Takes:   "Minutes, and longer with many years. Leave the iPhone on until it is done.",
-		Expires: "Never, the file is on your iPhone.",
+		Arrives: []template.HTML{
+			"Steps, distance, floors, energy, heart rate and its curves, heart rate variability, oxygen, breathing rate, skin temperature and stress.",
+			"Sleep with its stages and score, workouts with route and curve, weight, body fat, height and water.",
+			"Blood pressure, blood sugar and body temperature, if they are written down as expected. We have not seen a real file with them.",
+		},
+		Missing: []template.HTML{
+			"Food, cycle, ECG and everything else about health is kept, but not shown yet.",
+			`To get new data by itself, <a href="/devices/connect/samsung">connect the phone</a> as well.`,
+		}},
+	{Slug: "apple", Title: "Apple Health", Text: "A file that the iPhone makes", Things: []string{"iphone", "apple-watch"}, Icon: "phone", Format: apple.Name,
+		Takes:   "Apple does not say. With many years, leave the iPhone on for a while.",
+		Expires: "Never, the file is where you saved it.",
 		Steps: []template.HTML{
-			"Open the <b>Health</b> app and tap <b>Summary</b>, then your picture or initials at the top.",
-			"Scroll down and tap <b>Export All Health Data</b>.",
-			"Choose <b>Save to Files</b>, or send it to a computer. You get one ZIP file. Do not unpack it.",
+			"Open the <b>Health</b> app and tap <b>Summary</b>, then your picture or initials. Without Summary, tap <b>Browse</b> first.",
+			"Tap <b>Export All Health Data</b>.",
+			"Choose where it goes, for example <b>Save to Files</b>. You get one ZIP file. Do not unpack it.",
 		},
-		Arrives: []template.HTML{"What vitalsink understands in the file. After reading, this page lists what it did not."},
-		Missing: []template.HTML{"To get new data by itself, <a href=\"/devices/connect/iphone\">connect the iPhone</a> as well."}},
-	{Slug: "xiaomi", Title: "Xiaomi, Mi Fitness and Zepp Life", Text: "A file from Xiaomi", Things: []string{"xiaomi"}, Icon: "watch", Format: "xiaomi-export",
-		Takes:   "Xiaomi does not say. You enter an email address for it.",
-		Expires: "Xiaomi does not say. Download it soon.",
+		Arrives: []template.HTML{
+			"Steps, distance, floors, energy, heart rate, heart rate variability, oxygen, breathing rate, fitness (VO2 max), weight, height, body fat, blood pressure, blood sugar, body temperature and water.",
+			"Sleep with its stages, and workouts with route and curve.",
+			"Also what other apps have written into Apple Health.",
+		},
+		Missing: []template.HTML{
+			"Electrocardiograms, documents of doctors, cycle, mindfulness, food and everything else is kept, but not shown yet.",
+			"The name of a device in the file often has your own name in it, and is shown as its source.",
+			`To get new data by itself, <a href="/devices/connect/iphone">connect the iPhone</a> as well.`,
+		}},
+	{Slug: "xiaomi", Title: "Xiaomi Mi Fitness", Text: "A file from Xiaomi, also for Zepp Life", Things: []string{"xiaomi"}, Icon: "watch", Format: xiaomi.Name,
+		Takes:   "Often minutes. Others report that Xiaomi allows itself up to 15 working days.",
+		Expires: "Others report 7 days after the email. Download it soon.",
 		Steps: []template.HTML{
 			"Only if your data is in the older app Zepp Life: open Mi Fitness, <b>Profile</b>, <b>Third-party data</b>, <b>Zepp Life</b>, <b>Transfer</b>, and choose what to move. Xiaomi says that this takes about 10 minutes.",
 			`Open <a href="https://account.xiaomi.com/" rel="noreferrer" target="_blank">your Xiaomi account</a> in the browser and sign in.`,
 			"Open <b>Privacy</b>, <b>Manage your data</b>, <b>Mi Fitness</b> and tap <b>Download</b>. Enter an email address if it asks for one.",
-			"Download the file as soon as Xiaomi tells you that it is ready.",
+			"Download the file from the link in the email. If there are several files, do the next step for each.",
+			"The file usually has a password, which is in the same email. Open it on a computer with this password, and make a new ZIP file of the folder without one. vitalsink cannot open files with a password.",
 		},
-		Arrives: []template.HTML{"New data comes through the phone: <a href=\"/devices/connect/xiaomi\">connect Mi Fitness</a>. HealthLog Sync also sends what Health Connect already has."},
-		Missing: []template.HTML{"How long Xiaomi keeps your data is not in its help pages. If it matters to you, download it now."}},
+		Arrives: []template.HTML{
+			"Steps, distance, heart rate, resting heart rate, oxygen, stress, weight and body fat.",
+			"Sleep with its stages and score, and workouts as summaries.",
+		},
+		Missing: []template.HTML{
+			"Calories, VO2 max, blood pressure and everything else about health is kept, but not shown yet.",
+			"The file has only links to the routes of workouts, and they stop working after a while. vitalsink does not open them.",
+			"How long Xiaomi keeps your data is not in its help pages. If it matters to you, download it now.",
+			`New data comes through the phone: <a href="/devices/connect/xiaomi">connect Mi Fitness</a>.`,
+		}},
 	{Slug: "garmin", Title: "Garmin", Text: "Needs no file", Icon: "watch", Live: true,
 		Takes: "About half an hour for each year.",
 		Steps: []template.HTML{
@@ -114,7 +135,7 @@ var oldSources = []oldSource{
 			"<a href=\"/devices\">Devices</a> shows how far back it is.",
 		},
 		Arrives: []template.HTML{"The same as every day: steps, heart rate, sleep, heart rate variability, weight, and workouts with their route."},
-		Missing: []template.HTML{"The file from Garmin's own data export cannot be read here, and you do not need it."}},
+		Missing: []template.HTML{"The file from Garmin's own data export cannot be read here."}},
 	{Slug: "health-connect", Title: "Android phone in use", Text: "Needs no file, Health Connect sends its past", Icon: "phone", Live: true,
 		Takes: "Hours for the first time. Leave the phone on Wi-Fi and power.",
 		Steps: []template.HTML{
@@ -135,6 +156,7 @@ var oldSources = []oldSource{
 		Arrives: []template.HTML{"What the old phone had in Health Connect."},
 		Missing: []template.HTML{
 			"This follows from the source code of Android and HealthLog Sync. We have not tried it on phones yet.",
+			"vitalsink cannot read <code>Health Connect.zip</code> itself. It needs the way through a phone.",
 			"Health Connect does not export medical records.",
 			"If the old phone still works, it is often easier to get the file of its health app, see above.",
 		}},

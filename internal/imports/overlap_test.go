@@ -45,7 +45,7 @@ func TestOverlapWithLiveSources(t *testing.T) {
 	}
 	run := func() Result {
 		t.Helper()
-		if err := p.Add(ctx, p.anna, bytes.NewReader(archive(t, files))); err != nil {
+		if err := p.Add(ctx, p.anna, bytes.NewReader(pack(t, files))); err != nil {
 			t.Fatal(err)
 		}
 		if err := p.Run(ctx); err != nil {
@@ -109,4 +109,17 @@ func TestOverlapWithLiveSources(t *testing.T) {
 	if n := count(t, p.Ingester.Pool, p.ben, "reading"); n != 0 {
 		t.Errorf("ben has %d", n)
 	}
+
+	// Ben has the file first and connects later. The live source still comes first.
+	if err := p.Add(ctx, p.ben, bytes.NewReader(pack(t, files))); err != nil {
+		t.Fatal(err)
+	}
+	if err := p.Run(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := p.Ingester.Receive(ctx, p.ben, ingest.Message{Adapter: "live", Body: []byte("garmin")}); err != nil {
+		t.Fatal(err)
+	}
+	p.anna = p.ben
+	check("file first")
 }

@@ -7,6 +7,7 @@
 | `source` | One provider, device and app |
 | `metric` | Name, unit and kind: sample, total or score |
 | `raw_message` | Originals, compressed by PostgreSQL, with adapter, message kind and device for replay, and with the day or activity that was asked for (`subject`) if we fetched them. Also what the last parsing found: how many readings, sleeps and workouts, unknown types, the number of rejected items and the readings that came too late. `stored_size` is the size of the compressed original, empty until the message is parsed or has failed |
+| `import` | Files with [old data](backfill.md) and what came of them: numbers and names of types, never values. The file itself is deleted |
 | `reading` | One value with time, source and unit |
 | `session`, `session_stage` | Sleep and workouts. Totals, route and workout curve are in [`session.details`](#session-details) |
 | `deleted_record` | Record ids a source reported as deleted, also those never seen |
@@ -59,7 +60,7 @@ Each tenant has a read-only login for Grafana, see [how tenants are kept apart](
 - **Order**: messages of one tenant are saved one at a time, so two uploads of the same record cannot mix.
 - **Invalid items**, such as impossible times, values that are not numbers and unknown sleep stages, are left out and counted. The rest of the message is stored.
 - **Types without a metric** are counted in `raw_message.unknown`. Nothing else is stored of them but the original, until a replay with a version that knows them.
-- **Repeated originals** are stored again. Only readings are protected from repeats.
+- **Repeated originals** are stored again. Only readings are protected from repeats. An [import](backfill.md) looks itself for parts that are there already.
 - **Tenants**: every key and foreign key starts with `tenant_id`, so a row cannot point at another tenant. New tables call `protect()` in their migration.
 - **Originals** cannot be changed by the service, only their status and parser version.
 - **Overlaps** are all stored. The combined views show one source and never add sources up.
@@ -138,7 +139,7 @@ Limits:
 
 `combined_day` shows the best source per day. `combined_hour` does so per hour, for samples only, because totals picked per hour would mix sources within a day. Both name the source.
 
-The order is set per metric with `vitalsink priority set`. Ranked sources come first, then the others, the one known longest (lowest id) first. So a new device changes nothing in the past until it is ranked. A new order applies at once, also to the past.
+The order is set per metric with `vitalsink priority set`. Ranked sources come first. The others follow in this order: live sources before [files with old data](backfill.md), in each group the total that a maker formed over all its devices before single devices, and then the one known longest (lowest id). So a new device or a file changes nothing in the past until it is ranked, unless it brings such a total. A new order applies at once, also to the past.
 
 Example: the phone was added before the watch, and both count steps.
 

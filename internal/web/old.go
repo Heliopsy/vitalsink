@@ -7,7 +7,9 @@ import (
 	"io"
 	"maps"
 	"net/http"
+	"regexp"
 	"slices"
+	"strings"
 	"sync"
 	"time"
 
@@ -39,11 +41,11 @@ type shownImport struct {
 	State             string // reading, done, partly or failed
 	Lead              string
 	Notes             []string
-	Left              []leftOut
-	Progress          string // changes whenever the page should show something new
+	Kept, Left        []typeCount // not shown, and not stored
+	Progress          string      // changes whenever the page should show something new
 }
 
-type leftOut struct {
+type typeCount struct {
 	Name  string
 	Count string
 }
@@ -104,7 +106,7 @@ func (v visitor) shownImport(i imports.Import) shownImport {
 	}
 	switch {
 	case r.Found == 0:
-		s.State, s.Progress, s.Lead = "partly", "none", "There was nothing in it that vitalsink can use."
+		s.State, s.Progress, s.Lead = "partly", "none", "There was nothing in it that vitalsink can show."
 	case r.New == 0:
 		s.Lead = "Read. All " + values + " were already here, so nothing was added."
 	case r.New == r.Found:
@@ -124,11 +126,29 @@ func (v visitor) shownImport(i imports.Import) shownImport {
 	if r.FailedParts > 0 {
 		s.Notes = append(s.Notes, counted(r.FailedParts, "part", "parts")+" of the file could not be read. The original is kept.")
 	}
-	for _, name := range slices.Sorted(maps.Keys(r.NotRead)) {
-		s.Left = append(s.Left, leftOut{name, number(float64(r.NotRead[name]), 0)})
-	}
+	s.Kept, s.Left = typeCounts(r.Kept), typeCounts(r.LeftOut)
 	return s
 }
+
+// typeCounts puts the names of types into words, as far as that works without a list.
+func typeCounts(all map[string]int) []typeCount {
+	plain := map[string]int{}
+	for name, n := range all {
+		name = typeName.ReplaceAllString(name, "")
+		name = wordStart.ReplaceAllString(name, "$1 $2")
+		plain[strings.ReplaceAll(name, "_", " ")] += n
+	}
+	var out []typeCount
+	for _, name := range slices.Sorted(maps.Keys(plain)) {
+		out = append(out, typeCount{name, number(float64(plain[name]), 0)})
+	}
+	return out
+}
+
+var (
+	typeName  = regexp.MustCompile(`^(com\.samsung\.s?health\.|HK\w+?TypeIdentifier|hlth_center_|com\.google\.)`)
+	wordStart = regexp.MustCompile(`([a-z])([A-Z])`)
+)
 
 func sentence(s string) string {
 	if s == "" {
@@ -209,7 +229,7 @@ func (a *app) upload(w http.ResponseWriter, r *http.Request, v visitor) error {
 			status = http.StatusRequestEntityTooLarge
 		case errors.Is(err, imports.ErrFormat):
 			return refuse(status, "This file does not look like one of the exports below. Nothing was stored. Choose the ZIP file as you got it, without unpacking it.")
-		case errors.Is(err, imports.ErrNotZip), errors.Is(err, imports.ErrTooMuch), errors.Is(err, imports.ErrPath):
+		case errors.Is(err, imports.ErrNotZip), errors.Is(err, imports.ErrTooMuch), errors.Is(err, imports.ErrPath), errors.Is(err, imports.ErrNames), errors.Is(err, imports.ErrLocked):
 		case errors.Is(err, errArriving):
 			return refuse(http.StatusBadRequest, "The file did not arrive completely. Try again.")
 		default:

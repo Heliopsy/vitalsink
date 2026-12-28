@@ -72,11 +72,11 @@ var fitTypes = map[string]struct {
 const (
 	estimate = "an estimate of Google, not measured"
 	details  = "only the value of the day is read"
-	other    = "not health data that fits here"
+	other    = "vitalsink has no place for it yet"
 )
 
-// leftOut says why something is not read on purpose. Everything else is not known.
-var leftOut = map[string]string{
+// notShown says why something is only stored. Everything else is not known.
+var notShown = map[string]string{
 	"calories":                             estimate,
 	"calories_in_heart_rate_zone":          estimate,
 	"time_in_heart_rate_zone":              "follows from the heart rate",
@@ -108,7 +108,7 @@ var leftOut = map[string]string{
 	"fit/sleep.segment":                    "only the whole night is read",
 }
 
-// personal folders are never read or stored, except for the time zone in the profile.
+// personal folders are not stored, except for what a profile says about the body.
 var personal = map[string]bool{
 	"social": true, "your profile": true, "user profile": true, "commerce": true, "notification settings": true,
 	"email notifications settings": true, "inappnotifications": true, "device events": true, "userdemographicdata": true,

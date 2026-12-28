@@ -10,6 +10,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/heliopsy/vitalsink/internal/imports/keep"
 	"github.com/heliopsy/vitalsink/internal/ingest"
 )
 
@@ -85,9 +86,10 @@ var order = []string{
 	"com.samsung.shealth.exercise",
 }
 
-// silent tables say again what others say, so they are not reported as unknown either.
-var silent = []string{
-	deviceTable, stepSummary,
+// again has tables that say what others say too. In a message their name says so, because
+// reading both would count twice.
+var again = []string{
+	stepSummary,
 	"com.samsung.shealth.activity.day_summary",         // steps, floors and energy of a day
 	"com.samsung.shealth.tracker.pedometer_step_count", // the last weeks of the step trend by minute
 	"com.samsung.shealth.tracker.floors_day_summary",
@@ -102,6 +104,9 @@ type parser struct {
 }
 
 func parse(m ingest.Message) (ingest.Batch, error) {
+	if m.Kind == keep.Kind {
+		return keep.Parse(m.Body)
+	}
 	var body message
 	if err := json.Unmarshal(m.Body, &body); err != nil {
 		return ingest.Batch{}, errors.New("not a message of this reader") // the original error quotes the input
@@ -109,7 +114,7 @@ func parse(m ingest.Message) (ingest.Batch, error) {
 	p := parser{files: body.Files, devices: body.Devices, sleeps: map[string]int{}}
 	p.Unknown = map[string]int{}
 	for name, n := range body.Unread {
-		p.Unknown[name] += n
+		p.Unknown[keep.LeftOut+name] += n
 	}
 	for _, t := range body.Tables {
 		f := tables[t.Name].parse

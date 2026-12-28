@@ -16,7 +16,7 @@ Before a message is stored, its hash is compared with the originals of the same 
 
 ### Sources of their own
 
-An import never shares a source with a live connection. For each metric and day the combined values already choose one source and never add. The one known longest wins, unless the person ranks them. Joining imports with live sources by record is not possible, because phones and exports use different ids.
+An import never shares a source with a live connection. For each metric and day the combined values already choose one source and never add. Live sources come before files, because the last day of a file is not complete and an old file must not change what a day showed. Among files, the totals that a maker formed over all devices come first, then the source known longest. The person can rank them otherwise. The order is one SQL function, used by the views and the settings. Joining imports with live sources by record is not possible, because phones and exports use different ids.
 
 ### The upload is a file on disk, the state is a row
 
@@ -32,13 +32,24 @@ Rejected: storing the upload in PostgreSQL. It would write gigabytes twice and i
 
 ### What is stored of a file
 
-Only parts that a format knows. Personal folders and files of unknown types are not stored, only counted. Heart rate is stored in full as the original and as one average per minute as readings, because five years at one value per second would be a hundred million rows.
+Everything about health, because people must be able to move all of it away again. What a format knows becomes readings and sessions. The rest is stored too: rows and elements next to the known ones, and whole files through the package `keep`, which cuts large files and joins small ones. The parsers count them by type. When a later version learns a type, a replay finds it. Where a message ends in `keep` depends on the names in it, so that one more file in a later export does not store all others again.
+
+Folders and tables about other people, the app or purchases are not stored, only counted. A profile is reduced to the columns about the body.
+
+Rejected: storing the whole file as one original. It could not be read in pieces, would be stored completely again with each newer export, and would hold what is not about health.
+
+Heart rate is stored in full as the original and as one average per minute as readings, because five years at one value per second would be a hundred million rows.
 
 ### ZIP only
 
 Google also offers TGZ. It has no random access, so it would have to be unpacked to disk. ZIP is the default everywhere.
 
+### Names that are not UTF-8
+
+Go cannot open them, and guessing the encoding could mix up files. The archive is refused with a hint to make it again.
+
 ## Risks
 
+- What is kept but not shown makes the database larger.
 - Google changes names and columns without notice. Everything not recognised is counted and shown.
-- The layout was checked against a real but nearly empty export. Types that it did not contain rest on Google's own descriptions and several independent programs, see `docs/backfill.md`.
+- The layout of Google was checked against a real but nearly empty export. Types that it did not contain rest on Google's own descriptions and several independent programs, see `docs/backfill.md`.

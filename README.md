@@ -33,6 +33,7 @@ vitalsink is a self-hosted service for one household. It collects data from Garm
 | Garmin: hourly sync and import of the history, with a personal key | [Garmin](docs/garmin.md) |
 | Android, including Samsung Health, through the open source app HealthLog Sync | [Android](docs/android.md) |
 | iPhone and Apple Watch, through the open source app Health Bridge | [iPhone](docs/iphone.md) |
+| Past years from Google Takeout, Samsung Health, Apple Health and Xiaomi, as a file | [Old data](docs/backfill.md) |
 | Your own scripts and devices | [Generic format](docs/generic-format.md) |
 | Normal ranges, trends, unusual days, training load, sleep regularity | [Insights](docs/insights.md) |
 | Grafana with ready dashboards, separate for each person | [Dashboards](docs/dashboards.md) |
@@ -56,7 +57,7 @@ All with invented data.
 
 ![Garmin, phones and scripts send data to vitalsink on your server. It keeps every original, tidies it and shows one value where devices overlap. PostgreSQL stores it, Grafana and an encrypted backup read from there, and you see it in your browser.](docs/images/overview.svg)
 
-- Data arrives by itself, without manual exports.
+- Data arrives by itself. A file is only needed for [the years before](docs/backfill.md).
 - Originals are kept. Deleting old data is opt-in.
 - When devices overlap, all are stored and one is shown.
 

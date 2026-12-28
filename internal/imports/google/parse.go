@@ -10,6 +10,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/heliopsy/vitalsink/internal/imports/keep"
 	"github.com/heliopsy/vitalsink/internal/ingest"
 )
 
@@ -33,6 +34,8 @@ func parse(m ingest.Message) (ingest.Batch, error) {
 	p := parser{ingest.Batch{Unknown: map[string]int{}}}
 	var err error
 	switch {
+	case m.Kind == keep.Kind:
+		return keep.Parse(m.Body)
 	case m.Kind == kindLeft:
 		err = decode(m.Body, &p.Unknown)
 	case m.Kind == kindExercises:

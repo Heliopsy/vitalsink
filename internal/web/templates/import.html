@@ -18,15 +18,14 @@
 <div class="halves"><div>
 <h3>Step by step</h3>
 <ol class="todo">{{range .Steps}}<li class="do"><p>{{.}}</p></li>
-{{end}}{{if .Format}}<li class="do">{{if .Readable}}{{if $page.CanUpload}}<form method="post" action="/devices/import" enctype="multipart/form-data">
+{{end}}{{if .Format}}<li class="do">{{if $page.CanUpload}}<form method="post" action="/devices/import" enctype="multipart/form-data">
 <label>Upload the ZIP file here <input type="file" name="file" accept=".zip,application/zip" required></label>
 <p><button>Upload<span class="hidden"> for {{.Title}}</span></button></p>
 <p class="hint">Up to 4 GB. Keep this page open until the file is sent. For a larger file, ask the person who runs this server.</p>
 </form>{{else if $page.Off}}<p>Upload the file here once this server takes files, see the top of the page.</p>
-{{else}}<p>Your last file is still being read. <a href="#result">See how far it is</a>, then upload the next one here.</p>{{end}}
-{{else}}<p><b>Keep the file.</b> vitalsink cannot read it yet. Its maker may delete the data, so having the file is still good.</p>{{end}}</li>{{end}}</ol>
+{{else}}<p>Your last file is still being read. <a href="#result">See how far it is</a>, then upload the next one here.</p>{{end}}</li>{{end}}</ol>
 </div><div>
-{{if or .Readable .Live (not .Format)}}<h3>What arrives</h3>{{else}}<h3>What works today</h3>{{end}}
+<h3>What you will see</h3>
 <ul>{{range .Arrives}}<li>{{.}}</li>{{end}}</ul>
 <h3>What to know</h3>
 <ul>{{range .Missing}}<li>{{.}}</li>{{end}}</ul>
@@ -38,7 +37,8 @@
 <ul class="prose">
 <li>You can upload the same file again. Only what is new is added.</li>
 <li>If a phone, Garmin and a file have the same day, vitalsink keeps all of them and shows one. It never adds them up. Which one comes first can be changed under <a href="/settings">Settings</a>.</li>
-<li>After reading, the file is deleted. The parts with health data stay in the database, like everything your devices send. The rest is not stored.</li>
+<li>Everything about your health stays in the database, also what vitalsink cannot show yet. A later version can read it from there. You get all of it back with <a href="/settings#download">Download your data</a>.</li>
+<li>What is not about health, such as friends, messages and purchases, is not stored. After reading, the file itself is deleted.</li>
 </ul></section>
 
 {{with .Past}}<details class="past"><summary>Earlier files ({{len .}})</summary>
@@ -51,7 +51,11 @@
 <p class="lead">{{.Lead}}</p>
 {{range .Notes}}<p>{{.}}</p>{{end}}
 {{if eq .State "reading"}}<p><a href="/devices/import">Look again</a></p>{{end}}
-{{if .Left}}<details><summary>What was not read ({{len .Left}} kinds)</summary>
-<p class="hint">Counted in rows or files, depending on where vitalsink stopped.</p>
-<ul class="left">{{range .Left}}<li><span>{{.Name}}</span><span>{{.Count}}</span></li>{{end}}</ul></details>{{end}}
+{{with .Kept}}<details><summary>Kept, but not shown yet ({{len .}} kinds)</summary>
+<p>This is stored with your data and in every download of it.</p>{{template "import-names" .}}</details>{{end}}
+{{with .Left}}<details><summary>Left out ({{len .}} kinds)</summary>
+<p>This is not stored: not about health, or damaged.</p>{{template "import-names" .}}</details>{{end}}
 </div>{{end}}
+
+{{define "import-names"}}<p class="hint">Counted in rows or files. Names are those in the file.</p>
+<ul class="left">{{range .}}<li><span>{{.Name}}</span><span>{{.Count}}</span></li>{{end}}</ul>{{end}}

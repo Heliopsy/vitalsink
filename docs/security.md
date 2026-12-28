@@ -27,6 +27,10 @@ The service cannot change or delete frozen summaries, or reopen a deleted day.
 
 Each person can [download all their health data](web-app.md#settings) after signing in. The file is not encrypted and leaves the protection of the server. So whoever gets into an account can take all of its data at once, not only look at pages. vitalsink sends the file straight from the database and stores no copy.
 
+## Files with old data
+
+An [uploaded file](backfill.md) comes from outside and is not trusted. Its size, the number of its entries and its unpacked size are limited, names that point outside are refused, and nothing is unpacked to disk. It waits in `VITALSINK_IMPORT_DIR` under a name made of ids, readable only for the service, and is deleted after reading. What is about health is stored like any other original, with the same separation of people. Links in a file are never opened.
+
 ## Outbound traffic
 
 While running, vitalsink contacts only:

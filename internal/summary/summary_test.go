@@ -576,6 +576,38 @@ func TestAppleDayTotalsComeFirst(t *testing.T) {
 	p.want("chosen by the operator", fmt.Sprintf(best, "steps"), "2026-03-10 <nil> 5000 watch")
 }
 
+// Totals over all devices of a maker come before its devices, and live sources before
+// files, whichever was there first.
+//
+// spec: history-import/Never counted twice
+func TestFilesComeAfterLiveSources(t *testing.T) {
+	f := setup(t)
+	for provider, app := range map[string]string{"samsung_health": "daily totals", "apple_health_export": "daily totals", "google_takeout": "", "mi_fitness": ""} {
+		p := f.person(provider, "UTC")
+		single, totals, live := p.source("watch"), p.source("all devices"), p.source("live")
+		p.exec("UPDATE source SET provider = $1, app = CASE id WHEN $2 THEN $3 ELSE '' END WHERE id <> $4", provider, totals, app, live)
+		p.exec("UPDATE source SET provider = 'garmin' WHERE id = $1", live)
+		for source, steps := range map[int64]float64{single: 5000, totals: 6000} {
+			for _, day := range []string{"2026-03-10", "2026-03-11"} {
+				p.reading(source, "steps", day+" 00:00Z", 24*time.Hour, steps, nil)
+				p.mark(source, "steps", day)
+			}
+		}
+		p.reading(live, "steps", "2026-03-11 00:00Z", 24*time.Hour, 7000, nil)
+		p.mark(live, "steps", "2026-03-11")
+		f.rebuild()
+		first := "6000 all devices"
+		if app == "" {
+			first = "5000 watch"
+		}
+		p.want(provider, fmt.Sprintf(best, "steps"), "2026-03-10 <nil> "+first, "2026-03-11 <nil> 7000 live")
+		order, err := Order(t.Context(), f.admin, provider, "steps")
+		if err != nil || len(order) != 3 || order[0].ID != live {
+			t.Errorf("%s: %+v, %v", provider, order, err)
+		}
+	}
+}
+
 func TestOnlyTheServiceListsTenants(t *testing.T) {
 	f := setup(t)
 	if _, err := f.admin.Exec(t.Context(), "SELECT tenants_to_summarise()"); err == nil {

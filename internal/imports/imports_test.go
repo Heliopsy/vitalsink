@@ -62,7 +62,7 @@ func TestMain(m *testing.M) {
 	os.Exit(m.Run())
 }
 
-func archive(t *testing.T, files map[string]string) []byte {
+func pack(t *testing.T, files map[string]string) []byte {
 	t.Helper()
 	var b bytes.Buffer
 	z := zip.NewWriter(&b)
@@ -85,6 +85,13 @@ func archive(t *testing.T, files map[string]string) []byte {
 func claim(file []byte, size uint32) []byte {
 	file = bytes.Clone(file)
 	binary.LittleEndian.PutUint32(file[bytes.LastIndex(file, []byte("PK\x01\x02"))+24:], size)
+	return file
+}
+
+// locked sets the mark of an entry with a password.
+func locked(file []byte) []byte {
+	file = bytes.Clone(file)
+	file[bytes.LastIndex(file, []byte("PK\x01\x02"))+8] |= 1
 	return file
 }
 
@@ -147,7 +154,7 @@ func count(t *testing.T, pool *pgxpool.Pool, tenant, table string) int {
 func TestFileIsReadOnceAndDeleted(t *testing.T) {
 	t.Parallel()
 	p, ctx := newPlace(t), t.Context()
-	file := archive(t, map[string]string{"toy.txt": "1\n2\n?\n!\n2"})
+	file := pack(t, map[string]string{"toy.txt": "1\n2\n?\n!\n2"})
 	if err := p.Add(ctx, p.anna, bytes.NewReader(file)); err != nil {
 		t.Fatal(err)
 	}
@@ -162,7 +169,7 @@ func TestFileIsReadOnceAndDeleted(t *testing.T) {
 	}
 	all := p.list(t, p.anna)
 	r := all[0].Result
-	if all[0].Status != "done" || r.Found != 2 || r.New != 2 || r.Parts != 5 || r.FailedParts != 1 || r.NotRead["riddle"] != 1 {
+	if all[0].Status != "done" || r.Found != 2 || r.New != 2 || r.Parts != 5 || r.FailedParts != 1 || r.Kept["riddle"] != 1 {
 		t.Errorf("first import: %+v", all[0])
 	}
 	if left, _ := os.ReadDir(p.Dir); len(left) != 0 {
@@ -173,14 +180,14 @@ func TestFileIsReadOnceAndDeleted(t *testing.T) {
 	}
 
 	// The same again, with one more day.
-	if err := p.Add(ctx, p.anna, bytes.NewReader(archive(t, map[string]string{"toy.txt": "1\n2\n?\n!\n3"}))); err != nil {
+	if err := p.Add(ctx, p.anna, bytes.NewReader(pack(t, map[string]string{"toy.txt": "1\n2\n?\n!\n3"}))); err != nil {
 		t.Fatal(err)
 	}
 	if err := p.Run(ctx); err != nil {
 		t.Fatal(err)
 	}
 	r = p.list(t, p.anna)[0].Result
-	if r.Found != 3 || r.New != 1 || r.KnownParts != 4 || r.NotRead["riddle"] != 1 || r.FailedParts != 1 {
+	if r.Found != 3 || r.New != 1 || r.KnownParts != 4 || r.Kept["riddle"] != 1 || r.FailedParts != 1 {
 		t.Errorf("second import: %+v", r)
 	}
 	if a, b := count(t, p.Ingester.Pool, p.anna, "raw_message"), count(t, p.Ingester.Pool, p.anna, "reading"); a != 5 || b != 3 {
@@ -195,7 +202,7 @@ func TestFileIsReadOnceAndDeleted(t *testing.T) {
 func TestInterruptedImportContinues(t *testing.T) {
 	t.Parallel()
 	p, ctx := newPlace(t), t.Context()
-	if err := p.Add(ctx, p.anna, bytes.NewReader(archive(t, map[string]string{"toy.txt": "1\n2\n3\n4"}))); err != nil {
+	if err := p.Add(ctx, p.anna, bytes.NewReader(pack(t, map[string]string{"toy.txt": "1\n2\n3\n4"}))); err != nil {
 		t.Fatal(err)
 	}
 	short, stop := context.WithCancel(ctx)
@@ -231,7 +238,7 @@ func TestInterruptedImportContinues(t *testing.T) {
 func TestLostFile(t *testing.T) {
 	t.Parallel()
 	p, ctx := newPlace(t), t.Context()
-	file := archive(t, map[string]string{"toy.txt": "1"})
+	file := pack(t, map[string]string{"toy.txt": "1"})
 	if err := p.Add(ctx, p.anna, bytes.NewReader(file)); err != nil {
 		t.Fatal(err)
 	}
@@ -251,7 +258,7 @@ func TestLostFile(t *testing.T) {
 func TestUntrustedArchives(t *testing.T) {
 	t.Parallel()
 	p, ctx := newPlace(t), t.Context()
-	one := archive(t, map[string]string{"toy.txt": "1"})
+	one := pack(t, map[string]string{"toy.txt": "1"})
 	// The entry in the list, repeated as often as it takes.
 	at, end := bytes.LastIndex(one, []byte("PK\x01\x02")), bytes.LastIndex(one, []byte("PK\x05\x06"))
 	n := maxEntries + 1
@@ -266,14 +273,16 @@ func TestUntrustedArchives(t *testing.T) {
 	}{
 		"text":      {[]byte("hello"), ErrNotZip},
 		"empty":     {nil, ErrNotZip},
-		"cut":       {archive(t, map[string]string{"toy.txt": "1"})[:30], ErrNotZip},
-		"unknown":   {archive(t, map[string]string{"a.txt": "1"}), ErrFormat},
+		"cut":       {pack(t, map[string]string{"toy.txt": "1"})[:30], ErrNotZip},
+		"unknown":   {pack(t, map[string]string{"a.txt": "1"}), ErrFormat},
 		"bomb":      {claim(one, math.MaxUint32-1), ErrTooMuch},
 		"ratio":     {claim(one, alwaysAllowed+1), ErrTooMuch},
 		"entries":   {many, ErrTooMuch},
-		"parent":    {archive(t, map[string]string{"toy.txt": "1", "../x": ""}), ErrPath},
-		"root":      {archive(t, map[string]string{"toy.txt": "1", "/x": ""}), ErrPath},
-		"backslash": {archive(t, map[string]string{"toy.txt": "1", `..\x`: ""}), ErrPath},
+		"parent":    {pack(t, map[string]string{"toy.txt": "1", "../x": ""}), ErrPath},
+		"password":  {locked(one), ErrLocked},
+		"encoding":  {pack(t, map[string]string{"toy.txt": "1", "caf\xe9": ""}), ErrNames},
+		"root":      {pack(t, map[string]string{"toy.txt": "1", "/x": ""}), ErrPath},
+		"backslash": {pack(t, map[string]string{"toy.txt": "1", `..\x`: ""}), ErrPath},
 	} {
 		if err := p.Add(ctx, p.anna, bytes.NewReader(c.file)); !errors.Is(err, c.want) {
 			t.Errorf("%s: %v", name, err)
@@ -284,7 +293,7 @@ func TestUntrustedArchives(t *testing.T) {
 	for i := range maxDirectory/60_000 + 1 {
 		long[strconv.Itoa(i)+strings.Repeat("x", 60_000)] = ""
 	}
-	if err := p.Add(ctx, p.anna, bytes.NewReader(archive(t, long))); !errors.Is(err, ErrTooMuch) {
+	if err := p.Add(ctx, p.anna, bytes.NewReader(pack(t, long))); !errors.Is(err, ErrTooMuch) {
 		t.Errorf("names: %v", err)
 	}
 	if left, _ := os.ReadDir(p.Dir); len(left) != 0 || len(p.list(t, p.anna)) != 0 || count(t, p.Ingester.Pool, p.anna, "raw_message") != 0 {
@@ -300,7 +309,7 @@ func TestUntrustedArchives(t *testing.T) {
 // spec: history-import/Untrusted files
 func TestEntryThatLies(t *testing.T) {
 	t.Parallel()
-	file := claim(archive(t, map[string]string{"toy.txt": strings.Repeat("1\n", 1000)}), 10)
+	file := claim(pack(t, map[string]string{"toy.txt": strings.Repeat("1\n", 1000)}), 10)
 	_, fsys, err := Detect(bytes.NewReader(file), int64(len(file)))
 	if err != nil {
 		t.Fatal(err)
@@ -308,4 +317,37 @@ func TestEntryThatLies(t *testing.T) {
 	if b, err := fs.ReadFile(fsys, "toy.txt"); err == nil || len(b) > 4096 {
 		t.Errorf("%d bytes, %v", len(b), err)
 	}
+}
+
+// broken is a disk that fails after some time.
+type broken struct {
+	io.ReaderAt
+	reads int
+}
+
+func (b *broken) ReadAt(p []byte, off int64) (int, error) {
+	if b.reads--; b.reads < 0 {
+		return 0, errors.New("input/output error")
+	}
+	return b.ReaderAt.ReadAt(p, off)
+}
+
+// spec: history-import/Same file again
+func TestDiskFaultIsNoDamage(t *testing.T) {
+	t.Parallel()
+	p := newPlace(t)
+	file := pack(t, map[string]string{"toy.txt": "1\n2"})
+	for reads := range 20 {
+		f, fsys, err := Detect(&broken{bytes.NewReader(file), reads}, int64(len(file)))
+		if err == nil {
+			_, err = Run(t.Context(), p.Ingester, p.anna, f, fsys, time.Now(), 0, func(Result) error { return nil })
+		}
+		if err == nil {
+			return // read to the end
+		}
+		if err.Error() != "input/output error" {
+			t.Errorf("after %d reads: %v", reads, err)
+		}
+	}
+	t.Error("never finished")
 }

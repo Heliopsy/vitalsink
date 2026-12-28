@@ -463,7 +463,7 @@ func kindTitle(adapter string) string {
 		return c.Title
 	}
 	if title := imports.Title(adapter); title != "" {
-		return title + ", from a file"
+		return title + " file"
 	}
 	return adapter
 }

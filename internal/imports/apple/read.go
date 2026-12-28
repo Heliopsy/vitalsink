@@ -21,6 +21,7 @@ import (
 	"time"
 	"unique"
 
+	"github.com/heliopsy/vitalsink/internal/imports/keep"
 	"github.com/heliopsy/vitalsink/internal/ingest"
 )
 
@@ -95,8 +96,8 @@ func exports(fsys fs.FS) ([]string, error) {
 	return out, err
 }
 
-// Read passes the records with a known meaning on as messages of about 1 MB, always the
-// same ones for the same export. Everything else is only counted. Its memory does not grow
+// Read passes all elements and files on as messages of about 1 MB, always the same ones for
+// the same export. Its memory does not grow
 // with the file, apart from a few bytes for each part of a sleep and each heart rate during
 // a workout.
 func Read(ctx context.Context, fsys fs.FS, emit func(ingest.Message) error) error {
@@ -107,13 +108,43 @@ func Read(ctx context.Context, fsys fs.FS, emit func(ingest.Message) error) erro
 	if len(names) == 0 {
 		return errors.New("no export.xml of the Health app")
 	}
+	used := map[string]bool{}
 	for _, name := range names {
-		r := reader{ctx: ctx, fsys: fsys, name: name, emit: emit, skipped: map[string]int{}}
+		used[name] = true
+		r := reader{ctx: ctx, fsys: fsys, name: name, emit: emit, skipped: map[string]int{}, used: used}
 		if err := r.all(); err != nil {
 			return err
 		}
 	}
-	return nil
+	return others(ctx, fsys, used, emit)
+}
+
+// others keeps the files next to the XML: electrocardiograms, documents of doctors, and
+// routes that belong to no workout.
+func others(ctx context.Context, fsys fs.FS, used map[string]bool, emit func(ingest.Message) error) error {
+	k := keep.Files{FS: fsys, Emit: func(m ingest.Message) error {
+		m.Adapter = Name
+		return emit(m)
+	}}
+	err := fs.WalkDir(fsys, ".", func(name string, d fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if err := ctx.Err(); err != nil || d.IsDir() || used[name] || strings.HasPrefix(d.Name(), ".") {
+			return err
+		}
+		folder := path.Base(path.Dir(name))
+		label := map[string]string{"electrocardiograms": "electrocardiograms", "clinical-records": "documents of doctors",
+			"workout-routes": "routes without a workout"}[folder]
+		if strings.HasSuffix(strings.ToLower(name), "_cda.xml") {
+			label = "export_cda.xml, a second form of some values"
+		}
+		return k.Add(name, path.Join(folder, d.Name()), cmp.Or(label, "other files"))
+	})
+	if err != nil {
+		return err
+	}
+	return k.Flush()
 }
 
 type (
@@ -123,8 +154,9 @@ type (
 		name    string
 		emit    func(ingest.Message) error
 		body    []byte
-		date    []byte // the ExportDate element
-		skipped map[string]int
+		date    []byte          // the ExportDate element
+		skipped map[string]int  // not stored, and how often
+		used    map[string]bool // files that are in a message
 
 		nights   []night
 		workouts []workout
@@ -163,6 +195,8 @@ func (r *reader) all() error {
 		switch e.name {
 		case "ExportDate":
 			r.date = bytes.Clone(e.raw)
+		case "Me":
+			return r.add(e.raw) // birth date, sex and blood group
 		case "ActivitySummary":
 			return r.add(e.raw)
 		case "Workout":
@@ -249,22 +283,16 @@ func (r *reader) second(e element) error {
 	switch e.name {
 	case "Workout":
 		return r.workout(e)
-	case "ExportDate", "Me", "ActivitySummary", "Correlation":
-		// Records in a correlation are also there on their own. Me has the date of birth.
+	case "ExportDate", "Me", "ActivitySummary":
 		return nil
 	case "Record":
 	default:
-		r.skip(e.name, 1)
-		return nil
+		return r.add(e.raw)
 	}
 	a := parseTag(e.raw[:e.head])
 	kind := a.get("type")
 	if kind == sleepType {
 		return r.sleep(e)
-	}
-	if _, ok := metrics[kind]; !ok {
-		r.skip(cmp.Or(kind, "Record without a type"), 1)
-		return nil
 	}
 	if kind == pulseType {
 		r.pulse(a)
@@ -323,8 +351,7 @@ func (r *reader) sleep(e element) error {
 		i--
 	}
 	if !ok || i < 0 || r.nights[i].origin != s.origin {
-		r.skip(sleepType+" (no usable time)", 1)
-		return nil
+		return r.add(e.raw)
 	}
 	n := &r.nights[i]
 	n.parts = append(n.parts, e.raw...)
@@ -407,6 +434,8 @@ func (r *reader) workout(e element) error {
 		}
 		if route == nil {
 			r.skip("WorkoutRoute (no readable file)", 1)
+		} else {
+			r.used[r.routePath(name)] = true
 		}
 		body = append(body, route...)
 		left -= len(route)
@@ -438,9 +467,14 @@ func oneSource(all []pulse, app string) []pulse {
 	return out
 }
 
+// routePath cannot leave the folder of the export.
+func (r *reader) routePath(name string) string {
+	return path.Join(path.Dir(r.name), path.Join("/", name))
+}
+
 // route returns the gpx element of a file, or nothing if there is none.
 func (r *reader) route(name string, limit int) ([]byte, error) {
-	name = path.Join(path.Dir(r.name), path.Join("/", name)) // cannot leave the folder
+	name = r.routePath(name)
 	if !strings.HasSuffix(name, ".gpx") || !fs.ValidPath(name) {
 		return nil, nil
 	}

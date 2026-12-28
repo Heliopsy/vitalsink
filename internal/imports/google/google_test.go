@@ -12,6 +12,7 @@ import (
 	"testing/fstest"
 	"time"
 
+	"github.com/heliopsy/vitalsink/internal/imports/keep"
 	"github.com/heliopsy/vitalsink/internal/ingest"
 )
 
@@ -187,10 +188,10 @@ func TestNights(t *testing.T) {
 		nights + "UserDemographicData_2026-03-10.csv": "user_id,name\n1,Nobody\n",
 	})
 	want(t, b, []string{"03-10T05:10 offset 60 sleep_score 81 points [/Google Health]"}, map[string]int{
-		"sleep without stages (time zone not clear)":     1,
-		"usersleeps (row not clear)":                     1,
-		"sleep stages (their night is not in this file)": 1,
-		"userdemographicdata (personal)":                 1,
+		"sleep without stages (time zone not clear)":                           1,
+		"usersleeps (row not clear)":                                           1,
+		"usersleepstages (some of their nights are not in this file)":          1,
+		keep.LeftOut + "userdemographicdata (name and other personal details)": 1,
 	})
 	if len(b.Sessions) != 2 {
 		t.Fatalf("%d nights", len(b.Sessions))
@@ -254,7 +255,7 @@ func TestOlderJSON(t *testing.T) {
 	files[fitbit+"Your Profile/Profile.csv"] = "id,full_name,timezone\n1,Nobody,Europe/Berlin\n"
 	b := read(t, files)
 	delete(noZone, "sleep (local times, but the file names no time zone)")
-	noZone["Your Profile (personal)"] = 1
+	noZone[keep.LeftOut+"profile (name and other personal details)"] = 1
 	noZone["json/sleep (time not clear)"] = 1 // half past two happened twice
 	noZone["json/sleep (stages in the night of a clock change)"] = 1
 	want(t, b, readings, noZone)
@@ -308,10 +309,9 @@ func TestGoogleFit(t *testing.T) {
 		"step_count.delta (the same values once more)":            2,
 		"weight (point not clear)":                                1,
 		"calories.expended (an estimate of Google, not measured)": 1,
-		"Google Fit data (form not known)":                        1,
-		"cut.json (damaged file)":                                 1,
+		"Google Fit data (form not known)":                        2,
 		"Daily activity metrics (the same values once more)":      1,
-		"other Google products (not health data)":                 1,
+		keep.LeftOut + "other Google products (not health data)":  1,
 	})
 	if len(b.Sessions) != 2 || b.Sessions[0].Kind != ingest.Workout || string(b.Sessions[0].Details) != `{"totals":{"distance_m":2100.5}}` || b.Sessions[1].Kind != ingest.Sleep {
 		t.Errorf("sessions: %+v", b.Sessions)
@@ -334,12 +334,12 @@ func TestWhatIsNotUnderstood(t *testing.T) {
 		"Takeout/Google Health/" + strings.Repeat("<b>\u00e9", 40) + "/a.csv": "x\n",
 	})
 	want(t, b, nil, map[string]int{
-		"weight (columns have changed)":  2,
-		"steps (time not clear)":         2,
-		"steps (value not clear)":        1,
-		"floors (damaged file)":          1,
-		"Social (personal)":              1,
-		"Commerce_GoogleData (personal)": 1,
+		"weight (columns have changed)":                                            2,
+		"steps (time not clear)":                                                   2,
+		"steps (value not clear)":                                                  1,
+		keep.LeftOut + "floors (the rest of a damaged file)":                       1,
+		keep.LeftOut + "Social (personal, not health data)":                        1,
+		keep.LeftOut + "Commerce_GoogleData (personal, not health data)":           1,
 		string([]rune(strings.Repeat("b \u00e9 ", 20))[:60]) + " (form not known)": 1,
 	})
 }

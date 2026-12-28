@@ -47,6 +47,8 @@ The first line says whether something needs attention. Below it is each phone, s
   - Blocked devices and a disconnected Garmin account stay in the list and in the total, because their data stays.
 - **Garmin:** enter, replace or forget a [Garmin key](garmin.md), or fetch at once with **Fetch now**. It works only if `VITALSINK_GARMIN_SECRET` is set, which `just up` does. The page shows when data was last fetched, how far the history is and whether the key ends soon.
 
+- **Old data:** the steps for [past years](backfill.md) from each maker, and the upload of the file. A background job reads it, and the page shows how far it is and what came of it.
+
 ### Sync history
 
 **Devices**, **Sync history** shows for each day what arrived from each source and what became of it. Messages with the same result are one entry, with the hours to open.

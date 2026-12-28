@@ -19,6 +19,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/heliopsy/vitalsink/internal/db"
+	"github.com/heliopsy/vitalsink/internal/imports/keep"
 	"github.com/heliopsy/vitalsink/internal/ingest"
 	"github.com/heliopsy/vitalsink/internal/summary"
 	"github.com/heliopsy/vitalsink/internal/testdb"
@@ -105,6 +106,10 @@ func export() fstest.MapFS {
 		`[{"start_time":%d,"latitude":1.5,"longitude":2.5,"altitude":30.0,"accuracy":4},{"start_time":%d,"latitude":95,"longitude":2.5}]`, at+1000, at+2000))
 	file(f, "com.samsung.health.weight", "start_time,weight,height,body_fat,fat_free_mass,skeletal_muscle_mass,update_time,time_offset,deviceuuid,pkg_name,datauuid",
 		"2026-06-01 05:00:00.000,70.5,175,20.5,56,30,2026-06-01 05:00:00.000,UTC+0200,"+phone+",app,w1")
+	file(f, "com.samsung.shealth.food_info", "name,calorie,datauuid", "Soup,120,f1", "Bread,90,f2")
+	file(f, "com.samsung.health.user_profile", "key,text_value,datauuid", "gender,F,u1", "birth_date,19900101,u2", "name,Anna,u3")
+	side(f, "com.samsung.health.ecg", "e1.data.json", `{"samples":[1,2]}`)
+	side(f, "com.samsung.shealth.social.feed", "s1.data.json", `{}`)
 	file(f, "com.samsung.shealth.badge", "title,datauuid", "a,b1", "b,b2")
 	return f
 }
@@ -155,7 +160,7 @@ func compare(t *testing.T, got, want []string) {
 	}
 }
 
-// spec: history-import/Export files
+// spec: history-import/Samsung Health and Apple Health
 func TestExport(t *testing.T) {
 	t.Parallel()
 	if !Detect(export()) || Detect(fstest.MapFS{"export.xml": {}, "notes/com.samsung.txt": {}}) {
@@ -189,8 +194,14 @@ func TestExport(t *testing.T) {
 		"vo2_max 45.5 mL/kg/min 0601T1630+0s 120 SM-R000",
 		"weight 70.5 kg 0601T0500+0s 120 PHONE-1",
 	})
-	want := map[string]int{"com.samsung.shealth.badge": 2, "com.samsung.health.weight.skeletal_muscle_mass": 1,
-		"com.samsung.shealth.tracker.heart_rate.binning_data (no readable file)": 1}
+	want := map[string]int{
+		"com.samsung.health.weight.skeletal_muscle_mass": 1, "com.samsung.shealth.food_info": 2, "com.samsung.health.user_profile": 2,
+		"com.samsung.health.ecg (files)": 1, "com.samsung.shealth.sleep_combined (the same values once more)": 1,
+		stepSummary + " (the same values once more)": 1,
+		keep.LeftOut + "com.samsung.shealth.badge":   2, keep.LeftOut + "com.samsung.health.user_profile": 1,
+		keep.LeftOut + "com.samsung.shealth.social.feed (files)":                                   1,
+		keep.LeftOut + "com.samsung.shealth.tracker.heart_rate.binning_data (its file is missing)": 1,
+	}
 	if !maps.Equal(b.Unknown, want) {
 		t.Errorf("unknown: %v", b.Unknown)
 	}
@@ -222,13 +233,19 @@ func bodies(messages []ingest.Message) []string {
 	return out
 }
 
-// spec: history-import/Export files
+// spec: history-import/Same file again
+// spec: history-import/Everything about health is kept
 func TestSameMessagesEveryTime(t *testing.T) {
 	t.Parallel()
 	first := bodies(read(t, export()))
 	for range 5 {
 		if !slices.Equal(bodies(read(t, export())), first) {
 			t.Fatal("the messages differ")
+		}
+	}
+	for _, kept := range []string{"Soup", "samples", "19900101"} {
+		if !strings.Contains(strings.Join(first, ""), kept) {
+			t.Errorf("%s is lost", kept)
 		}
 	}
 	for _, name := range []string{"Anna", "watch\""} {
@@ -259,7 +276,7 @@ func TestOlderStepTable(t *testing.T) {
 
 // The export goes through the database twice, and then a later one with more data.
 //
-// spec: history-import/Export files
+// spec: history-import/Samsung Health and Apple Health
 func TestStored(t *testing.T) {
 	t.Parallel()
 	d := testdb.New(t)
@@ -343,7 +360,7 @@ func TestBrokenRows(t *testing.T) {
 		"only the name": {table + ",1,1", 0, " (no header)"},
 	} {
 		b := parsed(t, read(t, fstest.MapFS{table + ".20260603.csv": {Data: []byte(c.body)}}))
-		if len(b.Readings) != c.want || (c.seen != "") != (len(b.Unknown) == 1) || c.seen != "" && b.Unknown[table+c.seen] != 1 {
+		if len(b.Readings) != c.want || (c.seen != "") != (len(b.Unknown) == 1) || c.seen != "" && b.Unknown[table+c.seen]+b.Unknown[keep.LeftOut+table+c.seen] != 1 {
 			t.Errorf("%s: %d readings, unknown %v", name, len(b.Readings), b.Unknown)
 		}
 	}
@@ -367,7 +384,7 @@ func TestBrokenCurves(t *testing.T) {
 		file(f, table, "start_time,heart_rate,binning_data,datauuid", "2026-06-01 08:00:00.000,70,"+c.file+",a")
 		side(f, table, "h1.json", c.body)
 		b := parsed(t, read(t, f))
-		if len(b.Readings) != c.want || len(b.Unknown) != 1 {
+		if len(b.Readings) != c.want || len(b.Unknown) == 0 {
 			t.Errorf("%s: %d readings, unknown %v", name, len(b.Readings), b.Unknown)
 		}
 	}
@@ -407,7 +424,7 @@ func TestDamagedArchive(t *testing.T) {
 		t.Fatal(err)
 	}
 	b := parsed(t, read(t, z))
-	if len(b.Readings) != 2 || b.Unknown["com.samsung.health.weight (damaged file)"] != 1 {
+	if len(b.Readings) != 2 || b.Unknown[keep.LeftOut+"com.samsung.health.weight (damaged file)"] != 1 {
 		t.Errorf("%v, unknown %v", describe(b), b.Unknown)
 	}
 

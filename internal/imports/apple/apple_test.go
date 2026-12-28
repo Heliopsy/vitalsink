@@ -20,6 +20,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/heliopsy/vitalsink/internal/db"
+	"github.com/heliopsy/vitalsink/internal/imports/keep"
 	"github.com/heliopsy/vitalsink/internal/ingest"
 	"github.com/heliopsy/vitalsink/internal/summary"
 	"github.com/heliopsy/vitalsink/internal/testdb"
@@ -207,7 +208,7 @@ func compare(t *testing.T, got, want []string) {
 	}
 }
 
-// spec: history-import/Export files
+// spec: history-import/Samsung Health and Apple Health
 func TestExport(t *testing.T) {
 	t.Parallel()
 	b := parsed(t, read(t, export()))
@@ -242,7 +243,10 @@ func TestExport(t *testing.T) {
 		`workout running 0601T1600+30m0s 120 Watch7,8 {"totals":{"distance_m":5000,"energy_kcal":300,"avg_hr":140,"max_hr":160,"heartRateMin":100,"elevation_gain_m":43.21,"duration_s":1770},` +
 			`"curve":[{"t":1,"hr":130,"speed":2.5,"lat":1.5,"lon":2.5,"alt":30.5},{"t":2,"lat":1.6,"lon":2.6,"alt":31},{"t":6,"hr":141.5}]}`,
 	})
-	want := map[string]int{"HKQuantityTypeIdentifierAppleExerciseTime": 1, "HKCategoryTypeIdentifierMindfulSession": 1}
+	want := map[string]int{
+		"HKQuantityTypeIdentifierAppleExerciseTime": 1, "HKCategoryTypeIdentifierMindfulSession": 1, "HKCorrelationTypeIdentifierBloodPressure": 1,
+		"birth date, sex and other facts of the profile": 1, "electrocardiograms": 1, "documents of doctors": 1, "export_cda.xml, a second form of some values": 1,
+	}
 	if !maps.Equal(b.Unknown, want) {
 		t.Errorf("unknown: %v", b.Unknown)
 	}
@@ -253,7 +257,7 @@ func TestExport(t *testing.T) {
 	}
 }
 
-// spec: history-import/Export files
+// spec: history-import/Samsung Health and Apple Health
 func TestDetect(t *testing.T) {
 	t.Parallel()
 	xml := &fstest.MapFile{Data: []byte(head + tail)}
@@ -291,13 +295,23 @@ func records(b ingest.Batch) map[string]string {
 // The same file gives the same messages. A later one, written in another time zone and
 // with new memory addresses, gives the same records.
 //
-// spec: history-import/Export files
+// spec: history-import/Same file again
+// spec: history-import/Everything about health is kept
 func TestSameRecordsEveryTime(t *testing.T) {
 	t.Parallel()
 	one := export()
 	first, second := read(t, one), read(t, one)
 	if !slices.EqualFunc(first, second, func(a, b ingest.Message) bool { return bytes.Equal(a.Body, b.Body) }) {
 		t.Error("the messages differ")
+	}
+	all := ""
+	for _, m := range first {
+		all += string(m.Body)
+	}
+	for _, kept := range []string{"1990-01-01", "MindfulSession", "HKCorrelationTypeIdentifierBloodPressure", "Observation-0000000000.json", "ecg_2026-06-01.csv"} {
+		if !strings.Contains(all, kept) {
+			t.Errorf("%s is lost", kept)
+		}
 	}
 	dates := regexp.MustCompile(`2026-0\d-\d\d \d\d:\d\d:\d\d \+0200`)
 	winter := dates.ReplaceAllStringFunc(strings.Join(elements(), ""), func(s string) string {
@@ -333,25 +347,26 @@ func TestBrokenElements(t *testing.T) {
 		seen string
 	}{
 		"start twice":   {head + strings.Replace(good(1), "endDate", "startDate", 1) + tail, 1, ""},
-		"no end tag":    {head + open + good(2) + good(3) + tail, 2, "broken element"},
-		"open quote":    {head + strings.Replace(good(1), `count"`, `count`, 1) + good(2) + good(3) + tail, 2, "broken element"},
-		"broken inside": {head + open + `<MetadataEntry key="a" value="</Record>` + "\n" + good(2) + tail, 1, "broken element"},
-		"cut off":       {head + good(1) + good(2)[:80], 1, "file ends too early"},
+		"no end tag":    {head + open + good(2) + good(3) + tail, 2, keep.LeftOut + "broken element"},
+		"open quote":    {head + strings.Replace(good(1), `count"`, `count`, 1) + good(2) + good(3) + tail, 2, keep.LeftOut + "broken element"},
+		"broken inside": {head + open + `<MetadataEntry key="a" value="</Record>` + "\n" + good(2) + tail, 1, keep.LeftOut + "broken element"},
+		"cut off":       {head + good(1) + good(2)[:80], 1, keep.LeftOut + "file ends too early"},
 		"no document":   {`<HealthData>` + good(1) + tail, 1, ""},
 		"broken DTD":    {strings.Replace(head, "locale CDATA #REQUIRED\n>", `locale "CDATA`, 1) + good(1) + tail, 1, ""},
 		"byte order":    {"\ufeff" + head + good(1) + tail, 1, ""},
 		"entities": {`<!DOCTYPE HealthData [<!ENTITY a "aaaaaaaaaa"><!ENTITY b "&a;&a;&a;"><!ENTITY f SYSTEM "file:///etc/passwd">]><HealthData>` +
 			strings.Replace(good(1), "Anna", "&b;&f;", 1) + tail, 1, ""},
 		"comment":        {head + "<!-- " + good(1) + " -->" + good(2) + tail, 1, ""},
-		"huge value":     {head + strings.Replace(good(1), `"count"`, `"`+strings.Repeat("x", 2*maxElement)+`"`, 1) + good(2) + tail, 1, "element too long"},
-		"huge element":   {head + open + strings.Repeat("<MetadataEntry/>", maxElement/10) + "</Record>" + good(2) + tail, 1, "element too long"},
+		"huge value":     {head + strings.Replace(good(1), `"count"`, `"`+strings.Repeat("x", 2*maxElement)+`"`, 1) + good(2) + tail, 1, keep.LeftOut + "element too long"},
+		"huge element":   {head + open + strings.Repeat("<MetadataEntry/>", maxElement/10) + "</Record>" + good(2) + tail, 1, keep.LeftOut + "element too long"},
 		"wrong value":    {head + strings.Replace(good(1), `value="5"`, `value="NaN"`, 1) + good(2) + tail, 1, "HKQuantityTypeIdentifierStepCount (no usable time or value)"},
 		"wrong time":     {head + strings.Replace(good(1), `startDate="2026`, `startDate="soon`, 1) + good(2) + tail, 1, "HKQuantityTypeIdentifierStepCount (no usable time or value)"},
 		"wrong encoding": {head + strings.Replace(good(1), "Anna", "\xff\x00", 1) + tail, 1, ""},
 		"97 percent":     {head + rec(q+"OxygenSaturation", "%", "97", at("01:00:00"), at("01:00:00"), "") + tail, 0, "HKQuantityTypeIdentifierOxygenSaturation (over 100 %)"},
 		"new element":    {head + "<Novelty a='1'><b/></Novelty>" + good(1) + tail, 1, "Novelty"},
 	} {
-		b := parsed(t, read(t, files(c.xml)))
+		b := parsed(t, read(t, fstest.MapFS{"export.xml": {Data: []byte(c.xml)}}))
+		delete(b.Unknown, "birth date, sex and other facts of the profile")
 		if len(b.Readings) != c.want || (c.seen != "") != (len(b.Unknown) == 1) || c.seen != "" && b.Unknown[c.seen] != 1 {
 			t.Errorf("%s: %d readings, unknown %v", name, len(b.Readings), b.Unknown)
 		}
@@ -372,8 +387,8 @@ func TestBrokenRoutes(t *testing.T) {
 		places int
 		seen   string
 	}{
-		"missing":     {"", 0, "WorkoutRoute (no readable file)"},
-		"not GPX":     {"hello", 0, "WorkoutRoute (no readable file)"},
+		"missing":     {"", 0, keep.LeftOut + "WorkoutRoute (no readable file)"},
+		"not GPX":     {"hello", 0, keep.LeftOut + "WorkoutRoute (no readable file)"},
 		"broken":      {strings.Replace(gpx, `lat="1.6"`, `lat=1.6`, 1), 1, "WorkoutRoute (broken file)"},
 		"entity":      {strings.Replace(strings.Replace(gpx, "<gpx", `<!DOCTYPE gpx [<!ENTITY e "31">]><gpx`, 1), "<ele>31<", "<ele>&e;<", 1), 1, "WorkoutRoute (broken file)"},
 		"wrong place": {strings.Replace(gpx, `lat="1.6"`, `lat="190"`, 1), 1, ""},
@@ -396,7 +411,7 @@ func TestBrokenRoutes(t *testing.T) {
 	out["secret.gpx"] = &fstest.MapFile{Data: []byte(gpx)}
 	x := out["apple_health_export/Export.xml"]
 	x.Data = bytes.Replace(x.Data, []byte("/workout-routes/route_2026-06-01_6.30pm.gpx"), []byte("../secret.gpx"), 1)
-	if b := parsed(t, read(t, out)); b.Unknown["WorkoutRoute (no readable file)"] != 1 {
+	if b := parsed(t, read(t, out)); b.Unknown[keep.LeftOut+"WorkoutRoute (no readable file)"] != 1 {
 		t.Error("a route left the folder of the export")
 	}
 	for _, body := range []string{"", "x", "<HealthData>", "<HealthData><Session/><Night/><Session><Workout/></Session></HealthData>"} {
@@ -498,7 +513,7 @@ func TestStops(t *testing.T) {
 
 // Both imports of the same file, and one of a later file, through the database.
 //
-// spec: history-import/Export files
+// spec: history-import/Samsung Health and Apple Health
 func TestStored(t *testing.T) {
 	t.Parallel()
 	d := testdb.New(t)

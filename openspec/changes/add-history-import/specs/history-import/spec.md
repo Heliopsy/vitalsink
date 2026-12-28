@@ -36,16 +36,31 @@ Imports SHALL limit the size of a file, the number of its entries, its unpacked 
 - **WHEN** an archive unpacks beyond the limit
 - **THEN** it is refused and existing data is unchanged
 
+#### Scenario: Names in an old encoding
+- **WHEN** the names in an archive are not valid UTF-8
+- **THEN** it is refused with a hint to make the ZIP file again
+
 #### Scenario: Path outside
 - **WHEN** an entry is named `../x` or `/x`
 - **THEN** the archive is refused
 
 ### Requirement: Originals of an import
-The system SHALL store the parts of a file that it reads as original messages before it parses them, unchanged and small enough to parse one at a time. It SHALL NOT store parts that are personal but not health data.
+The system SHALL store the parts of a file as original messages before it parses them, and small enough to parse one at a time.
 
 #### Scenario: Better parser later
 - **WHEN** the operator reads the messages again after an update
 - **THEN** the imported values are corrected without the file
+
+### Requirement: Everything about health is kept
+The system SHALL store all health data of a file, also types that it cannot show yet, as originals that a later version can read without the file. This SHALL include what a profile says about birth date, sex, height and weight. It SHALL NOT store what is not about health, such as friends, messages, purchases and settings of an app.
+
+#### Scenario: Type without a place
+- **WHEN** a file has food, cycle, electrocardiograms or documents of doctors
+- **THEN** they are stored, the result names them as kept but not shown, and the download of the person has them
+
+#### Scenario: Not about health
+- **WHEN** a file has friends, messages or purchases
+- **THEN** they are not stored, and the result names them as left out
 
 ### Requirement: Same file again
 Importing the same data again SHALL add nothing, and an import that was interrupted SHALL continue without repeating what it stored.
@@ -59,22 +74,26 @@ Importing the same data again SHALL add nothing, and an import that was interrup
 - **THEN** only the new days add values
 
 ### Requirement: Never counted twice
-Imported data SHALL have sources of its own, so that the same steps from the import, a phone and Garmin are not added up.
+Imported data SHALL have sources of its own, so that the same steps from the import, a phone and Garmin are not added up. Without a choice by the person, a live source SHALL come before a file, and the total that a maker formed over all devices before the values of single devices.
 
 #### Scenario: Overlap with live sync
 - **WHEN** a file covers days that a phone or Garmin has already sent
-- **THEN** the combined value of each day comes from one source
+- **THEN** the combined value of each day comes from one source, the live one
+
+#### Scenario: File before the live connection
+- **WHEN** a person imports a file first and connects the phone on the same day
+- **THEN** that day shows the total of the phone, and not the half day in the file
 
 ### Requirement: Nothing silently wrong
-The system SHALL import only values whose unit and time are known. It SHALL count everything else by type and show it with the result, and also name what it leaves out on purpose.
+The system SHALL import only values whose unit and time are known. It SHALL count everything else by type and show it with the result, in two lists: what is kept but not shown, and what is not stored.
 
 #### Scenario: Changed column
 - **WHEN** a file has a known name but not the expected columns
-- **THEN** its rows are counted as not understood and no value is stored
+- **THEN** its rows are counted as kept but not shown, and no value appears
 
-#### Scenario: Personal folders
-- **WHEN** an export also holds a profile, friends or purchases
-- **THEN** these are not stored, and the result says that they were left out
+#### Scenario: Damaged part
+- **WHEN** one file in the archive is damaged
+- **THEN** the others are read, and the result says what is missing
 
 ### Requirement: Google Takeout
 The system SHALL read steps, distance, floors, active energy, active minutes, heart rate, resting heart rate, heart rate variability, oxygen saturation, breathing rate, skin temperature, weight, height, body fat, sleep with stages, sleep score and workouts of Google Health and Fitbit, and steps, distance, heart rate, weight, body fat, sleep and workouts of Google Fit.
@@ -89,4 +108,26 @@ The system SHALL read steps, distance, floors, active energy, active minutes, he
 
 #### Scenario: Estimated energy
 - **WHEN** a file has the calories that Google estimates from the profile
-- **THEN** they are left out and never shown as measured
+- **THEN** they are kept and never shown as measured
+
+### Requirement: Samsung Health and Apple Health
+The system SHALL read the ZIP file of the folder that Samsung Health saves with "Download personal data", and the file that the Health app makes with "Export All Health Data", also with names in the language of the phone.
+
+#### Scenario: Two devices on one walk
+- **WHEN** the maker gives a total over all devices for a day
+- **THEN** this total is shown, and the values of single devices are not added to it
+
+#### Scenario: Names of people
+- **WHEN** a Samsung Health file has the name that somebody gave a phone or the name in the profile
+- **THEN** these are not stored
+
+### Requirement: Xiaomi Mi Fitness
+The system SHALL read steps, distance, heart rate, resting heart rate, oxygen saturation, stress, weight, body fat, sleep with stages, sleep score and workouts from the copy that Xiaomi gives out for Mi Fitness.
+
+#### Scenario: Two rows for one minute
+- **WHEN** a minute has a row for a part of it and one for all of it
+- **THEN** the larger one counts, and they are not added up
+
+#### Scenario: File with a password
+- **WHEN** the ZIP file has a password
+- **THEN** it is refused with a hint how to make one without

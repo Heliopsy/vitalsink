@@ -77,7 +77,7 @@ func Order(ctx context.Context, pool db.DB, tenant, metric string) ([]Source, er
 	rows, _ := pool.Query(ctx, `SELECT s.id, p.rank, s.provider, s.device, s.app
 		FROM source s LEFT JOIN source_priority p
 			ON p.tenant_id = s.tenant_id AND p.source_id = s.id AND p.metric_id = $2
-		WHERE s.tenant_id = $1 ORDER BY p.rank NULLS LAST, (s.provider, s.app) = ('apple_health', 'daily totals') DESC, s.id`, id, metricID)
+		WHERE s.tenant_id = $1 ORDER BY p.rank NULLS LAST, source_order(s.provider, s.app), s.id`, id, metricID)
 	return pgx.CollectRows(rows, pgx.RowToStructByPos[Source])
 }
 

@@ -13,13 +13,15 @@ Checked in source code and documentation on 2026-12-27. Not tested with real acc
 
 Use one app per phone.
 
+Files with old data from Google, Samsung, Apple and Xiaomi: [Old data](backfill.md), tested with invented files only.
+
 Scripts and other tools can upload with the [generic format](generic-format.md), tested with synthetic messages only.
 
 ## Later
 
 | Source | Plan |
 |---|---|
-| Google Health directly, export files, manual values | [Second phase](../openspec/changes/add-second-phase/proposal.md) |
+| Google Health directly, manual values | [Second phase](../openspec/changes/add-second-phase/proposal.md) |
 | Oura, WHOOP, Polar, Withings, Strava, Ultrahuman, Nightscout | [Cloud providers](../openspec/changes/add-cloud-providers/proposal.md) |
 
 Suunto is not planned: its cloud API is not available for personal use.

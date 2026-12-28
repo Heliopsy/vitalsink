@@ -16,6 +16,7 @@ import (
 	"time"
 	_ "time/tzdata" // records name their time zone, and the machine may not know it
 
+	"github.com/heliopsy/vitalsink/internal/imports/keep"
 	"github.com/heliopsy/vitalsink/internal/ingest"
 )
 
@@ -23,16 +24,15 @@ import (
 var Parser = ingest.Parser{Version: "1", Parse: parse}
 
 const (
-	provider  = "apple_health"
+	provider  = "apple_health_export" // the live sync has "apple_health", and an import never shares a source
 	sleepType = "HKCategoryTypeIdentifierSleepAnalysis"
 	pulseType = "HKQuantityTypeIdentifierHeartRate"
 	timeForm  = "2006-01-02 15:04:05 -0700"
 )
 
 // dailyTotals are the rings of the Fitness app, where Apple has removed the overlap of
-// iPhone and Watch. They are not the "daily totals" of the live sync: in one source, both
-// would add up.
-var dailyTotals = ingest.Source{Provider: provider, Device: "all devices", App: "export daily totals"}
+// iPhone and Watch.
+var dailyTotals = ingest.Source{Provider: provider, Device: "all devices", App: "daily totals"}
 
 // metrics lists the types that mean the same as a metric of the catalogue.
 var metrics = map[string]string{
@@ -141,6 +141,9 @@ type parser struct {
 }
 
 func parse(m ingest.Message) (ingest.Batch, error) {
+	if m.Kind == keep.Kind {
+		return keep.Parse(m.Body)
+	}
 	p := parser{zones: map[string]*time.Location{}}
 	p.Unknown = map[string]int{}
 	s, err := split(bytes.NewReader(m.Body), root, len(m.Body)+1)
@@ -169,9 +172,11 @@ func parse(m ingest.Message) (ingest.Batch, error) {
 			p.workout(e)
 		case "Skipped":
 			n, _ := strconv.Atoi(a.get("count"))
-			p.Unknown[a.get("type")] += n
+			p.Unknown[keep.LeftOut+a.get("type")] += n
+		case "Me":
+			p.Unknown["birth date, sex and other facts of the profile"]++
 		default:
-			p.Unknown[e.name]++
+			p.Unknown[cmp.Or(a.get("type"), e.name)]++ // a correlation repeats records that are there on their own
 		}
 	}
 	if n := s.broken + s.long; n > 0 {
@@ -211,7 +216,7 @@ func (p *parser) record(e element, a attributes) {
 	kind := a.get("type")
 	metric, ok := metrics[kind]
 	if !ok {
-		p.Unknown[kind]++
+		p.Unknown[cmp.Or(kind, "Record without a type")]++
 		return
 	}
 	start, end, ok := a.span()

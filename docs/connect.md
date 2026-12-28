@@ -2,6 +2,8 @@
 
 The steps to connect something are in the [web app](web-app.md) itself, under **Devices**, **Connect something**. This page is for people who look after vitalsink: what was tried, where each statement comes from, and how to add a client.
 
+For data from the past, see [Old data](backfill.md).
+
 ## What was tried
 
 Checked on 2026-12-28. "Read only" means: checked against the official pages below and the source code of the app, never done on a real device.

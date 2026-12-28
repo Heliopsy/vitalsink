@@ -34,16 +34,16 @@ func (r *reader) fit(name string, p place, ext string, points *[]string) error {
 		return r.open(name, "session", func(f io.Reader) error {
 			b, err := io.ReadAll(io.LimitReader(f, split.Longest+1))
 			if err != nil || len(b) > split.Longest {
-				return split.ErrDamaged
+				return r.keep(name, "session", "damaged or too long")
 			}
 			return r.emit(ingest.Message{Kind: kindSession, Body: b})
 		})
 	case folder == "daily activity metrics":
-		r.leave(p.folder, "the same values once more")
+		return r.keep(name, p.folder, "the same values once more")
 	case folder == "activities":
-		r.leave(p.folder, "routes, not read yet")
+		return r.keep(name, p.folder, "routes, not read yet")
 	default:
-		r.leave(p.folder, unknownFormat)
+		return r.keep(name, p.folder, "")
 	}
 	return r.ctx.Err()
 }
@@ -57,12 +57,17 @@ func (r *reader) points(names []string) error {
 		s, damaged := stream{name: name}, true
 		if err := r.open(name, path.Base(name), func(f io.Reader) (err error) {
 			s.origin, err = origin(f)
-			damaged = err != nil
+			if damaged = err != nil; errors.Is(err, split.ErrDamaged) {
+				return nil // it is kept as it is
+			}
 			return err
 		}); err != nil {
 			return err
 		}
 		if damaged {
+			if err := r.keep(name, "Google Fit data", ""); err != nil {
+				return err
+			}
 			continue
 		}
 		all = append(all, s)
@@ -73,17 +78,19 @@ func (r *reader) points(names []string) error {
 	for _, s := range all {
 		kind, dataType, _, _ := s.parts()
 		short := strings.TrimPrefix(dataType, "com.google.")
+		var err error
 		switch {
 		case s.origin == "":
-			r.leave("Google Fit data", unknownFormat)
+			err = r.keep(s.name, "Google Fit data", "")
 		case fitTypes[dataType].metric == "":
-			r.leave(short, leftOut["fit/"+short])
+			err = r.keep(s.name, short, notShown["fit/"+short])
 		case s.merged(), kind == "raw" && !merged[dataType]:
-			if err := r.stream(s, short); err != nil {
-				return err
-			}
+			err = r.stream(s, short)
 		default:
-			r.leave(short, "the same values once more")
+			err = r.keep(s.name, short, "the same values once more")
+		}
+		if err != nil {
+			return err
 		}
 	}
 	return nil

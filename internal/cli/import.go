@@ -93,12 +93,17 @@ func printImport(out io.Writer, r imports.Result) error {
 			return err
 		}
 	}
-	if len(r.NotRead) == 0 {
-		return nil
+	for i, names := range []map[string]int{r.Kept, r.LeftOut} {
+		if len(names) == 0 {
+			continue
+		}
+		rows := [][]string{{[]string{"KEPT, NOT SHOWN YET", "LEFT OUT"}[i], "COUNT"}}
+		for _, name := range slices.Sorted(maps.Keys(names)) {
+			rows = append(rows, []string{name, fmt.Sprint(names[name])})
+		}
+		if err := printTable(out, rows); err != nil {
+			return err
+		}
 	}
-	rows := [][]string{{"NOT READ", "COUNT"}}
-	for _, name := range slices.Sorted(maps.Keys(r.NotRead)) {
-		rows = append(rows, []string{name, fmt.Sprint(r.NotRead[name])})
-	}
-	return printTable(out, rows)
+	return nil
 }

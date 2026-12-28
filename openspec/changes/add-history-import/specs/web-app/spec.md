@@ -8,7 +8,7 @@ The web app SHALL have one page that says for every supported source how to get 
 - **THEN** a link leads to this page
 
 #### Scenario: Format that cannot be read
-- **WHEN** a source offers a file that the system cannot read
+- **WHEN** a source offers a file that the system cannot read, such as the export of Health Connect
 - **THEN** the page says so and names a way that works, if there is one
 
 #### Scenario: No JavaScript
