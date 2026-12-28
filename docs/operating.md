@@ -20,7 +20,7 @@ Without containers, run `vitalsink migrate` first, with `VITALSINK_MIGRATE_URL`.
 | `pair [--url <https address>] <tenant> <adapter> <label>` | Prints a pairing code. With the address, also a link and a QR code for the [Android](android.md) or [iPhone app](iphone.md#pair) |
 | `device list` | Shows all devices with their ids |
 | `device revoke <id>` | Blocks a device for good. Pair it again to undo |
-| `status` | Shows tenants, devices, the messages of each adapter and the background jobs |
+| `status` | Shows tenants, devices, the messages of each adapter, the background jobs and the last [backup](backup.md), and warns if it is too old |
 | `replay <tenant>` | Parses stored messages again |
 | `summary show <tenant>` | Shows which summaries each metric gets |
 | `summary set <tenant> <metric> hourly\|daily\|both\|none` | Changes them, also for existing days |

@@ -37,7 +37,7 @@ services:
 
   migrate:
     <<: *hardening
-    image: localhost/vitalsink
+    image: ${VITALSINK_IMAGE:-localhost/vitalsink}
     build: &build
       context: .
       dockerfile: Containerfile
@@ -50,7 +50,7 @@ services:
 
   vitalsink:
     <<: *hardening
-    image: localhost/vitalsink
+    image: ${VITALSINK_IMAGE:-localhost/vitalsink}
     build: *build
     command: [serve]
     restart: always
@@ -73,7 +73,7 @@ services:
   # Runs one operator command and exits, see "just admin". The running server never gets this role.
   admin:
     <<: *hardening
-    image: localhost/vitalsink
+    image: ${VITALSINK_IMAGE:-localhost/vitalsink}
     profiles: [admin]
     # The output can hold a pairing code. Podman would copy it to the system log.
     logging: {driver: none}

@@ -66,7 +66,7 @@ func TestGarminCommands(t *testing.T) {
 	if out := ok(t, "", "garmin", "connect", "anna", "--key-file", file, "--expires", in(100)); strings.Contains(out, garminKey) {
 		t.Error("shows the key")
 	}
-	if out := ok(t, "", "status"); !strings.Contains(out, "active") || strings.Contains(out, "WARNING") {
+	if out := ok(t, "", "status"); !strings.Contains(out, "active") || strings.Contains(out, "WARNING: the Garmin") {
 		t.Errorf("got %q", out)
 	}
 	if out := ok(t, garminKey, "garmin", "connect", "anna", "--key-file", "-", "--expires", in(14)); !strings.Contains(out, "replaces") {
