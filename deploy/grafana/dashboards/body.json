@@ -15,7 +15,35 @@
     "from": "now-30d/d",
     "to": "now/d"
   },
-  "timepicker": {},
+  "timepicker": {
+    "quick_ranges": [
+      {
+        "display": "Last 7 days",
+        "from": "now-7d/d",
+        "to": "now/d"
+      },
+      {
+        "display": "Last 30 days",
+        "from": "now-30d/d",
+        "to": "now/d"
+      },
+      {
+        "display": "Last 90 days",
+        "from": "now-90d/d",
+        "to": "now/d"
+      },
+      {
+        "display": "Last 12 months",
+        "from": "now-12M/d",
+        "to": "now/d"
+      },
+      {
+        "display": "Last 5 years",
+        "from": "now-5y/d",
+        "to": "now/d"
+      }
+    ]
+  },
   "annotations": {
     "list": []
   },
@@ -98,7 +126,7 @@
       "fieldConfig": {
         "defaults": {
           "color": {
-            "mode": "palette-classic-by-name"
+            "mode": "palette-classic"
           },
           "custom": {
             "drawStyle": "line",
@@ -161,6 +189,18 @@
                 }
               }
             ]
+          },
+          {
+            "matcher": {
+              "id": "byType",
+              "options": "time"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "time:ddd D MMM YYYY"
+              }
+            ]
           }
         ]
       },
@@ -208,7 +248,7 @@
       "fieldConfig": {
         "defaults": {
           "color": {
-            "mode": "palette-classic-by-name"
+            "mode": "palette-classic"
           },
           "custom": {
             "drawStyle": "line",
@@ -271,6 +311,18 @@
                 }
               }
             ]
+          },
+          {
+            "matcher": {
+              "id": "byType",
+              "options": "time"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "time:ddd D MMM YYYY"
+              }
+            ]
           }
         ]
       },
@@ -318,7 +370,7 @@
       "fieldConfig": {
         "defaults": {
           "color": {
-            "mode": "palette-classic-by-name"
+            "mode": "palette-classic"
           },
           "custom": {
             "drawStyle": "line",
@@ -381,6 +433,18 @@
                 }
               }
             ]
+          },
+          {
+            "matcher": {
+              "id": "byType",
+              "options": "time"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "time:ddd D MMM YYYY"
+              }
+            ]
           }
         ]
       },
@@ -428,7 +492,7 @@
       "fieldConfig": {
         "defaults": {
           "color": {
-            "mode": "palette-classic-by-name"
+            "mode": "palette-classic"
           },
           "custom": {
             "drawStyle": "line",
@@ -491,6 +555,18 @@
                 }
               }
             ]
+          },
+          {
+            "matcher": {
+              "id": "byType",
+              "options": "time"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "time:ddd D MMM YYYY"
+              }
+            ]
           }
         ]
       },
@@ -538,7 +614,7 @@
       "fieldConfig": {
         "defaults": {
           "color": {
-            "mode": "palette-classic-by-name"
+            "mode": "palette-classic"
           },
           "custom": {
             "drawStyle": "line",
@@ -601,6 +677,18 @@
                 }
               }
             ]
+          },
+          {
+            "matcher": {
+              "id": "byType",
+              "options": "time"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "time:ddd D MMM YYYY"
+              }
+            ]
           }
         ]
       },
@@ -647,7 +735,7 @@
               "editorMode": "code",
               "format": "time_series",
               "rawQuery": true,
-              "rawSql": "SELECT at AS time, source AS metric, value / 1000 AS value\nFROM chart_day\nWHERE metric = 'hydration' AND source_id IN (${source:csv}) AND $__timeFilter(at)\nORDER BY 1",
+              "rawSql": "WITH shown AS (\n  SELECT at, source, value / 1000 AS value, dense_rank() OVER (ORDER BY source_id) AS n\n  FROM chart_day\n  WHERE metric = 'hydration' AND source_id IN (${source:csv}) AND $__timeFilter(at)\n)\nSELECT at + (n - 1) * interval '1 day' / (SELECT max(n) FROM shown) AS time, source AS metric, value\nFROM shown\nORDER BY 1",
               "refId": "A"
             }
           ],
@@ -660,7 +748,7 @@
           "fieldConfig": {
             "defaults": {
               "color": {
-                "mode": "palette-classic-by-name"
+                "mode": "palette-classic"
               },
               "custom": {
                 "drawStyle": "bars",
@@ -724,6 +812,18 @@
                     }
                   }
                 ]
+              },
+              {
+                "matcher": {
+                  "id": "byType",
+                  "options": "time"
+                },
+                "properties": [
+                  {
+                    "id": "unit",
+                    "value": "time:ddd D MMM YYYY"
+                  }
+                ]
               }
             ]
           },
@@ -771,7 +871,7 @@
           "fieldConfig": {
             "defaults": {
               "color": {
-                "mode": "palette-classic-by-name"
+                "mode": "palette-classic"
               },
               "custom": {
                 "drawStyle": "line",
@@ -834,6 +934,18 @@
                     }
                   }
                 ]
+              },
+              {
+                "matcher": {
+                  "id": "byType",
+                  "options": "time"
+                },
+                "properties": [
+                  {
+                    "id": "unit",
+                    "value": "time:ddd D MMM YYYY"
+                  }
+                ]
               }
             ]
           },
@@ -881,7 +993,7 @@
           "fieldConfig": {
             "defaults": {
               "color": {
-                "mode": "palette-classic-by-name"
+                "mode": "palette-classic"
               },
               "custom": {
                 "drawStyle": "line",
@@ -942,6 +1054,18 @@
                       "mode": "fixed",
                       "fixedColor": "#338ced"
                     }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byType",
+                  "options": "time"
+                },
+                "properties": [
+                  {
+                    "id": "unit",
+                    "value": "time:ddd D MMM YYYY"
                   }
                 ]
               }
@@ -1005,7 +1129,7 @@
           "fieldConfig": {
             "defaults": {
               "color": {
-                "mode": "palette-classic-by-name"
+                "mode": "palette-classic"
               },
               "custom": {
                 "drawStyle": "line",
@@ -1068,6 +1192,18 @@
                     }
                   }
                 ]
+              },
+              {
+                "matcher": {
+                  "id": "byType",
+                  "options": "time"
+                },
+                "properties": [
+                  {
+                    "id": "unit",
+                    "value": "time:ddd D MMM YYYY"
+                  }
+                ]
               }
             ]
           },
@@ -1115,7 +1251,7 @@
           "fieldConfig": {
             "defaults": {
               "color": {
-                "mode": "palette-classic-by-name"
+                "mode": "palette-classic"
               },
               "custom": {
                 "drawStyle": "line",
@@ -1178,6 +1314,18 @@
                     }
                   }
                 ]
+              },
+              {
+                "matcher": {
+                  "id": "byType",
+                  "options": "time"
+                },
+                "properties": [
+                  {
+                    "id": "unit",
+                    "value": "time:ddd D MMM YYYY"
+                  }
+                ]
               }
             ]
           },
@@ -1225,7 +1373,7 @@
           "fieldConfig": {
             "defaults": {
               "color": {
-                "mode": "palette-classic-by-name"
+                "mode": "palette-classic"
               },
               "custom": {
                 "drawStyle": "line",
@@ -1286,6 +1434,18 @@
                       "mode": "fixed",
                       "fixedColor": "#338ced"
                     }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byType",
+                  "options": "time"
+                },
+                "properties": [
+                  {
+                    "id": "unit",
+                    "value": "time:ddd D MMM YYYY"
                   }
                 ]
               }

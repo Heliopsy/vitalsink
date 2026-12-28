@@ -275,6 +275,20 @@ func TestSessions(t *testing.T) {
 }
 
 // spec: summaries/Configurable summaries
+// Garmin gives the time asleep, but no stages.
+// spec: summaries/Correct figures
+func TestSleepWithTotalsOnly(t *testing.T) {
+	p := setup(t).person("anna", "UTC")
+	s := p.source("watch")
+	p.session(s, "sleep", "2026-03-09 21:00Z", "2026-03-10 05:00Z")
+	p.session(s, "sleep", "2026-03-10 13:00Z", "2026-03-10 13:30Z")
+	p.exec(`UPDATE session SET details = CASE WHEN extract(hour FROM start_at AT TIME ZONE 'UTC') = 21
+		THEN '{"totals": {"asleep_s": 27000}}' ELSE '{"totals": {"asleep_s": "odd"}}' END::jsonb`)
+	p.mark(s, "sleep_duration", "2026-03-10")
+	p.rebuild()
+	p.want("asleep", daily, "sleep_duration 2026-03-10 <nil> <nil> 480 2") // 450 and the whole nap
+}
+
 func TestSettings(t *testing.T) {
 	f := setup(t)
 	p, other := f.person("anna", "Europe/Berlin"), f.person("ben", "UTC")
@@ -538,6 +552,28 @@ func TestCombinedViews(t *testing.T) {
 		t.Error("accepted a source of another tenant")
 	}
 	p.want("order kept", "SELECT source_id FROM source_priority JOIN metric m ON m.id = metric_id WHERE name = 'steps'", fmt.Sprint(watch))
+}
+
+// spec: source-priority/One source shown
+func TestAppleDayTotalsComeFirst(t *testing.T) {
+	f := setup(t)
+	p := f.person("anna", "UTC")
+	phone, watch, totals := p.source("phone"), p.source("watch"), p.source("all devices")
+	p.exec("UPDATE source SET provider = 'apple_health', app = CASE id WHEN $1 THEN 'daily totals' ELSE '' END", totals)
+	for source, steps := range map[int64]float64{phone: 4000, watch: 5000, totals: 6000} {
+		p.reading(source, "steps", "2026-03-10 00:00Z", 24*time.Hour, steps, nil)
+		p.mark(source, "steps", "2026-03-10")
+	}
+	f.rebuild()
+	p.want("default", fmt.Sprintf(best, "steps"), "2026-03-10 <nil> 6000 all devices")
+	order, err := Order(t.Context(), f.admin, "anna", "steps")
+	if err != nil || len(order) != 3 || order[0].ID != totals {
+		t.Errorf("got %+v, %v", order, err)
+	}
+	if err := SetOrder(t.Context(), f.admin, "anna", "steps", []int64{watch}); err != nil {
+		t.Fatal(err)
+	}
+	p.want("chosen by the operator", fmt.Sprintf(best, "steps"), "2026-03-10 <nil> 5000 watch")
 }
 
 func TestOnlyTheServiceListsTenants(t *testing.T) {

@@ -35,6 +35,7 @@ type Batch struct {
 	Readings  []Reading
 	Sessions  []Session
 	Deletions []Deletion
+	Snapshots []Snapshot
 	Unknown   map[string]int // types the parser does not know, and how often they occurred
 }
 
@@ -69,7 +70,7 @@ type Session struct {
 	Activity      string
 	Start, End    time.Time
 	OffsetMinutes *int
-	Details       json.RawMessage // route, workout curve and totals
+	Details       json.RawMessage // an object with route, workout curve and totals
 	Stages        []Stage
 }
 
@@ -101,6 +102,16 @@ const (
 // Deletion hides a record. Phones report nothing but its id.
 type Deletion struct{ Provider, RecordID string }
 
+// Snapshot says that the batch holds every session of one source in a period. Older ones
+// that lie fully inside and that the batch does not repeat get deleted. It is for sources that start again with new
+// record ids and cannot name the old ones.
+type Snapshot struct {
+	Source     Source
+	Kind       string // Sleep or Workout
+	Start, End time.Time
+	Version    time.Time // the version of the sessions in the batch
+}
+
 // Result says what became of the items of a stored and parsed message.
 // Everything that is not listed was accepted.
 type Result struct {
@@ -109,6 +120,8 @@ type Result struct {
 	// Expired counts readings of days that retention has deleted. They are not stored, and
 	// sending them again does not help.
 	Expired int
+	// Outdated are records that were left out because a newer version or a deletion is known.
+	Outdated []string
 }
 
 // Rejection is one item that was left out because it cannot be right.

@@ -15,7 +15,35 @@
     "from": "now-30d/d",
     "to": "now/d"
   },
-  "timepicker": {},
+  "timepicker": {
+    "quick_ranges": [
+      {
+        "display": "Last 7 days",
+        "from": "now-7d/d",
+        "to": "now/d"
+      },
+      {
+        "display": "Last 30 days",
+        "from": "now-30d/d",
+        "to": "now/d"
+      },
+      {
+        "display": "Last 90 days",
+        "from": "now-90d/d",
+        "to": "now/d"
+      },
+      {
+        "display": "Last 12 months",
+        "from": "now-12M/d",
+        "to": "now/d"
+      },
+      {
+        "display": "Last 5 years",
+        "from": "now-5y/d",
+        "to": "now/d"
+      }
+    ]
+  },
   "annotations": {
     "list": []
   },
@@ -210,6 +238,11 @@
                         "text": "Not run yet",
                         "color": "text",
                         "index": 5
+                      },
+                      "needs a new key": {
+                        "text": "✗ Needs a new key",
+                        "color": "red",
+                        "index": 6
                       }
                     }
                   }
@@ -217,7 +250,7 @@
               },
               {
                 "id": "custom.width",
-                "value": 130
+                "value": 150
               }
             ]
           },
@@ -469,6 +502,183 @@
     },
     {
       "id": 4,
+      "type": "table",
+      "title": "Garmin",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "vitalsink"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "vitalsink"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT key_expires_at AS \"Key expires\", last_success_at AS \"Last success\", last_error_at AS \"Last error\", last_error AS \"Error\",\n  CASE WHEN import_done THEN 'finished' ELSE 'back to ' || imported_from END AS \"History import\",\n  CASE WHEN paused THEN 'needs a new key' WHEN last_error_at > coalesce(last_success_at, '-infinity') THEN 'failing' WHEN last_success_at IS NULL THEN 'not run yet' ELSE 'ok' END AS \"State\"\nFROM garmin_account",
+          "refId": "A"
+        }
+      ],
+      "gridPos": {
+        "w": 24,
+        "h": 4,
+        "x": 0,
+        "y": 19
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No Garmin key has been entered. The operator adds one with: garmin connect",
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "filterable": false,
+            "inspect": false
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Key expires"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "dateTimeFromNow"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Last success"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "dateTimeFromNow"
+              },
+              {
+                "id": "noValue",
+                "value": "never"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Last error"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "dateTimeFromNow"
+              },
+              {
+                "id": "noValue",
+                "value": "never"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Error"
+            },
+            "properties": [
+              {
+                "id": "noValue",
+                "value": "none"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "State"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "ok": {
+                        "text": "✓ OK",
+                        "color": "green",
+                        "index": 0
+                      },
+                      "late": {
+                        "text": "! Late",
+                        "color": "orange",
+                        "index": 1
+                      },
+                      "not used": {
+                        "text": "Not used",
+                        "color": "text",
+                        "index": 2
+                      },
+                      "no data yet": {
+                        "text": "No data yet",
+                        "color": "text",
+                        "index": 3
+                      },
+                      "failing": {
+                        "text": "✗ Failing",
+                        "color": "red",
+                        "index": 4
+                      },
+                      "not run yet": {
+                        "text": "Not run yet",
+                        "color": "text",
+                        "index": 5
+                      },
+                      "needs a new key": {
+                        "text": "✗ Needs a new key",
+                        "color": "red",
+                        "index": 6
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.width",
+                "value": 150
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "cellHeight": "sm",
+        "showHeader": true
+      },
+      "description": "Garmin is asked every hour. A single error heals by itself."
+    },
+    {
+      "id": 5,
       "type": "timeseries",
       "title": "Messages received per day",
       "datasource": {
@@ -492,12 +702,12 @@
         "w": 24,
         "h": 8,
         "x": 0,
-        "y": 19
+        "y": 23
       },
       "fieldConfig": {
         "defaults": {
           "color": {
-            "mode": "palette-classic-by-name"
+            "mode": "palette-classic"
           },
           "custom": {
             "drawStyle": "bars",
@@ -561,6 +771,18 @@
                 }
               }
             ]
+          },
+          {
+            "matcher": {
+              "id": "byType",
+              "options": "time"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "time:ddd D MMM YYYY"
+              }
+            ]
           }
         ]
       },
@@ -579,7 +801,7 @@
       }
     },
     {
-      "id": 5,
+      "id": 6,
       "type": "table",
       "title": "Background jobs",
       "datasource": {
@@ -603,7 +825,7 @@
         "w": 17,
         "h": 8,
         "x": 0,
-        "y": 27
+        "y": 31
       },
       "fieldConfig": {
         "defaults": {
@@ -703,6 +925,11 @@
                         "text": "Not run yet",
                         "color": "text",
                         "index": 5
+                      },
+                      "needs a new key": {
+                        "text": "✗ Needs a new key",
+                        "color": "red",
+                        "index": 6
                       }
                     }
                   }
@@ -710,7 +937,7 @@
               },
               {
                 "id": "custom.width",
-                "value": 130
+                "value": 150
               }
             ]
           }
@@ -723,7 +950,7 @@
       "description": "These jobs work for everyone on this server."
     },
     {
-      "id": 6,
+      "id": 7,
       "type": "stat",
       "title": "Days waiting for summaries",
       "description": "Charts for these days change once the summaries job has run, normally within 5 minutes.",
@@ -748,7 +975,7 @@
         "w": 7,
         "h": 8,
         "x": 17,
-        "y": 27
+        "y": 31
       },
       "fieldConfig": {
         "defaults": {
@@ -794,7 +1021,10 @@
           "values": false
         },
         "textMode": "value",
-        "wideLayout": true
+        "wideLayout": true,
+        "text": {
+          "valueSize": 48
+        }
       }
     }
   ]

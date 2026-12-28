@@ -17,7 +17,8 @@ const verifier = "SCRAM-SHA-256$4096:AAAAAAAAAAAAAAAAAAAAAA==$Pqrc5aS1DPdY2pCbkz
 
 // Everything a dashboard may read. A new line here is a decision, not a formality.
 var dashboardTables = []string{
-	"chart_day", "chart_hour", "chart_session", "combined_day", "combined_hour", "dirty_period", "insight",
+	"chart_day", "chart_hour", "chart_session", "chart_sleep_stage", "combined_day", "combined_hour", "dirty_period",
+	"garmin_account", "insight",
 	"job_state", "metric", "raw_message", "reading", "session", "session_stage", "source", "source_priority",
 	"source_state", "summary", "tenant",
 }
@@ -292,6 +293,7 @@ func TestDashboardProblems(t *testing.T) {
 		}
 		return got
 	}
+	mustExec(t, f.owner, "UPDATE garmin_account SET key_expires_at = now() + interval '30 days'")
 	mustExec(t, f.owner, "UPDATE raw_message SET status = 'parsed'")
 	mustExec(t, f.owner, "UPDATE summary SET day = current_date")
 	if got := problems(); got != "" {
@@ -300,22 +302,19 @@ func TestDashboardProblems(t *testing.T) {
 	mustExec(t, f.owner, "UPDATE raw_message SET status = 'failed'")
 	mustExec(t, f.owner, "UPDATE summary SET day = current_date - 5")
 	mustExec(t, f.owner, "INSERT INTO job_state VALUES ('summaries', now() - interval '1 hour', now())")
-	if got, want := problems(), `No new data from test for 5 days; Messages from test that could not be read: 1; The job "summaries" fails`; got != want {
+	if got, want := problems(), `No new data from test; Messages from test that could not be read: 1; The job "summaries" fails`; got != want {
 		t.Errorf("got %q, want %q", got, want)
 	}
 	mustExec(t, f.owner, "TRUNCATE job_state, raw_message")
 	mustExec(t, f.owner, "UPDATE summary SET day = current_date")
 
-	// These tables come with other parts. Until then, and until somebody grants them, nothing breaks.
-	mustExec(t, f.owner, `CREATE TABLE IF NOT EXISTS garmin_account (tenant_id uuid REFERENCES tenant, key_expires_at timestamptz)`)
+	// This table comes with the backups. Until then, and until somebody grants it, nothing breaks.
 	mustExec(t, f.owner, "CREATE TABLE IF NOT EXISTS backup_state (last_success_at timestamptz)")
 	if got := problems(); got != "" {
 		t.Errorf("without a grant: %q", got)
 	}
-	mustExec(t, f.owner, "SELECT protect('garmin_account')")
-	mustExec(t, f.owner, "GRANT SELECT (tenant_id, key_expires_at) ON garmin_account TO vitalsink_dashboard")
 	mustExec(t, f.owner, "GRANT SELECT ON backup_state TO vitalsink_dashboard")
-	mustExec(t, f.owner, "INSERT INTO garmin_account VALUES ($1, now() + interval '30 days'), ($2, now())", f.a.id, f.b.id)
+	mustExec(t, f.owner, "UPDATE garmin_account SET key_expires_at = CASE tenant_id WHEN $1 THEN now() + interval '30 days' ELSE now() END", f.a.id)
 	if got, want := problems(), "There is no backup yet"; got != want {
 		t.Errorf("got %q, want %q", got, want)
 	}
@@ -324,5 +323,51 @@ func TestDashboardProblems(t *testing.T) {
 	mustExec(t, f.owner, "UPDATE garmin_account SET key_expires_at = $1 WHERE tenant_id = $2", expiry, f.a.id)
 	if got, want := problems(), "The Garmin key expires on "+expiry.Format("2 January 2006")+"; The last backup is older than 48 hours"; got != want {
 		t.Errorf("got %q, want %q", got, want)
+	}
+	mustExec(t, f.owner, "TRUNCATE backup_state")
+	mustExec(t, f.owner, "INSERT INTO backup_state VALUES (now())")
+	for want, set := range map[string]string{
+		"The Garmin key has expired":                      "key_expires_at = now()",
+		"Garmin does not accept the key any more":         "paused = true",
+		"Garmin data could not be fetched for some hours": "last_error_at = now(), last_success_at = now() - interval '7 hours'",
+		"": "last_error_at = now(), last_success_at = now() - interval '1 hour'",
+	} {
+		mustExec(t, f.owner, "UPDATE garmin_account SET key_expires_at = now() + interval '30 days', paused = false, last_error_at = NULL, last_success_at = now()")
+		mustExec(t, f.owner, "UPDATE garmin_account SET "+set)
+		if got := problems(); got != want {
+			t.Errorf("%s: got %q, want %q", set, got, want)
+		}
+	}
+}
+
+// Garmin gives totals instead of stages with times.
+//
+// spec: dashboards/Ready dashboards
+func TestSleepStagesFromTotals(t *testing.T) {
+	t.Parallel()
+	f, ctx := setup(t), t.Context()
+	pool := f.dashboard(t, f.a.id)
+	stages := func() string {
+		t.Helper()
+		var got string
+		err := pool.QueryRow(ctx, "SELECT coalesce(string_agg(stage || ' ' || hours, ', ' ORDER BY stage), '') FROM chart_sleep_stage WHERE source_id <> 0").Scan(&got)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return got
+	}
+	mustExec(t, f.owner, `UPDATE session SET details = '{"totals": {"asleep_s": 25200, "deep_s": 3600, "light_s": 14400, "rem_s": 5400, "awake_s": 900}}'`)
+	if got, want := stages(), "Deep 24"; got != want {
+		t.Errorf("stages with times: got %q, want %q", got, want)
+	}
+	mustExec(t, f.owner, "UPDATE session_stage SET deleted_at = now()")
+	if got, want := stages(), "Deep 1, Light 4, REM 1.5, Stage unknown 0.5, Time awake 0.25"; got != want {
+		t.Errorf("totals: got %q, want %q", got, want)
+	}
+	for _, odd := range []string{"NULL", `'{"totals": {"asleep_s": "odd", "deep_s": -5}}'`, `'{"totals": [1]}'`, `'[]'`} {
+		mustExec(t, f.owner, "UPDATE session SET details = "+odd)
+		if got := stages(); got != "" {
+			t.Errorf("%s: got %q", odd, got)
+		}
 	}
 }

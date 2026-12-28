@@ -20,7 +20,12 @@ down: (_need "podman" "compose")
 # Run an operator command, for example: just admin tenant list
 [no-exit-message]
 admin *args: (_need "podman" "compose")
-    @scripts/admin.sh "$@"
+    @INVOCATION_DIR={{quote(invocation_directory())}} scripts/admin.sh "$@"
+
+# Fill a new tenant "demo" with 120 days of invented data
+[no-exit-message]
+demo: (_need "go" "podman" "compose")
+    @go run ./scripts/demo-data
 
 lint: (_need "go" "golangci-lint")
     go mod tidy -diff

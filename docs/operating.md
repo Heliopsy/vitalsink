@@ -17,7 +17,7 @@ Without containers, run `vitalsink migrate` first, with `VITALSINK_MIGRATE_URL`.
 | `tenant add [--time-zone <zone>] <name>` | Adds a person. The zone is a name like `Europe/Berlin`, default `UTC` |
 | `tenant list` | Shows names and time zones |
 | `tenant delete [--confirm <name>] <name>` | Deletes a tenant with all devices and data |
-| `pair <tenant> <adapter> <label>` | Prints a pairing code |
+| `pair [--url <https address>] <tenant> <adapter> <label>` | Prints a pairing code. With the address, also a link and a QR code for the [Android](android.md) or [iPhone app](iphone.md#pair) |
 | `device list` | Shows all devices with their ids |
 | `device revoke <id>` | Blocks a device for good. Pair it again to undo |
 | `status` | Shows tenants, devices, the messages of each adapter and the background jobs |
@@ -28,6 +28,8 @@ Without containers, run `vitalsink migrate` first, with `VITALSINK_MIGRATE_URL`.
 | `priority set <tenant> <metric> <source>,<source>...\|default` | Changes which source is shown, see [combined views](data-model.md#combined-views) |
 | `retention show <tenant>` | Shows the periods and what is due now |
 | `retention set <tenant> [--originals <days>\|off] [--readings <days>\|off]` | Changes them, see [deleting old data](#deleting-old-data) |
+| `garmin connect <tenant>` | Enters or replaces a Garmin key, see [Garmin](garmin.md) |
+| `garmin disconnect <tenant>` | Forgets the key. The data stays |
 | `help`, `version` | Work without a database |
 
 ## Pairing
@@ -90,7 +92,7 @@ The database reuses the freed space, but the files do not get smaller.
 
 ## Background jobs
 
-Jobs run inside the service, on a queue in PostgreSQL. Today there are three:
+Jobs run inside the service, on a queue in PostgreSQL. Garmin has its own two, see [Garmin](garmin.md#what-happens). The others:
 
 | Job | Interval | Work |
 |---|---|---|

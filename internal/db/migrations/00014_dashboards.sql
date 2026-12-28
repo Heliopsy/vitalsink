@@ -136,6 +136,33 @@ CROSS JOIN LATERAL (
         WHERE b.tenant_id = s.tenant_id AND b.metric = s.kind || '_duration' AND b.day = d.day)) c
 WHERE s.deleted_at IS NULL;
 
+-- Hours per stage and night. Some sources only give totals, in details, see docs/data-model.md.
+-- Stages with times count first. What is asleep without a stage is shown as such.
+CREATE VIEW chart_sleep_stage WITH (security_invoker = true) AS
+SELECT s.tenant_id, s.id, s.day, s.at, s.source_id, s.source, g.stage, g.seconds / 3600 AS hours
+FROM chart_session s
+CROSS JOIN LATERAL (
+    SELECT coalesce(sum(seconds) FILTER (WHERE stage = 'deep'), 0), coalesce(sum(seconds) FILTER (WHERE stage = 'light'), 0),
+        coalesce(sum(seconds) FILTER (WHERE stage = 'rem'), 0), sum(seconds) FILTER (WHERE stage = 'sleeping'),
+        coalesce(sum(seconds) FILTER (WHERE stage IN ('awake', 'awake_in_bed', 'out_of_bed')), 0), count(*) = 0
+    FROM (
+        SELECT stage, extract(epoch FROM end_at - start_at)::float8 AS seconds FROM session_stage
+        WHERE tenant_id = s.tenant_id AND session_id = s.id AND deleted_at IS NULL AND stage NOT IN ('in_bed', 'unknown')) x
+) timed (deep, light, rem, other, awake, none)
+CROSS JOIN LATERAL (
+    SELECT coalesce(max(v) FILTER (WHERE key = 'deep_s'), 0), coalesce(max(v) FILTER (WHERE key = 'light_s'), 0),
+        coalesce(max(v) FILTER (WHERE key = 'rem_s'), 0), coalesce(max(v) FILTER (WHERE key = 'asleep_s'), 0),
+        coalesce(max(v) FILTER (WHERE key = 'awake_s'), 0)
+    FROM (
+        SELECT key, CASE WHEN jsonb_typeof(value) = 'number' THEN greatest(0, value::float8) END AS v
+        FROM jsonb_each(CASE WHEN timed.none AND jsonb_typeof(s.details -> 'totals') = 'object' THEN s.details -> 'totals' ELSE '{}' END)) x
+) total (deep, light, rem, asleep, awake)
+CROSS JOIN LATERAL (VALUES
+    ('Deep', timed.deep + total.deep), ('Light', timed.light + total.light), ('REM', timed.rem + total.rem),
+    ('Stage unknown', coalesce(timed.other, total.asleep - total.deep - total.light - total.rem)),
+    ('Time awake', timed.awake + total.awake)) g (stage, seconds)
+WHERE s.kind = 'sleep' AND g.seconds > 0;
+
 -- When each source last had data. A scale used once a week is not late after three days,
 -- so the limit follows the usual gap. After 60 days a source counts as no longer used.
 CREATE VIEW source_state WITH (security_invoker = true) AS
@@ -157,13 +184,13 @@ CROSS JOIN LATERAL (
     WHERE day > newest - 60) x;
 
 -- Everything that needs a person, one row each. No row means all is well.
--- The last two parts skip a table that does not exist or that nobody granted.
+-- The last part is skipped until the table exists and is granted.
 -- +goose StatementBegin
 CREATE FUNCTION dashboard_problems() RETURNS TABLE (problem text, what_to_do text, since timestamptz)
     LANGUAGE plpgsql STABLE SET search_path = public, pg_temp AS $$
 BEGIN
-    RETURN QUERY SELECT format('No new data from %s for %s days', s.source, s.days_ago),
-            'Open the app on the phone and check its connection', s.last_day::timestamp AT TIME ZONE t.time_zone
+    RETURN QUERY SELECT 'No new data from ' || s.source,
+            'Open the app that sends it and check its connection', (s.last_day + 1)::timestamp AT TIME ZONE t.time_zone
         FROM source_state s JOIN tenant t ON t.id = s.tenant_id WHERE s.state = 'late' ORDER BY s.last_day;
     RETURN QUERY SELECT format('Messages from %s that could not be read: %s', r.adapter, count(*)),
             'Nothing is lost. After an update, the operator can run: replay', min(r.received_at)
@@ -174,12 +201,16 @@ BEGIN
     RETURN QUERY SELECT format('The job "%s" fails', j.name),
             'The operator finds the reason in the log of the service', j.last_error_at
         FROM job_state j WHERE j.last_error_at > coalesce(j.last_success_at, '-infinity') ORDER BY j.name;
-    IF has_any_column_privilege(to_regclass('garmin_account'), 'SELECT') THEN
-        RETURN QUERY SELECT CASE WHEN g.key_expires_at <= now() THEN 'The Garmin key has expired'
-                    ELSE 'The Garmin key expires on ' || to_char(g.key_expires_at, 'FMDD FMMonth YYYY') END,
-                'Create a new key at Garmin and give it to the operator', g.key_expires_at
-            FROM garmin_account g WHERE g.key_expires_at < now() + interval '14 days';
-    END IF;
+    RETURN QUERY SELECT CASE WHEN g.key_expires_at <= now() THEN 'The Garmin key has expired'
+                WHEN g.paused THEN 'Garmin does not accept the key any more'
+                ELSE 'The Garmin key expires on ' || to_char(g.key_expires_at, 'FMDD FMMonth YYYY') END,
+            'Create a new key at Garmin and give it to the operator',
+            CASE WHEN g.paused THEN coalesce(g.last_error_at, g.key_expires_at) ELSE g.key_expires_at END
+        FROM garmin_account g WHERE g.paused OR g.key_expires_at < now() + interval '14 days';
+    -- It runs every hour, and a single failure heals by itself.
+    RETURN QUERY SELECT 'Garmin data could not be fetched for some hours', 'Wait a day. If it stays, the operator finds the reason with: status', g.last_success_at
+        FROM garmin_account g WHERE NOT g.paused AND g.last_error_at > coalesce(g.last_success_at, '-infinity')
+            AND coalesce(g.last_success_at, '-infinity') < now() - interval '6 hours';
     IF has_any_column_privilege(to_regclass('backup_state'), 'SELECT') THEN
         RETURN QUERY SELECT CASE WHEN max(b.last_success_at) IS NULL THEN 'There is no backup yet'
                     ELSE 'The last backup is older than 48 hours' END,
@@ -192,10 +223,11 @@ END $$;
 GRANT USAGE ON SCHEMA public TO vitalsink_dashboard;
 GRANT SELECT (id, name, time_zone) ON tenant TO vitalsink_dashboard;
 GRANT SELECT ON metric, source, source_priority, reading, session, session_stage, summary,
-    insight, dirty_period, job_state TO vitalsink_dashboard;
+    insight, dirty_period, job_state, garmin_account TO vitalsink_dashboard;
 -- Only what the sync page counts. The original itself stays out of reach.
 GRANT SELECT (tenant_id, received_at, adapter, status, rejected, expired) ON raw_message TO vitalsink_dashboard;
-GRANT SELECT ON combined_day, combined_hour, chart_day, chart_hour, chart_session, source_state TO vitalsink_dashboard;
+GRANT SELECT ON combined_day, combined_hour, chart_day, chart_hour, chart_session,
+    chart_sleep_stage, source_state TO vitalsink_dashboard;
 
 -- The operator role may run these two things and cannot create other roles. The caller
 -- chooses neither the name nor the rights of a login, only the tenant and the password.

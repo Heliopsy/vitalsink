@@ -9,7 +9,7 @@ flowchart LR
   A[Android: HealthLog Sync] -.-> P[Private HTTPS]
   I[iPhone: Health Bridge] -.-> P
   P -.-> V
-  G[Garmin Connect] -.->|hourly pull| V
+  G[Garmin Connect] -->|hourly pull| V
   subgraph host[Your machine]
     V[vitalsink service] --> D[(PostgreSQL)]
     D -.-> F[Grafana]
@@ -27,7 +27,7 @@ flowchart LR
 
 ## Path of a message
 
-Steps 2 to 5 work today. Adapters and insights are planned.
+Steps 2 to 5 work today, and Garmin data is fetched by a job. Upload adapters and insights are planned.
 
 1. An adapter checks the credential.
 2. The original is saved.
