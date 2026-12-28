@@ -31,18 +31,22 @@ func Lines(r io.Reader, same func(a, b []byte) bool, emit func([]byte) error) er
 	}
 	head := append(bytes.Clone(bytes.TrimPrefix(in.Bytes(), []byte("\uFEFF"))), '\n')
 	piece := bytes.Clone(head)
-	last := 0 // where the last line starts
+	last := 0       // where the last line starts
+	quoted := false // inside of a cell with several lines
 	for in.Scan() {
 		line := in.Bytes()
 		if len(bytes.TrimSpace(line)) == 0 {
 			continue
 		}
 		// What has to stay together is small. The second limit is for files where it is not.
-		if len(piece) >= Piece && (same == nil || len(piece) >= 4*Piece || !same(piece[last:len(piece)-1], line)) {
+		if len(piece) >= 4*Piece || len(piece) >= Piece && !quoted && (same == nil || !same(piece[last:len(piece)-1], line)) {
 			if err := emit(piece); err != nil {
 				return err
 			}
 			piece = bytes.Clone(head)
+		}
+		if bytes.Count(line, []byte{'"'})%2 == 1 {
+			quoted = !quoted
 		}
 		last = len(piece)
 		piece = append(append(piece, line...), '\n')

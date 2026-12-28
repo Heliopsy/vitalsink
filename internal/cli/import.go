@@ -68,7 +68,7 @@ func importFile(ctx context.Context, cfg config.Config, args []string, in io.Rea
 				return nil
 			}
 			said = time.Now()
-			return printf(out, "%d values read so far\n", r.Found)
+			return printf(out, "values read so far: %d\n", r.Found)
 		})
 		if err != nil && !errors.Is(err, imports.ErrDamaged) {
 			return fmt.Errorf("stopped after %d values, run the command again to continue: %w", res.Found, err)
@@ -84,12 +84,12 @@ func importFile(ctx context.Context, cfg config.Config, args []string, in io.Rea
 }
 
 func printImport(out io.Writer, r imports.Result) error {
-	if err := printf(out, "%d values found, %d of them new\n%d impossible and left out\n%d of days that retention has deleted\n",
+	if err := printf(out, "values found: %d\nnew: %d\nimpossible and left out: %d\nof days that retention has deleted: %d\n",
 		r.Found, r.New, r.Rejected, r.Expired); err != nil {
 		return err
 	}
 	if r.FailedParts > 0 {
-		if err := printf(out, "%d of %d parts could not be read, their originals are stored\n", r.FailedParts, r.Parts); err != nil {
+		if err := printf(out, "parts that could not be read, their originals are stored: %d of %d\n", r.FailedParts, r.Parts); err != nil {
 			return err
 		}
 	}

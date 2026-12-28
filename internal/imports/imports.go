@@ -16,6 +16,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/heliopsy/vitalsink/internal/db"
+	"github.com/heliopsy/vitalsink/internal/imports/google"
 	"github.com/heliopsy/vitalsink/internal/ingest"
 )
 
@@ -34,7 +35,9 @@ type Format struct {
 }
 
 // Formats are all known ones, one line each. The first that detects a file reads it.
-var Formats = []Format{}
+var Formats = []Format{
+	{google.Name, "Google Takeout", google.Detect, google.Read, google.Parser},
+}
 
 // Title is the name of a format for people, or empty.
 func Title(name string) string {

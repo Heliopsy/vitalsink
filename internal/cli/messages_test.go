@@ -1,7 +1,10 @@
 package cli_test
 
 import (
+	"archive/zip"
 	"errors"
+	"os"
+	"path/filepath"
 	"regexp"
 	"strings"
 	"testing"
@@ -78,4 +81,46 @@ func TestReplayErrors(t *testing.T) {
 	fails(t, "invalid time", "", "replay", "anna", "--from", "yesterday")
 	fails(t, "no tenant named", "", "replay", "nobody")
 	fails(t, "VITALSINK_DATABASE_URL is not set", "", "replay", "anna")
+}
+
+// spec: history-import/Import by command
+func TestImportFile(t *testing.T) {
+	d := testdb.New(t)
+	t.Setenv("VITALSINK_ADMIN_URL", d.AdminURL)
+	t.Setenv("VITALSINK_DATABASE_URL", d.AppURL)
+	t.Setenv("VITALSINK_IMPORT_DIR", t.TempDir())
+	ok(t, "", "tenant", "add", "anna")
+	ok(t, "", "tenant", "add", "ben")
+	var b strings.Builder
+	z := zip.NewWriter(&b)
+	w, err := z.Create("Takeout/Google Health/Physical Activity_GoogleData/Weight/weight.csv")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := w.Write([]byte("timestamp,weight grams,data source\n2026-03-10T07:00:00Z,71400,App\nsoon,71400,App\n")); err != nil {
+		t.Fatal(err)
+	}
+	if err := z.Close(); err != nil {
+		t.Fatal(err)
+	}
+	file := filepath.Join(t.TempDir(), "takeout.zip")
+	if err := os.WriteFile(file, []byte(b.String()), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	out := ok(t, "", "import", "anna", file)
+	for _, want := range []string{"Google Takeout, ", "values found: 1\nnew: 1\n", "weight (time not clear)  1\n"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("no %q in %s", want, out)
+		}
+	}
+	// The container gets the file as standard input.
+	if out := ok(t, b.String(), "import", "anna", "-"); !strings.Contains(out, "values found: 1\nnew: 0\n") {
+		t.Errorf("again: %s", out)
+	}
+	if left, _ := os.ReadDir(os.Getenv("VITALSINK_IMPORT_DIR")); len(left) != 0 {
+		t.Errorf("%d files are left", len(left))
+	}
+	fails(t, "usage: vitalsink import", "", "import", "anna")
+	fails(t, "no tenant named", "", "import", "nobody", file)
+	fails(t, "not a complete ZIP file", "hello", "import", "anna", "-")
 }
