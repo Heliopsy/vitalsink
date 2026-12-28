@@ -23,6 +23,7 @@ type period struct {
 	Own            bool   // chosen by dates
 	Earlier, Later string // addresses of the periods beside this one
 	Metric         string // only on the page that compares sources, kept in every address
+	Sport          string // the chosen sport of the list of workouts, kept in every address
 
 	chosen string // as in the address, such as "days=90"
 	from   []int  // first day of each slot. The last one ends on day 0
@@ -298,6 +299,9 @@ func (p period) Keep() string {
 func (p period) Address(chosen string) string {
 	if p.Metric != "" {
 		chosen = "metric=" + url.QueryEscape(p.Metric) + "&" + chosen
+	}
+	if p.Sport != "" {
+		chosen += "&sport=" + url.QueryEscape(p.Sport)
 	}
 	return "?" + chosen
 }

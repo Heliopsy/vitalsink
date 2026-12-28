@@ -85,6 +85,7 @@ After the first phone works.
 - [x] 8.27 Prove that the download holds all originals of every adapter and kind
 - [x] 8.28 Let people choose a nickname, and share cards as pictures
 - [x] 8.29 Give Home Assistant its own steps under Connect something
+- [x] 8.30 Let people list the workouts of one sport
 
 ## 9. Insights
 

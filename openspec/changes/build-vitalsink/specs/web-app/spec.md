@@ -193,6 +193,17 @@ The pages for heart, sleep, activity and body, and the comparison of sources, SH
 - **WHEN** nothing was measured in the range
 - **THEN** the page says so, and when its data begins if that was later
 
+### Requirement: Workouts of one sport
+The activity page SHALL let a person list only the workouts of one sport, with their number and total time. The choice SHALL be part of the address, stay when the period changes and work without JavaScript.
+
+#### Scenario: Choose a sport
+- **WHEN** a person did several sports in the period and chooses one
+- **THEN** the list has only this sport, and the page says how many workouts there were and how long they took in all
+
+#### Scenario: Not in this period
+- **WHEN** the chosen sport does not occur in the period
+- **THEN** the page says so, and all sports of the period can still be chosen
+
 ### Requirement: The week at a glance
 The today page SHALL compare the last 7 days with the 7 days before for sleep, steps and workout time, and say how many days had data.
 

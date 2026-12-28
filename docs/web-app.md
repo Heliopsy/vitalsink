@@ -146,6 +146,8 @@ A new person also needs `just admin dashboards sync` for Grafana.
 
 **Any day:** the arrows on **Today** lead to the day before and after, and `/?day=2026-12-20` opens a day directly. An earlier day is compared only with the 30 days before it. Trends and links are kept for the present only, so an earlier day does not show them. A date that is wrong or in the future opens today.
 
+**Workouts of one sport:** above the list on **Activity**, choose a sport to see only its workouts, with their number and total time. It stays chosen when you change the period. The charts and training days above always count all sports.
+
 **The week at a glance:** the last 7 full days against the 7 before, as the average of the days with data. Below 4 days with data on one side nothing is compared. A day without a workout counts as a day without training if a device was used, otherwise as unknown.
 
 **Values that move together:** the [links](insights.md#links) with their number of days. A pattern is called weak below a correlation of 0.3, moderate below 0.5 and strong from there on. These words are a convention.

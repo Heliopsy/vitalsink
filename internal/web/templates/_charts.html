@@ -66,7 +66,7 @@
 <nav class="periods" aria-label="Period of everything below">{{range .Choices}}<a href="{{.Address}}"{{if .On}} aria-current="true"{{end}}>{{.Text}}</a>{{end}}</nav>
 <div class="days moves">{{with .Earlier}}<a rel="prev" href="{{$.Address .}}#period">Earlier</a>{{end}}
 <details class="own"><summary{{if .Own}} class="on"{{end}}>Choose dates</summary>
-<form method="get" action="#period">{{with .Metric}}<input type="hidden" name="metric" value="{{.}}">{{end}}
+<form method="get" action="#period">{{with .Metric}}<input type="hidden" name="metric" value="{{.}}">{{end}}{{with .Sport}}<input type="hidden" name="sport" value="{{.}}">{{end}}
 <label>First day<input type="date" name="from" value="{{.From}}" max="{{.Last}}" required></label>
 <label>Last day<input type="date" name="to" value="{{.To}}" max="{{.Last}}" required></label>
 <button>Show</button></form></details>

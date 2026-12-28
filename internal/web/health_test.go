@@ -4,6 +4,7 @@ import (
 	_ "embed"
 	"fmt"
 	"net/http"
+	"net/url"
 	"regexp"
 	"strings"
 	"testing"
@@ -99,6 +100,29 @@ func TestHealthPagesWithAYearOfData(t *testing.T) {
 		b.shows("/activity", "Steps", "Active minutes", "Training load", "Running", "Average pulse")
 		b.shows("/activity?days=365&skip=15", "16 to 30 of", "Newer", "Older")
 		b.shows("/body", "Weight", "7-day average", "Blood oxygen")
+	})
+
+	// spec: web-app/Workouts of one sport
+	t.Run("sports", func(t *testing.T) {
+		b := *anna
+		b.t = t
+		all := b.get("/activity?days=90").Body
+		contains(t, all, `aria-current="true">All <span>`, `days=90&amp;sport=running#workouts`, "Strength training <span>")
+		if strings.Contains(all, " in all</p>") {
+			t.Error("the sum is only for one sport")
+		}
+		one := b.get("/activity?days=90&sport=running").Body
+		contains(t, one, `aria-current="true">Running <span>`, " workouts, ", " in all</p>",
+			`href="?days=7&amp;sport=running#period"`, `<input type="hidden" name="sport" value="running">`)
+		list := one[strings.Index(one, `<ul class="workouts">`):]
+		if strings.Contains(list, ">Cycling</a>") || !strings.Contains(list, ">Running</a>") {
+			t.Error("the list has another sport")
+		}
+		contains(t, b.get("/activity?days=365&sport=running").Body, "days=365&amp;sport=running&amp;skip=15#workouts")
+		contains(t, b.get("/activity?days=90&sport=curling").Body, "No Curling in this period.", "Curling <span>0</span>", "Running <span>")
+		if body := b.get("/activity?days=90&sport=" + url.QueryEscape("<b>x")).Body; strings.Contains(body, "<b>x") {
+			t.Error("the address is not escaped")
+		}
 	})
 
 	// spec: web-app/Usable on phones

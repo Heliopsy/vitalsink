@@ -1,7 +1,9 @@
 package web
 
 import (
+	"cmp"
 	"fmt"
+	"maps"
 	"math"
 	"net/http"
 	"net/url"
@@ -730,6 +732,8 @@ func average(in []figure, f func(figure) float64) float64 {
 // activity
 
 type workoutList struct {
+	Sports       []sportChoice // empty if there is nothing to choose
+	Name, Sum    string        // of the chosen sport
 	Rows         []workoutRow
 	Total        int
 	Newer, Older string
@@ -738,6 +742,11 @@ type workoutList struct {
 
 type workoutRow struct {
 	Address, Icon, Name, When, Time, Distance, Pulse string
+}
+
+type sportChoice struct {
+	choice
+	Count int
 }
 
 const workoutsPerPage = 15
@@ -769,12 +778,15 @@ func activityPage(q query, form url.Values) (any, error) {
 	list := slices.DeleteFunc(all, func(s session) bool { return s.Day < l.first() })
 	d.Any = d.Any || len(list) > 0
 	d.Calendar = l.calendar(list)
+	d.Workouts = &workoutList{}
+	list = l.chooseSport(d.Workouts, list, form.Get("sport"))
+	d.Period = l.period // its addresses keep the sport
 	skip, err := strconv.Atoi(form.Get("skip"))
 	if err != nil || skip < 0 || skip >= len(list) {
 		skip = 0
 	}
 	shown := list[skip:min(skip+workoutsPerPage, len(list))]
-	d.Workouts = &workoutList{Total: len(list), First: skip + 1, Last: skip + len(shown)}
+	d.Workouts.Total, d.Workouts.First, d.Workouts.Last = len(list), skip+1, skip+len(shown)
 	link := func(skip int) string { return l.Address(l.chosen) + fmt.Sprintf("&skip=%d#workouts", skip) }
 	if skip > 0 {
 		d.Workouts.Newer = link(max(skip-workoutsPerPage, 0))
@@ -788,6 +800,50 @@ func activityPage(q query, form url.Values) (any, error) {
 	}
 	d.Workouts.Rows, err = q.workoutRows(shown, when)
 	return d, err
+}
+
+// chooseSport offers the sports of the period, the most frequent first, and returns the
+// workouts of the chosen one. A sport that nobody did in the period stays chosen, so that the
+// choice survives a look at another period.
+func (l *loaded) chooseSport(w *workoutList, list []session, chosen string) []session {
+	count := map[string]int{}
+	for _, s := range list {
+		count[activityName(s.Activity)]++
+	}
+	names := slices.SortedFunc(maps.Keys(count), func(a, b string) int {
+		return cmp.Or(cmp.Compare(count[b], count[a]), cmp.Compare(a, b))
+	})
+	if chosen != "" && len(chosen) <= 60 {
+		chosen = activityName(chosen)
+		if count[chosen] == 0 {
+			names = append(names, chosen)
+		}
+		l.Sport, w.Name = strings.ToLower(chosen), chosen
+	}
+	if len(names) < 2 && w.Name == "" {
+		return list
+	}
+	address := func(sport string) string {
+		p := l.period
+		p.Sport = strings.ToLower(sport)
+		return p.Address(p.chosen) + "#workouts"
+	}
+	w.Sports = []sportChoice{{choice{address(""), "All", w.Name == ""}, len(list)}}
+	for _, n := range names {
+		w.Sports = append(w.Sports, sportChoice{choice{address(n), n, n == w.Name}, count[n]})
+	}
+	if w.Name == "" {
+		return list
+	}
+	list = slices.DeleteFunc(list, func(s session) bool { return activityName(s.Activity) != w.Name })
+	if len(list) > 0 {
+		sum := 0.0
+		for _, s := range list {
+			sum += s.minutes()
+		}
+		w.Sum = plural(len(list), "workout") + ", " + duration(sum) + " in all"
+	}
+	return list
 }
 
 // workoutRows reads the totals of a few workouts and describes them.
