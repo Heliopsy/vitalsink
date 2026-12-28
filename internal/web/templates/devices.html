@@ -1,0 +1,69 @@
+{{define "head"}}<link rel="stylesheet" href="{{asset "settings.css"}}">{{end}}
+{{define "content"}}<h1>Devices</h1>
+{{with .Data}}
+<section class="card" aria-labelledby="connected">
+<h2 id="connected">Connected</h2>
+{{if .Active}}<ul class="items">{{range .Active}}
+<li>
+<div><strong>{{.Label}}</strong> <span class="hint">{{.Kind}}</span></div>
+<p>{{if .LastData}}Last data {{.LastData}}{{else}}No data yet{{end}}{{if .LastContact}}<span class="hint"> · last contact {{.LastContact}}</span>{{end}}</p>
+<details class="ask"><summary>Block</summary>
+<form method="post" action="/devices/revoke" class="stack">
+<input type="hidden" name="device" value="{{.ID}}">
+<p>{{.Label}} can then never send data again. Its data stays. To undo this, pair it again.</p>
+<div><button class="danger">Block this device</button></div>
+</form></details>
+</li>{{end}}</ul>
+{{else}}<p>No phone or script is connected yet.</p>{{end}}
+{{if .Past}}<details><summary>Blocked or expired ({{len .Past}})</summary>
+<ul class="items">{{range .Past}}
+<li><div><strong>{{.Label}}</strong> <span class="hint">{{.Kind}}, {{.State}}</span></div>
+<p>{{if .LastData}}Last data {{.LastData}}{{else}}No data{{end}}</p></li>{{end}}</ul>
+</details>{{end}}
+</section>
+
+<section class="card" aria-labelledby="add">
+<h2 id="add">Add a device</h2>
+{{if .NeedsHTTPS}}<p class="caution">Phones connect only over HTTPS. This page is open without it, so you get a code but no link and no QR code. Open the private HTTPS address of this server instead. How to set it up is in <code>docs/network.md</code>.</p>{{end}}
+<form method="post" action="/devices" class="stack">
+<fieldset class="choices">
+<legend>What do you want to connect?</legend>
+{{range .Kinds}}<label class="choice"><input type="radio" name="adapter" value="{{.Adapter}}" required{{if .Chosen}} checked{{end}}{{if not .Enabled}} disabled{{end}}>
+<span>{{.Title}}<span class="hint">{{.Text}}{{if not .Enabled}} Switched off on this server. To allow it, add <code>{{.Adapter}}</code> to <code>VITALSINK_ADAPTERS</code> in the file <code>.env</code> on the server and run <code>just up</code>.{{end}}</span></span></label>
+{{end}}</fieldset>
+{{if .AnyKind}}<label class="field">Name, so that you recognise it later
+<input name="label" value="{{.Label}}" maxlength="100" placeholder="My phone" autocomplete="off" required></label>
+<div><button>Get a code</button></div>
+<p class="hint">The code works once, for 20 minutes. A new one replaces a code that you have not used yet.</p>{{end}}
+</form>
+</section>
+
+{{with .Garmin}}<section class="card" aria-labelledby="garmin">
+<h2 id="garmin">Garmin</h2>
+{{if .Connected}}
+{{range .Warnings}}<p class="caution">{{.}}</p>{{end}}
+<dl class="facts">
+<div><dt>Last fetched</dt><dd>{{or .LastData "not yet"}}</dd></div>
+<div><dt>History</dt><dd>{{.History}}</dd></div>
+<div><dt>Key ends</dt><dd>{{.KeyEnds}}</dd></div>
+</dl>
+{{else}}<p>vitalsink can fetch what your watch sends to Garmin Connect, every hour. It needs a personal key from Garmin.</p>{{end}}
+<details{{if or (not .Connected) $.Data.KeyEnds .Warnings}} open{{end}}><summary>{{if .Connected}}Enter a new key{{else}}Connect{{end}}</summary>
+<form method="post" action="/devices/garmin" class="stack">
+<ol>
+<li>Open <a href="https://connect.garmin.com/app/settings/personalApiToken" rel="noreferrer" target="_blank">Personal API Key</a> in Garmin Connect.</li>
+<li>Choose <b>Create Key</b> and how long it is valid. Garmin shows the key only once.</li>
+<li>Paste it here.{{if .Connected}} Use only a key of the same Garmin account, or the data of two people is mixed.{{end}}</li>
+</ol>
+<label class="field">Key <input name="key" type="password" autocomplete="off" spellcheck="false" required></label>
+<label class="field">Last day of the key <input name="ends" type="date" value="{{$.Data.KeyEnds}}" required></label>
+<div><button>Check and save</button></div>
+<p class="hint">The key is checked with Garmin, stored encrypted and never shown again. This can take a few seconds.</p>
+</form></details>
+{{if .Connected}}<details class="ask"><summary>Disconnect</summary>
+<form method="post" action="/devices/garmin/disconnect" class="stack">
+<p>The key is forgotten and nothing is fetched any more. The data stays.</p>
+<div><button class="danger">Disconnect Garmin</button></div>
+</form></details>{{end}}
+</section>{{end}}
+{{end}}{{end}}

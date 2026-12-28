@@ -16,7 +16,7 @@ The service refuses to start with a role that could see every tenant.
 
 ## Deleting health data
 
-`expire_originals` and `expire_readings` are the only way to delete health data without deleting the tenant. They belong to `vitalsink_retention`, a role without login that sees only the current tenant. They decide by the setting in the database, which only the operator can change, never by what the caller says. So a bug in the service cannot delete recent data, or data of a tenant without retention.
+`expire_originals` and `expire_readings` are the only way to delete health data without deleting the tenant. They belong to `vitalsink_retention`, a role without login that sees only the current tenant. They decide by the setting in the database, never by what the caller says. Only the operator can change it, or the person in the [web app](web-app.md#security), through a function that needs their session. So a bug in the service cannot delete recent data, or data of a tenant without retention.
 
 A `DELETE` right for the service with a policy on the age would be simpler. But a policy cannot make sure that the summaries are right and frozen in the same step.
 

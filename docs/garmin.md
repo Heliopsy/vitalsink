@@ -9,7 +9,7 @@ Every hour, vitalsink fetches what a watch sent to Garmin Connect. It uses the p
 1. Sign in to Garmin Connect in a browser and open the [Personal API Key](https://connect.garmin.com/app/settings/personalApiToken) page.
 2. Choose **Create Key**, accept the terms and choose how long it is valid: 30, 90 or 180 days, or one year.
 3. Copy the key. Garmin shows it only once.
-4. Enter it:
+4. Enter it in the [web app](web-app.md) under **Devices**, or on the server:
 
 ```sh
 just admin garmin connect anna

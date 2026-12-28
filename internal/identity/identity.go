@@ -65,14 +65,20 @@ func CheckTimeZone(ctx context.Context, pool db.DB, timeZone string) error {
 	return err
 }
 
+// Why a name was refused.
+var (
+	ErrNameTaken   = errors.New("already exists")
+	ErrNameInvalid = errors.New("use up to 63 of a-z, 0-9, - and _, starting with a letter or digit")
+)
+
 // NameError explains why a new tenant was refused.
 func NameError(err error, name string) error {
 	if pgErr, ok := errors.AsType[*pgconn.PgError](err); ok {
 		switch pgErr.Code {
 		case "23505":
-			return fmt.Errorf("tenant %q already exists", name)
+			return fmt.Errorf("tenant %q %w", name, ErrNameTaken)
 		case "23514":
-			return fmt.Errorf("invalid tenant name %q, use up to 63 of a-z, 0-9, - and _, starting with a letter or digit", name)
+			return fmt.Errorf("invalid tenant name %q, %w", name, ErrNameInvalid)
 		}
 	}
 	return err
@@ -106,18 +112,24 @@ func DeleteTenant(ctx context.Context, pool db.DB, name string) error {
 	return err
 }
 
-// CreateCode returns a new pairing code. Only its hash is stored.
+// CreateCode returns a new pairing code. It needs the operator role.
 func CreateCode(ctx context.Context, pool db.DB, tenant, adapter, label string) (string, error) {
+	// Selectors are short, so dead codes must not use them up.
+	if _, err := pool.Exec(ctx, "DELETE FROM pairing_code WHERE expires_at <= now()"); err != nil {
+		return "", err
+	}
+	return AddCode(ctx, pool, tenant, adapter, label)
+}
+
+// AddCode returns a new pairing code. Only its hash is stored. The service may use it inside
+// the transaction of the tenant.
+func AddCode(ctx context.Context, pool db.DB, tenant, adapter, label string) (string, error) {
 	if !slices.Contains(Adapters, adapter) {
 		return "", fmt.Errorf("unknown adapter %q, use one of: %s", adapter, strings.Join(Adapters, ", "))
 	}
 	if strings.TrimSpace(label) == "" || len(label) > 100 ||
 		strings.ContainsFunc(label, func(r rune) bool { return !unicode.IsPrint(r) }) {
 		return "", errors.New("invalid label, use 1 to 100 printable characters")
-	}
-	// Selectors are short, so dead codes must not use them up.
-	if _, err := pool.Exec(ctx, "DELETE FROM pairing_code WHERE expires_at <= now()"); err != nil {
-		return "", err
 	}
 	code := newCode()
 	selector, secretHash, _ := splitCode(code)

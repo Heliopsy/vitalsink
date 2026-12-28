@@ -1,0 +1,24 @@
+{{define "head"}}<link rel="stylesheet" href="{{asset "settings.css"}}">{{end}}
+{{define "content"}}<h1>Keep or delete data</h1>
+{{with .Data}}{{$more := or .MoreOriginals .MoreReadings}}
+<section class="card" aria-labelledby="preview">
+<h2 id="preview">What would happen</h2>
+<dl class="facts">{{range .Rows}}
+<div><dt>{{.Title}}, kept {{.Keep}}</dt><dd>{{if .Count}}{{.Count}} would be deleted, from {{.From}} to {{.To}}{{else}}Nothing would be deleted now{{end}}</dd></div>{{end}}
+</dl>
+{{if .OnlyCopy}}<p>{{.OnlyCopy}} old originals stay, because they were not read yet and may be the only copy.</p>{{end}}
+{{if .Unread}}<p class="caution">{{.Unread}} of the originals to delete contain something that vitalsink could not read. It is stored nowhere else.</p>{{end}}
+{{if .NoSummary}}<p>{{.NoSummary}} old readings stay, because their daily figures are turned off.</p>{{end}}
+</section>
+<section class="card" aria-labelledby="decide">
+<h2 id="decide">{{if $more}}Delete for good?{{else}}Save this choice?{{end}}</h2>
+{{if $more}}<p>From now on, this and everything that gets as old is deleted every day. It cannot be undone. Older backups still contain it until they expire.</p>
+{{if .MoreReadings}}<p>Readings go one day at a time, once the day has its daily figures and has not changed for 7 days. Those figures stay and never change again.</p>{{end}}
+{{else}}<p>Nothing more is deleted than before. What is already deleted does not come back.</p>{{end}}
+<form method="post" action="/settings/retention" class="stack">
+<input type="hidden" name="originals" value="{{.Originals}}"><input type="hidden" name="readings" value="{{.Readings}}">
+{{if $more}}<label class="choice"><input type="checkbox" name="confirm" value="yes" required><span>Yes, delete my old data for good</span></label>{{end}}
+<div class="row"><button{{if $more}} class="danger"{{end}}>{{if $more}}Start deleting{{else}}Save{{end}}</button><a href="/settings#keep">Cancel, change nothing</a></div>
+</form>
+</section>
+{{end}}{{end}}
