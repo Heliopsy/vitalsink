@@ -33,6 +33,8 @@ Without containers, run `vitalsink migrate` first, with `VITALSINK_MIGRATE_URL`.
 | `insights set <tenant> max-heart-rate <bpm>\|unset` | Needed for heart rate zones and training load |
 | `retention show <tenant>` | Shows the periods and what is due now |
 | `retention set <tenant> [--originals <days>\|off] [--readings <days>\|off]` | Changes them, see [deleting old data](#deleting-old-data) |
+| `dashboards password <tenant>` | Sets a new Grafana password and shows it once, see [Dashboards](dashboards.md) |
+| `dashboards sync` | Creates or repairs the dashboards of all tenants |
 | `garmin connect <tenant>` | Enters or replaces a Garmin key, see [Garmin](garmin.md) |
 | `garmin disconnect <tenant>` | Forgets the key. The data stays |
 | `help`, `version` | Work without a database |
@@ -122,4 +124,4 @@ Jobs run inside the service, on a queue in PostgreSQL, or on [Temporal](job-engi
 
 ## Database roles
 
-If the migration role is not a superuser, it needs `CREATEROLE` and must own the database. When the `vitalsink_*` roles were created by someone else, it also needs `GRANT vitalsink_identity, vitalsink_retention TO <role> WITH ADMIN OPTION`.
+If the migration role is not a superuser, it needs `CREATEROLE` and must own the database. When the `vitalsink_*` roles were created by someone else, it also needs `GRANT vitalsink_identity, vitalsink_retention, vitalsink_dashboard, vitalsink_logins TO <role> WITH ADMIN OPTION`.

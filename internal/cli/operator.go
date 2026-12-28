@@ -54,7 +54,10 @@ func operate(ctx context.Context, cfg config.Config, args []string, in io.Reader
 			if err := identity.CreateTenant(ctx, pool, pos[0], *zone); err != nil {
 				return err
 			}
-			return printf(out, "added tenant %s, time zone %s\n", pos[0], *zone)
+			if err := printf(out, "added tenant %s, time zone %s\n", pos[0], *zone); err != nil {
+				return err
+			}
+			return syncAfter(ctx, pool, cfg.Grafana, out, "The dashboards are ready. For the password, run: dashboards password "+pos[0]+"\n")
 		})
 	case "tenant list":
 		if _, err := parse(flag.NewFlagSet(name, flag.ContinueOnError), args, "", 0); err != nil {
@@ -74,7 +77,7 @@ func operate(ctx context.Context, cfg config.Config, args []string, in io.Reader
 		if err != nil {
 			return err
 		}
-		return deleteTenant(ctx, url, pos[0], *confirm, in, out)
+		return deleteTenant(ctx, cfg, pos[0], *confirm, in, out)
 	case "pair":
 		fs := flag.NewFlagSet(name, flag.ContinueOnError)
 		address := fs.String("url", "", "")
@@ -166,7 +169,7 @@ func operate(ctx context.Context, cfg config.Config, args []string, in io.Reader
 	}
 }
 
-func deleteTenant(ctx context.Context, url, name, confirm string, in io.Reader, out io.Writer) error {
+func deleteTenant(ctx context.Context, cfg config.Config, name, confirm string, in io.Reader, out io.Writer) error {
 	if confirm == "" {
 		if err := printf(out, "This deletes tenant %s with all its devices and data.\n", name); err != nil {
 			return err
@@ -175,11 +178,14 @@ func deleteTenant(ctx context.Context, url, name, confirm string, in io.Reader, 
 	if err := confirmName(ctx, in, out, name, confirm, "nothing was deleted"); err != nil {
 		return err
 	}
-	return withPool(ctx, url, func(pool *pgxpool.Pool) error {
+	return withPool(ctx, cfg.AdminURL, func(pool *pgxpool.Pool) error {
 		if err := identity.DeleteTenant(ctx, pool, name); err != nil {
 			return err
 		}
-		return printf(out, "deleted tenant %s\nOlder backups still contain its data until they expire.\n", name)
+		if err := printf(out, "deleted tenant %s\nOlder backups still contain its data until they expire.\n", name); err != nil {
+			return err
+		}
+		return syncAfter(ctx, pool, cfg.Grafana, out, "")
 	})
 }
 

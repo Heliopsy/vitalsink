@@ -61,6 +61,10 @@ lint: (_need "go" "golangci-lint")
 test *args="./...": (_need "go" "podman")
     scripts/test.sh {{args}}
 
+# The dashboards and single sign-on, with a throwaway Grafana
+test-dashboards *args: (_need "go" "podman" "compose" "python3")
+    scripts/test-dashboards.sh {{args}}
+
 # Tests both job engines. Also needs a throwaway Temporal server, so "just test" skips it
 test-temporal *args: (_need "go" "podman")
     scripts/test-temporal.sh {{args}}
