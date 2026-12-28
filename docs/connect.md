@@ -13,10 +13,10 @@ Checked on 2026-12-28. "Read only" means: checked against the official pages bel
 | Own script | Linux | Tried against a running service: pairing, first value, and `run` from a systemd timer and in the bare environment of cron. With bash, dash, and awk from GNU, mawk and BusyBox. The two files for systemd were only checked with `systemd-analyze`, no cron job was added, and `loginctl enable-linger` was not run |
 | Own script | macOS | The same script ran on Linux. The file for launchd was only read by a parser, `launchctl` never ran. Not tried on a Mac |
 | Own script | Windows | The script ran in PowerShell 7.4 on Linux. The task was only checked for syntax. Not tried on Windows: Windows PowerShell 5.1, the encryption of the token and the Task Scheduler |
-| Home Assistant | 2026.12 | Tried in containers with an invented walking pad and scale: pairing, workouts, values, history. The forms were not yet looked at in a browser, and no real machine was tried |
+| Home Assistant | 2026.12 | Tried in containers with an invented walking pad and scale: pairing, workouts, values, history. One real KingSmith WalkingPad was connected, and its older walks arrived |
 | iPhone, Apple Watch | iOS | Read only |
 | Samsung phone, Galaxy Watch, other Android phone | Android | Read only |
-| Garmin with a key | any | Works with a real account: pairing with the key, hourly sync and import. VO2 max only with invented answers |
+| Garmin with a key | any | Works with a real account: pairing with the key, hourly sync and import. VO2 max of walking arrived too, cycling and rowing were tested with invented answers only |
 | Garmin, Fitbit or Pixel Watch, Xiaomi, other watch or ring, scale | Android, iOS | Read only |
 
 If you try one of these for real, please correct the steps and this table.

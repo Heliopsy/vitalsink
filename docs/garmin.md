@@ -2,7 +2,7 @@
 
 Every hour, vitalsink fetches what a watch sent to Garmin Connect. It uses the personal API key of each person.
 
-**State on 2026-12-28:** one real account was connected. Heart rate, day totals, sleep, HRV, weight and activities with their files arrived and could be read. VO2 max and all other kinds have not been seen from a real account yet. Their formats come from Garmin's documentation and are tested with synthetic data. Compare the first week with Garmin Connect.
+**State on 2026-12-28:** one real account was connected. Heart rate, day totals, sleep, HRV, weight and activities with their files arrived and could be read. VO2 max of walking arrived too, and so did some of the other kinds. Cycling and rowing have not been seen from a real account yet. Their formats come from Garmin's documentation and are tested with synthetic data. Compare the first week with Garmin Connect.
 
 ## Connect
 
