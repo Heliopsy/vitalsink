@@ -1,7 +1,8 @@
 {{define "head"}}{{template "health-head"}}{{end}}
-{{define "content"}}{{with .Data}}<header class="page"><h1>Body</h1></header>
-{{template "periods" .Period}}
-{{template "charts" .}}
-{{if .Cards}}<h2 class="section">Also measured</h2><div class="tiles even">{{range .Cards}}{{template "small-card" .}}{{end}}</div>
-{{with .Table}}{{template "card-table" .}}{{end}}{{end}}
+{{define "content"}}{{template "lead" .}}{{with .Data}}
+{{if .Any}}{{template "periods" .Period}}{{end}}
+{{with .Main}}<div class="card hero">{{template "chart" .}}</div>{{end}}
+{{if or .Charts (and (not .Main) (not .Cards))}}{{template "charts" .}}{{end}}
+{{if .Cards}}<section class="block"><h2>Also measured</h2><div class="tiles">{{range .Cards}}<div class="tile c-{{.Hue}}">{{template "tile" .}}</div>{{end}}</div>
+{{with .Table}}{{template "card-table" .}}{{end}}</section>{{end}}
 {{end}}{{end}}

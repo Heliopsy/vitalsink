@@ -24,7 +24,7 @@ INSERT INTO summary (tenant_id, source_id, metric_id, day, min, max, sum, count)
 SELECT current_tenant(), watch, m.id, day, v - spread, v + spread, v, 1
 FROM worn CROSS JOIN src CROSS JOIN LATERAL (VALUES
     ('resting_heart_rate', round((57 - age / 130.0 + a + CASE WHEN odd THEN 11 ELSE 0 END)::numeric), 0),
-    ('hrv_rmssd', round((47 + age / 60.0 + 4 * b - CASE WHEN odd THEN 19 ELSE 0 END)::numeric), 0),
+    ('hrv_rmssd', round((47 + age / 60.0 + 4 * b + (bed_minutes - 420) / 12.0 - CASE WHEN odd THEN 19 ELSE 0 END)::numeric), 0),
     ('respiratory_rate', round((14.2 + 0.4 * c)::numeric, 1), 1.5),
     ('oxygen_saturation', round((96.4 + 0.5 * e)::numeric, 1), 2),
     ('stress', round((31 + 6 * a)::numeric), 20),

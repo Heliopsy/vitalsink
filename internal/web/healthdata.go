@@ -124,15 +124,30 @@ func (m metric) about(v float64) string {
 type query struct {
 	ctx   context.Context
 	tx    pgx.Tx
-	today time.Time // the date of the person, as midnight UTC
+	today time.Time // the date of the person, as midnight UTC, or the earlier day that is shown
 	zone  *time.Location
+	past  bool // today is an earlier day and over
 }
 
 func newQuery(ctx context.Context, tx pgx.Tx, v visitor) query {
 	zone := v.location()
 	y, m, d := time.Now().In(zone).Date()
-	return query{ctx, tx, time.Date(y, m, d, 0, 0, 0, 0, time.UTC), zone}
+	return query{ctx, tx, time.Date(y, m, d, 0, 0, 0, 0, time.UTC), zone, false}
 }
+
+// on moves the query to an earlier day, as if that day had just ended. All else is counted
+// from there, so nothing later can be read. A day that cannot be leaves today.
+func (q query) on(text string) query {
+	day, err := time.Parse(time.DateOnly, text)
+	if err != nil || !day.Before(q.today) || day.Year() < 1970 {
+		return q
+	}
+	q.today, q.past = day, true
+	return q
+}
+
+// unfinished reports whether the figure still grows.
+func (q query) unfinished(m metric, day int) bool { return day == 0 && !q.past && m.growing() }
 
 func (q query) date(day int) time.Time { return q.today.AddDate(0, 0, day) }
 
@@ -213,6 +228,9 @@ func (q query) normal(from, to int, names ...string) (map[string]map[int]usual, 
 
 // trends returns the change per week of the metrics with a clear direction.
 func (q query) trends() (map[string]float64, error) {
+	if q.past {
+		return nil, nil // only the present one is stored
+	}
 	rows, _ := q.tx.Query(q.ctx, `SELECT subject, (result->>'per_week')::float8 FROM insight
 		WHERE name = 'trend' AND day > $1::date - 4 AND result->>'direction' IN ('rising', 'falling') AND result->>'per_week' IS NOT NULL
 		ORDER BY day`, q.today)
@@ -243,7 +261,7 @@ type unusual struct {
 
 func (q query) unusual(from int) ([]unusual, error) {
 	rows, _ := q.tx.Query(q.ctx, `SELECT subject, day - $1::date, (result->>'value')::float8, (result->>'median')::float8, result->>'direction' = 'high'
-		FROM insight WHERE name = 'unusual_days' AND day >= $2::date AND result ? 'direction' ORDER BY day DESC`, q.today, q.date(from))
+		FROM insight WHERE name = 'unusual_days' AND day BETWEEN $2::date AND $1::date AND result ? 'direction' ORDER BY day DESC`, q.today, q.date(from))
 	return pgx.CollectRows(rows, pgx.RowToStructByPos[unusual])
 }
 
@@ -511,9 +529,12 @@ func plural(n int, word string) string {
 	return strconv.Itoa(n) + " " + word
 }
 
-// state says whether there is any data, or data that waits for its first summary.
-func (q query) state() (some, waiting bool, err error) {
-	err = q.tx.QueryRow(q.ctx, `SELECT EXISTS (SELECT FROM summary) OR EXISTS (SELECT FROM session WHERE deleted_at IS NULL),
-		EXISTS (SELECT FROM dirty_period)`).Scan(&some, &waiting)
-	return some, waiting, err
+// state says whether there is any data up to the day, before it, or data that waits for its
+// first summary.
+func (q query) state() (some, before, waiting bool, err error) {
+	err = q.tx.QueryRow(q.ctx, `SELECT b OR EXISTS (SELECT FROM summary WHERE hour_at IS NULL AND day = $1) OR EXISTS (
+			SELECT FROM session s JOIN tenant t ON t.id = s.tenant_id
+			WHERE s.deleted_at IS NULL AND local_day(s.start_at, s.offset_minutes, t.time_zone) <= $1), b,
+		EXISTS (SELECT FROM dirty_period) FROM (SELECT EXISTS (SELECT FROM summary WHERE hour_at IS NULL AND day < $1) AS b) x`, q.today).Scan(&some, &before, &waiting)
+	return some, before, waiting, err
 }
