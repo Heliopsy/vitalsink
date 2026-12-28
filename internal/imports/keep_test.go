@@ -1,4 +1,4 @@
-package imports
+package imports_test // the export knows all formats, so it cannot be used from inside
 
 import (
 	"archive/zip"
@@ -10,8 +10,13 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/heliopsy/vitalsink/internal/adapters"
 	"github.com/heliopsy/vitalsink/internal/db"
 	"github.com/heliopsy/vitalsink/internal/export"
+	"github.com/heliopsy/vitalsink/internal/identity"
+	"github.com/heliopsy/vitalsink/internal/imports"
+	"github.com/heliopsy/vitalsink/internal/ingest"
+	"github.com/heliopsy/vitalsink/internal/testdb"
 )
 
 // What vitalsink cannot show yet is still in the file that people download, for every format.
@@ -41,17 +46,35 @@ func TestKeptDataIsInTheDownload(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
-			p, ctx := newPlace(t), t.Context()
-			for _, f := range Formats {
-				p.Ingester.Parsers[f.Name] = f.Parser
-			}
-			if err := p.Add(ctx, p.anna, bytes.NewReader(pack(t, files))); err != nil {
+			d, ctx := testdb.New(t), t.Context()
+			admin := testdb.Pool(t, d.AdminURL)
+			if err := identity.CreateTenant(ctx, admin, "anna", "Europe/Berlin"); err != nil {
 				t.Fatal(err)
 			}
-			if err := p.Run(ctx); err != nil {
+			anna, err := identity.TenantID(ctx, admin, "anna")
+			if err != nil {
 				t.Fatal(err)
 			}
-			i := p.list(t, p.anna)[0]
+			in := &ingest.Ingester{Pool: testdb.Pool(t, d.AppURL), Parsers: adapters.Parsers}
+			inbox, err := imports.NewInbox(t.TempDir(), in)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err := inbox.Add(ctx, anna, bytes.NewReader(zipped(t, files))); err != nil {
+				t.Fatal(err)
+			}
+			if err := inbox.Run(ctx); err != nil {
+				t.Fatal(err)
+			}
+			var list []imports.Import
+			err = db.InTenant(ctx, in.Pool, anna, func(tx pgx.Tx) (err error) {
+				list, err = inbox.List(ctx, tx, anna, 10)
+				return err
+			})
+			if err != nil || len(list) != 1 {
+				t.Fatal(list, err)
+			}
+			i := list[0]
 			if i.Format != name || i.Status != "done" || i.Result.FailedParts != 0 || len(i.Result.Kept) == 0 {
 				t.Errorf("%+v", i)
 			}
@@ -59,8 +82,8 @@ func TestKeptDataIsInTheDownload(t *testing.T) {
 				t.Error("does not say what was left out")
 			}
 			var out bytes.Buffer
-			err := db.InTenant(ctx, p.Ingester.Pool, p.anna, func(tx pgx.Tx) error {
-				return export.Archive(ctx, tx, p.anna, "anna", time.UTC, &out)
+			err = db.InTenant(ctx, in.Pool, anna, func(tx pgx.Tx) error {
+				return export.Archive(ctx, tx, anna, "anna", time.UTC, &out)
 			})
 			if err != nil {
 				t.Fatal(err)
@@ -74,6 +97,25 @@ func TestKeptDataIsInTheDownload(t *testing.T) {
 			}
 		})
 	}
+}
+
+func zipped(t *testing.T, files map[string]string) []byte {
+	t.Helper()
+	var b bytes.Buffer
+	z := zip.NewWriter(&b)
+	for name, content := range files {
+		w, err := z.Create(name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := io.WriteString(w, content); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := z.Close(); err != nil {
+		t.Fatal(err)
+	}
+	return b.Bytes()
 }
 
 func values(m map[string]string) (out []string) {

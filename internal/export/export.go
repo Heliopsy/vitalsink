@@ -35,6 +35,7 @@ var parts = []struct{ kind, sql string }{
 	{"retention", "SELECT original_days, reading_days FROM retention WHERE tenant_id = $1"},
 	{"summary-setting", "SELECT m.name AS metric, s.hourly, s.daily FROM metric_setting s JOIN metric m ON m.id = s.metric_id WHERE s.tenant_id = $1 ORDER BY m.name"},
 	{"source-order", "SELECT m.name AS metric, p.rank, p.source_id FROM source_priority p JOIN metric m ON m.id = p.metric_id WHERE p.tenant_id = $1 ORDER BY m.name, p.rank"},
+	{"import", "SELECT id, created_at, finished_at, format, size AS bytes, status, problem, result FROM import WHERE tenant_id = $1 ORDER BY created_at"},
 	{"insight-setting", "SELECT turned_off, sleep_target_minutes, max_heart_rate FROM insight_setting WHERE tenant_id = $1"},
 }
 

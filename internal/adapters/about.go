@@ -4,6 +4,11 @@ import (
 	"github.com/heliopsy/vitalsink/internal/adapters/garmin"
 	"github.com/heliopsy/vitalsink/internal/adapters/healthbridge"
 	"github.com/heliopsy/vitalsink/internal/adapters/healthlog"
+	"github.com/heliopsy/vitalsink/internal/imports/apple"
+	"github.com/heliopsy/vitalsink/internal/imports/google"
+	"github.com/heliopsy/vitalsink/internal/imports/keep"
+	"github.com/heliopsy/vitalsink/internal/imports/samsung"
+	"github.com/heliopsy/vitalsink/internal/imports/xiaomi"
 )
 
 // Original explains the messages of an adapter to somebody who opens them years later,
@@ -13,6 +18,13 @@ type Original struct {
 	Text  string            // the form, the times and the units
 	Kinds map[string]string // what a kind holds, where its name does not say enough
 }
+
+const (
+	keptFiles = `whole files that vitalsink does not show yet. "files" is a list. "name" is where
+    the file was, "text" what is in it, or "data" in base64 if it is not text. A large file
+    is cut: put the pieces with the same "name" together in the order of "part"`
+	leftFiles = "no health data, only the names of what was not stored and how often it was there"
+)
 
 // Originals needs one entry per adapter.
 var Originals = map[string]Original{
@@ -50,5 +62,39 @@ distances in metres, weights in grams.`,
 			"activity": "one workout: a .json file from the list, and next to it, with the same name, the recording of the watch " +
 				"(.zip or .fit). FIT is the format of Garmin that most sports programs open",
 		},
+	},
+	google.Name: {
+		Title: "A file from Google Takeout: Google Health, Fitbit and Google Fit",
+		Text: `Tables (CSV) and JSON as Google wrote them, cut into pieces. Each piece of a table starts
+with the names of its columns, which mostly say the unit. A folder has the name of the
+table. "json_" are files of Fitbit from before 2025, "fit_" those of Google Fit, "old_"
+older tables. Times that end in Z are in UTC. Midnight in UTC in a table that starts with
+"daily_" stands for the day, wherever you were.`,
+		Kinds: map[string]string{"sleep": "nights with their stages, as rows of two tables", "json/sleep": `nights in the local time of "zone"`,
+			"fit/points": "single values. Times are in nanoseconds since 1970, in UTC", keep.Kind: keptFiles, "left-out": leftFiles},
+	},
+	samsung.Name: {
+		Title: "A file from Samsung Health: Download personal data",
+		Text: `JSON. "tables" has rows of the tables of Samsung with their names and columns, and "files"
+the curves that belong to these rows. Times are in UTC, either as text or in milliseconds
+since 1970, and "time_offset" is the offset of the place. Distances are in metres,
+durations in milliseconds, weights in kg.`,
+		Kinds: map[string]string{"rows": `rows of all tables. "unread" has only names of what was not stored`, keep.Kind: keptFiles},
+	},
+	apple.Name: {
+		Title: "A file from Apple Health: Export All Health Data",
+		Text: `Elements of Apple's export.xml as they were, a piece in each file. "unit" is next to each
+value, and every time has its offset from UTC. Added by vitalsink: "Night" around the
+parts of one sleep, and "Session" around a workout with its heart rate and route (GPX).`,
+		Kinds: map[string]string{"xml": "all types mixed, also those that vitalsink does not show", keep.Kind: keptFiles + ", such as electrocardiograms"},
+	},
+	xiaomi.Name: {
+		Title: "A file from Xiaomi: the copy of Mi Fitness",
+		Text: `JSON lists with a row of Xiaomi's tables in each item. "value" is as Xiaomi wrote it.
+"time" and "updated" are in seconds since 1970, in UTC. In "value", "timezone" is the
+offset from UTC in quarters of an hour. Distances are in metres, weights in kg, the parts
+of a sleep in minutes.`,
+		Kinds: map[string]string{"hlth_center_fitness_data": "single values and nights", "hlth_center_sport_record": "workouts",
+			"hlth_center_aggregated_fitness_data": "totals of days", keep.Kind: keptFiles, "left": leftFiles},
 	},
 }

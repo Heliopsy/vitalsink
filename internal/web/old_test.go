@@ -130,8 +130,9 @@ func TestUploadOldData(t *testing.T) {
 		t.Fatal(err)
 	}
 	page = anna.get(importPath).Body
-	contains(t, page, "Read. 1 value, all of them new.", `data-arrival="arrived"`, "Google Takeout, less than 1 MB", "weight (time not clear)", "Social (personal, not health data)", "Kept, but not shown yet", `type="file"`)
+	contains(t, page, "Read. 1 value, all of them new.", `data-arrival="arrived"`, "Google Takeout, 2", "weight (time not clear)", "Social (personal, not health data)", "Kept, but not shown yet", `type="file"`)
 	contains(t, anna.get(historyPath).Body, "Google Takeout file")
+	contains(t, anna.get("/devices").Body, "Google Takeout file")
 
 	if r := anna.upload("a.zip", good, nil); r.Status != http.StatusSeeOther {
 		t.Fatalf("again: %d", r.Status)
@@ -140,7 +141,7 @@ func TestUploadOldData(t *testing.T) {
 		t.Fatal(err)
 	}
 	contains(t, anna.get(importPath).Body, "nothing was added", "Earlier files (1)")
-	if strings.Contains(ben.get(importPath).Body, "Google Takeout, less than") {
+	if strings.Contains(ben.get(importPath).Body, "Google Takeout, 2") {
 		t.Error("ben sees the file of anna")
 	}
 }

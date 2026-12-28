@@ -12,6 +12,10 @@ import (
 	"github.com/heliopsy/vitalsink/internal/adapters/garmin"
 	"github.com/heliopsy/vitalsink/internal/adapters/healthbridge"
 	"github.com/heliopsy/vitalsink/internal/adapters/healthlog"
+	"github.com/heliopsy/vitalsink/internal/imports/apple"
+	"github.com/heliopsy/vitalsink/internal/imports/google"
+	"github.com/heliopsy/vitalsink/internal/imports/samsung"
+	"github.com/heliopsy/vitalsink/internal/imports/xiaomi"
 )
 
 // What a row takes in its table and all indexes, in bytes, measured with invented data. They
@@ -115,6 +119,14 @@ func adapterOf(provider string) string {
 		return healthlog.Name
 	case "apple_health":
 		return healthbridge.Name
+	case "google_takeout":
+		return google.Name
+	case "samsung_health":
+		return samsung.Name
+	case "apple_health_export":
+		return apple.Name
+	case "mi_fitness":
+		return xiaomi.Name
 	}
 	return provider
 }

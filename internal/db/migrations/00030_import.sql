@@ -18,3 +18,4 @@ CREATE TABLE import (
 CREATE UNIQUE INDEX import_open ON import (tenant_id) WHERE status IN ('waiting', 'running');
 SELECT protect('import');
 GRANT SELECT, INSERT, UPDATE ON import TO vitalsink_app;
+GRANT SELECT ON import TO vitalsink_admin; -- for the export

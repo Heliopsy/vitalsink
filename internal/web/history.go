@@ -17,6 +17,7 @@ import (
 
 	"github.com/heliopsy/vitalsink/internal/adapters/garmin"
 	"github.com/heliopsy/vitalsink/internal/db"
+	"github.com/heliopsy/vitalsink/internal/imports/keep"
 	"github.com/heliopsy/vitalsink/internal/ingest"
 )
 
@@ -289,10 +290,10 @@ func (b book) messages(ctx context.Context, tx pgx.Tx, from, to time.Time) error
 			CASE WHEN m.status = 'stored' THEN 'waiting' WHEN m.status = 'failed' THEN 'failed' WHEN m.rejected > 0 THEN 'partly' ELSE 'arrived' END,
 			min(m.received_at), max(m.received_at), count(*), coalesce(sum(m.readings), 0), coalesce(sum(m.sleeps), 0), coalesce(sum(m.workouts), 0),
 			count(*) FILTER (WHERE m.readings IS NULL), sum(m.rejected), sum(m.expired),
-			coalesce(sum((SELECT sum(u.value::bigint) FROM jsonb_each_text(m.unknown) u)), 0)::bigint
+			coalesce(sum((SELECT sum(u.value::bigint) FROM jsonb_each_text(m.unknown) u WHERE NOT starts_with(u.key, $5))), 0)::bigint
 		FROM raw_message m LEFT JOIN credential c ON c.tenant_id = m.tenant_id AND c.id = m.credential_id
 		WHERE m.tenant_id = $1 AND m.received_at >= $2 AND m.received_at < $3
-		GROUP BY 1, 2, 3, 4, date_trunc('hour', m.received_at, $4) ORDER BY 6 DESC`, b.v.TenantID, from, to, b.v.TimeZone)
+		GROUP BY 1, 2, 3, 4, date_trunc('hour', m.received_at, $4) ORDER BY 6 DESC`, b.v.TenantID, from, to, b.v.TimeZone, keep.LeftOut)
 	if err != nil {
 		return err
 	}

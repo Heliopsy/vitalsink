@@ -83,7 +83,7 @@ func (a *app) oldPage(w http.ResponseWriter, r *http.Request, v visitor, status 
 }
 
 func (v visitor) shownImport(i imports.Import) shownImport {
-	s := shownImport{Title: cmp.Or(imports.Title(i.Format), i.Format), When: v.clock(&i.Created), Size: megabytes(i.Size)}
+	s := shownImport{Title: cmp.Or(imports.Title(i.Format), i.Format), When: v.clock(&i.Created), Size: size(i.Size)}
 	r := i.Result
 	values := counted(r.Found, "value", "values")
 	switch {
@@ -155,13 +155,6 @@ func sentence(s string) string {
 		return ""
 	}
 	return capital(s) + "."
-}
-
-func megabytes(n int64) string {
-	if n < 1e6 {
-		return "less than 1 MB"
-	}
-	return number(float64(n)/1e6, 0) + " MB"
 }
 
 // uploads counts what arrives now.
