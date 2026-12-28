@@ -68,6 +68,7 @@ After the first phone works.
 - [ ] 8.13 Give the web app a look of its own, and quieter pages with one clear message each
 - [ ] 8.14 Add any day, the week at a glance and links between values
 - [ ] 8.15 Let phones add the app to the home screen
+- [ ] 8.16 Add steps to connect every supported client on each system
 
 ## 9. Insights
 

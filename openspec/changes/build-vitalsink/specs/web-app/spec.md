@@ -121,3 +121,22 @@ Phones SHALL be able to add the app to the home screen. The app SHALL NOT keep h
 #### Scenario: Server away
 - **WHEN** the app is opened from the home screen and the server cannot be reached
 - **THEN** no earlier health data is shown
+
+### Requirement: Steps for every client
+The app SHALL offer each supported way to connect, chosen by what the person owns and the system it runs on, with complete steps for that combination. It SHALL say what does not work, and SHALL NOT offer a combination that is not supported as if it were.
+
+#### Scenario: Phone or watch
+- **WHEN** a person chooses their phone or watch
+- **THEN** they see which app reads it, how to install it, which permissions it needs, how to pair it and how to check that data arrives
+
+#### Scenario: Computer
+- **WHEN** a person chooses a script on Linux, macOS or Windows
+- **THEN** they get commands for that system to pair, to send a first value and to send regularly, with the address of this server filled in
+
+#### Scenario: First data
+- **WHEN** a device was paired
+- **THEN** the page shows whether it has sent something yet, and what to check if it has not
+
+#### Scenario: Way is turned off
+- **WHEN** the server has not enabled a way to connect
+- **THEN** the page says so and names what the person who runs the server must change
