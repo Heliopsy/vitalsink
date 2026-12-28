@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/url"
 	"slices"
+	"strings"
 
 	"github.com/jackc/pgx/v5"
 
@@ -165,6 +166,9 @@ func loadCompare(q query, person string, form url.Values) (d compareView, err er
 		d.Rows = append(d.Rows, row)
 	}
 	if len(gaps.Series) > 0 {
+		// The scale also goes below zero, so its longest number can be at either end.
+		low, high, _ := gaps.limits()
+		gaps.Axis = func(v, _ float64) string { return m.axis(v, max(high, -low)) }
 		d.Gaps = gaps.draw()
 	}
 	return d, nil
@@ -320,14 +324,20 @@ func sayCompared(m metric, s, first measured) string {
 	if a < b {
 		word = "less"
 	}
-	when := ""
+	amount, when := m.plainSize(a-b)+m.ending()+" "+word, ""
+	if m.Total && m.Unit == "" && !m.minutes() {
+		if a < b {
+			word = "fewer"
+		}
+		amount = m.plainSize(a-b) + " " + word + " " + strings.ToLower(m.Name)
+	}
 	if m.Total {
 		when = " a day"
 		if m.Page == "sleep" {
 			when = " a night"
 		}
 	}
-	return fmt.Sprintf("%s measures %s %s%s than %s.", s.Name, m.plainSize(a-b)+m.ending(), word, when, first.Name)
+	return fmt.Sprintf("%s measures %s%s than %s.", s.Name, amount, when, first.Name)
 }
 
 func compareNotes(name string, m metric) []string {

@@ -44,7 +44,7 @@ func TestCompare(t *testing.T) {
 	t.Run("two watches", func(t *testing.T) {
 		b := *anna
 		b.t = t
-		body := b.shows("/compare", "Watch B measures 1,200 less a day than Watch A.", "Difference to Watch A",
+		body := b.shows("/compare", "Watch B measures 1,200 fewer steps a day than Watch A.", "Difference to Watch A",
 			"−1,200 (15%)", "−3,000 on", "8,006", "6,806", "10 of 29", "20 of 29")
 		// What only one of them has, and today, would change all of these figures.
 		if n := strings.Count(body, `class="line a`); n != 5 {

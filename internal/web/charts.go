@@ -313,7 +313,7 @@ func (p plot) draw() *chart {
 
 // mark writes one value into the picture: the last one of a line, the highest of bars.
 func (p *plot) mark(c *chart, y func(float64) float64, x func(int) float64) {
-	if p.Kind == "range" || p.Kind != "dots" && len(p.Series) > 1 {
+	if p.Kind == "range" || p.Zero || p.Kind != "dots" && len(p.Series) > 1 {
 		return
 	}
 	at, from := -1, p.Series[len(p.Series)-1].Values
