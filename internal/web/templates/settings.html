@@ -67,7 +67,7 @@
 <ul>
 <li>Spreadsheets of your daily figures, readings, sleep and workouts</li>
 <li>Everything in one file for programs, with sleep stages and workout routes</li>
-<li>The messages of your devices, exactly as they arrived</li>
+<li>Every message of your devices exactly as it arrived, also data that no page shows yet</li>
 <li>A text that explains the files, units and times</li>
 </ul>
 <p class="caution">The file is not encrypted. Whoever has it can read your health data, so keep it in a safe place.</p>
@@ -84,7 +84,7 @@
 <form method="get" action="/settings/retention" class="stack">
 <p>Daily and hourly figures, sleep and workouts always stay.</p>
 <div class="pair"><div><label class="field">Keep originals for this many days <input name="originals" type="number" inputmode="numeric" min="{{.MinDays}}" max="{{.MaxDays}}" value="{{.Originals}}" placeholder="forever" aria-describedby="originals-hint"></label>
-<p class="hint" id="originals-hint">The messages exactly as your devices sent them. Without them, a better version of vitalsink cannot read them again.</p></div>
+<p class="hint" id="originals-hint">The messages exactly as your devices sent them. Without them, a better version of vitalsink cannot read them again. Data that is kept but not shown, such as food, is only in them.</p></div>
 <div><label class="field">Keep readings for this many days <input name="readings" type="number" inputmode="numeric" min="{{.MinDays}}" max="{{.MaxDays}}" value="{{.Readings}}" placeholder="forever" aria-describedby="readings-hint"></label>
 <p class="hint" id="readings-hint">The single values, for example each heart rate of a day.</p></div></div>
 <p class="hint">At least {{.MinDays}} days. Empty means forever.</p>

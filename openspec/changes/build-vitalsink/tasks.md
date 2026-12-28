@@ -77,8 +77,8 @@ After the first phone works.
 - [x] 8.22 Let people choose between the official Android app and their own build
 - [x] 8.23 Show how much space each connection takes up
 - [x] 8.24 Let people choose any dates for the charts
-- [ ] 8.26 Ask both phone apps for every type they can send, and keep those without a metric
-- [ ] 8.27 Prove that the download holds all originals of every adapter and kind
+- [x] 8.26 Ask both phone apps for every type they can send, and keep those without a metric
+- [x] 8.27 Prove that the download holds all originals of every adapter and kind
 
 ## 9. Insights
 

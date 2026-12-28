@@ -20,8 +20,7 @@ var parts = []struct{ kind, sql string }{
 	{"person", "SELECT name, time_zone, created_at FROM tenant WHERE id = $1"},
 	{"device", "SELECT id, adapter, label, created_at, last_used_at, revoked_at FROM credential WHERE tenant_id = $1 ORDER BY created_at"},
 	{"source", "SELECT id, provider, device, app FROM source WHERE tenant_id = $1 ORDER BY id"},
-	{"original", `SELECT id, received_at, adapter, kind, credential_id AS device_id, status, translate(encode(body, 'base64'), E'\n', '') AS body_base64
-		FROM raw_message WHERE tenant_id = $1 ORDER BY received_at, id`},
+	{"original", originals(", translate(encode(body, 'base64'), E'\\n', '') AS body_base64")},
 	{"reading", `SELECT r.source_id, m.name AS metric, m.unit, r.start_at, r.end_at, r.value, r.offset_minutes, r.record_id, r.record_version, r.deleted_at
 		FROM reading r JOIN metric m ON m.id = r.metric_id WHERE r.tenant_id = $1 ORDER BY r.start_at`},
 	{"session", `SELECT id, source_id, kind, activity, start_at, end_at, offset_minutes, details, record_id, record_version, deleted_at
@@ -30,6 +29,18 @@ var parts = []struct{ kind, sql string }{
 	{"summary", `SELECT s.source_id, m.name AS metric, m.unit, s.day, s.hour_at, s.min, s.max, s.sum, s.count
 		FROM summary s JOIN metric m ON m.id = s.metric_id WHERE s.tenant_id = $1 ORDER BY s.day, m.name, s.hour_at NULLS FIRST`},
 	{"insight", "SELECT name, subject, day, formula_version, result FROM insight WHERE tenant_id = $1 ORDER BY day, name, subject"},
+	{"deleted-day", `SELECT e.source_id, m.name AS metric, e.day
+		FROM expired_day e JOIN metric m ON m.id = e.metric_id WHERE e.tenant_id = $1 AND NOT e.has_readings ORDER BY e.day, m.name, e.source_id`},
+	{"retention", "SELECT original_days, reading_days FROM retention WHERE tenant_id = $1"},
+	{"summary-setting", "SELECT m.name AS metric, s.hourly, s.daily FROM metric_setting s JOIN metric m ON m.id = s.metric_id WHERE s.tenant_id = $1 ORDER BY m.name"},
+	{"source-order", "SELECT m.name AS metric, p.rank, p.source_id FROM source_priority p JOIN metric m ON m.id = p.metric_id WHERE p.tenant_id = $1 ORDER BY m.name, p.rank"},
+	{"insight-setting", "SELECT turned_off, sleep_target_minutes, max_heart_rate FROM insight_setting WHERE tenant_id = $1"},
+}
+
+// originals selects the messages. body can add a column with their content.
+func originals(body string) string {
+	return `SELECT id, received_at, adapter, kind, credential_id AS device_id, status, octet_length(body) AS bytes, encode(sha256, 'hex') AS sha256, unknown` +
+		body + ` FROM raw_message WHERE tenant_id = $1 ORDER BY received_at, id`
 }
 
 // Write sends one JSON object per line, {"kind": ..., "data": {...}}. The last line has the
@@ -41,15 +52,20 @@ func Write(ctx context.Context, pool *pgxpool.Pool, tenant string, out io.Writer
 		return err
 	}
 	return pgx.BeginTxFunc(ctx, pool, pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly}, func(tx pgx.Tx) error {
-		return lines(ctx, tx, id, out)
+		return lines(ctx, tx, id, out, true)
 	})
 }
 
-func lines(ctx context.Context, tx pgx.Tx, id string, out io.Writer) error {
+// lines leaves out the content of the originals where they are files of their own.
+func lines(ctx context.Context, tx pgx.Tx, id string, out io.Writer, bodies bool) error {
 	w := bufio.NewWriterSize(out, 1<<20)
 	n := 0
 	for _, p := range parts {
-		rows, err := tx.Query(ctx, "SELECT row_to_json(x) FROM ("+p.sql+") x", id)
+		sql := p.sql
+		if p.kind == "original" && !bodies {
+			sql = originals("")
+		}
+		rows, err := tx.Query(ctx, "SELECT row_to_json(x) FROM ("+sql+") x", id)
 		if err != nil {
 			return err
 		}

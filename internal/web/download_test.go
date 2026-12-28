@@ -163,7 +163,7 @@ func TestDownload(t *testing.T) {
 	}
 
 	// The originals, byte by byte. Only ids and dates are in their names.
-	rows, err := s.Admin.Query(t.Context(), `SELECT 'originals/' || (received_at AT TIME ZONE 'UTC')::date || '/' || id, body FROM raw_message
+	rows, err := s.Admin.Query(t.Context(), `SELECT 'originals/generic/_..__evil/' || (received_at AT TIME ZONE 'UTC')::date || '/' || id, body FROM raw_message
 		WHERE tenant_id = (SELECT id FROM tenant WHERE name = 'anna') ORDER BY received_at`)
 	if err != nil {
 		t.Fatal(err)

@@ -56,6 +56,7 @@ Each tenant has a read-only login for Grafana, see [how tenants are kept apart](
 - **Deletions** carry only a record id, so they apply to all sources of a provider. Every version up to the time of the deletion, and every version known by then, stays hidden, even if the data arrives later. A newer version brings the record back.
 - **Order**: messages of one tenant are saved one at a time, so two uploads of the same record cannot mix.
 - **Invalid items**, such as impossible times, values that are not numbers and unknown sleep stages, are left out and counted. The rest of the message is stored.
+- **Types without a metric** are counted in `raw_message.unknown`. Nothing else is stored of them but the original, until a replay with a version that knows them.
 - **Repeated originals** are stored again. Only readings are protected from repeats.
 - **Tenants**: every key and foreign key starts with `tenant_id`, so a row cannot point at another tenant. New tables call `protect()` in their migration.
 - **Originals** cannot be changed by the service, only their status and parser version.

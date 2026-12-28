@@ -54,6 +54,7 @@ The first line says whether something needs attention. Below it is each phone, s
 | Result | Meaning |
 |---|---|
 | Arrived | Read completely. Messages from before this page existed show only their number |
+| Kept, not shown | The messages held only data that vitalsink has no metric for yet, for example food. That is no error: the originals are kept and are in your download. After an update that knows the type, a [replay](operating.md#messages) brings the values out |
 | Nothing new | Garmin had nothing new, or the messages held no values |
 | Partly read | Some values were left out as impossible, for example a time in the future |
 | Failed | A message could not be read, or Garmin could not be asked. The entry says why and what to do |
@@ -88,7 +89,9 @@ A device that is connected in two ways is two sources here, for example `health_
 - **Insights:** turn each one on or off, set the sleep target and the maximum heart rate, see [Insights](insights.md).
 - **Download your data:** one ZIP file with all your health data. `README.txt` in it explains the files, units and times.
   - **For a spreadsheet:** `daily-summaries.csv`, `readings.csv`, `sleep.csv` and `workouts.csv`, without what a device deleted or corrected. A name that starts like a formula gets a `'` in front.
-  - **Everything:** `complete.jsonl`, the same as [the export on the server](operating.md#export), and `originals/` with each message exactly as it arrived.
+  - **Everything:** `complete.jsonl`, the same as [the export on the server](operating.md#export) but without the content of the originals, and `originals/` with each message exactly as it arrived: from every source, also those that could not be read and data that no page shows.
+  - **Folders:** `originals/<source>/<kind>/<day of arrival>/`. A workout from Garmin becomes two files, its entry in the list and the recording of the watch. `README.txt` explains each source and kind that is there, with its units and times.
+  - **Deleted before:** if you let vitalsink delete old data, `README.txt` says which period is missing, and `complete.jsonl` names each day whose readings are gone.
   - **Not encrypted.** Keep it in a safe place, or delete it after use.
   - **Size:** 118 MB and 22 seconds in a test with one invented year: 1 million readings and 35,000 messages.
   - If it breaks off, the browser reports an error and the file does not open. Start it again. One download per person runs at a time, and two for the whole server.

@@ -47,7 +47,7 @@ A code works once, for 20 minutes, and locks after five wrong attempts. It is sh
 
 ## Messages
 
-`status` lists per tenant and adapter the last message, how many are stored, waiting or failed, the number of rejected items, readings that came too late and the size of the originals. Too late means that [retention](#deleting-old-data) had already deleted the readings of that day. Types that vitalsink does not know are listed by name. A message waits when the service stopped or the database failed before it was parsed. A job parses it after 15 minutes.
+`status` lists per tenant and adapter the last message, how many are stored, waiting or failed, the number of rejected items, readings that came too late and the size of the originals. Too late means that [retention](#deleting-old-data) had already deleted the readings of that day. Types that vitalsink has no metric for are listed by name. That is no error: their originals are kept. A message waits when the service stopped or the database failed before it was parsed. A job parses it after 15 minutes.
 
 `replay` parses stored messages again. Use it after an update that reads more. Repeating it is safe. For failed messages, people have a button in the [web app](web-app.md#sync-history).
 
@@ -91,7 +91,7 @@ just admin retention set anna --originals off
 - A period has at least 30 days. What you leave out stays as it is.
 - A new or shorter period shows what is due now and asks for the tenant name. In scripts, pass it with `--confirm`. A longer period or `off` needs no confirmation.
 - Deleted data does not come back, also not after `off`. Older backups still contain it until they expire.
-- **Originals** count from the day they arrived. A deleted original can no longer be replayed. Waiting and failed ones stay, because they may be the only copy.
+- **Originals** count from the day they arrived. A deleted original can no longer be replayed. Data that is [kept but not shown](web-app.md#sync-history), such as food, is only in the originals and goes with them. Waiting and failed ones stay, because they may be the only copy.
 - **Readings** go by whole days, once the day is summarised and has not changed for 7 days. The summaries stay and never change again.
 - Sessions (sleep and workouts), summaries, deletion records and insights are never deleted.
 

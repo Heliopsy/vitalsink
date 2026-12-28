@@ -2,10 +2,12 @@ package export
 
 import (
 	"archive/zip"
+	"bytes"
 	"context"
 	_ "embed"
 	"encoding/csv"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"math"
@@ -13,9 +15,12 @@ import (
 	"strings"
 	"time"
 	"unicode"
+	"unicode/utf8"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
+
+	"github.com/heliopsy/vitalsink/internal/adapters"
 )
 
 //go:embed archive.txt
@@ -26,12 +31,21 @@ var readme string
 // it lacks the table of contents at its end, and no program opens it. tx must be a snapshot.
 func Archive(ctx context.Context, tx pgx.Tx, tenantID, name string, zone *time.Location, out io.Writer) error {
 	a := archive{ctx: ctx, tx: tx, tenant: tenantID, zone: zone, now: time.Now(), zip: zip.NewWriter(out)}
+	folders, err := a.folders()
+	if err != nil {
+		return fmt.Errorf("list the originals: %w", err)
+	}
+	deleted, err := a.deleted()
+	if err != nil {
+		return fmt.Errorf("look for deleted data: %w", err)
+	}
 	w, err := a.file("README.txt", a.now)
 	if err != nil {
 		return err
 	}
 	made := a.now.In(zone).Format("2006-01-02 15:04")
-	if _, err := io.WriteString(w, strings.NewReplacer("{name}", name, "{made}", made, "{zone}", zone.String()).Replace(readme)); err != nil {
+	if _, err := io.WriteString(w, strings.NewReplacer("{name}", name, "{made}", made, "{zone}", zone.String(),
+		"{folders}", folders, "{deleted}", deleted).Replace(readme)); err != nil {
 		return err
 	}
 	for _, write := range []func() error{a.days, a.readings, a.sleep, a.workouts, a.complete, a.originals} {
@@ -190,29 +204,165 @@ func (a archive) complete() error {
 	if err != nil {
 		return err
 	}
-	return lines(a.ctx, a.tx, a.tenant, w)
+	return lines(a.ctx, a.tx, a.tenant, w, false)
 }
 
-// originals writes one file per message. Its name comes from us, never from the device.
+// folder holds the originals of one kind. Only plain characters get into a file name, and
+// no name starts with a dot.
+func folder(adapter, kind string) string {
+	plain := func(s string) string {
+		s = strings.TrimLeft(strings.Map(func(r rune) rune {
+			if r >= 'a' && r <= 'z' || r >= '0' && r <= '9' || strings.ContainsRune("._-", r) {
+				return r
+			}
+			return '_'
+		}, strings.ToLower(s)), ".")
+		if s == "" {
+			return "other"
+		}
+		return s
+	}
+	return "originals/" + plain(adapter) + "/" + plain(kind) + "/"
+}
+
+// folders explains the originals that are there. A kind that nobody explained is listed too.
+func (a archive) folders() (string, error) {
+	rows, err := a.tx.Query(a.ctx, `SELECT adapter, kind, count(*), count(*) FILTER (WHERE status <> 'parsed'), min(received_at), max(received_at)
+		FROM raw_message WHERE tenant_id = $1 GROUP BY adapter, kind ORDER BY adapter, kind`, a.tenant)
+	if err != nil {
+		return "", err
+	}
+	var text strings.Builder
+	var adapter, kind, last string
+	var count, unread int
+	var first, newest time.Time
+	_, err = pgx.ForEachRow(rows, []any{&adapter, &kind, &count, &unread, &first, &newest}, func() error {
+		about := adapters.Originals[adapter]
+		if text.Len() == 0 || adapter != last {
+			last = adapter
+			title := about.Title
+			if title == "" {
+				title = "Source " + strconv.Quote(adapter)
+			}
+			fmt.Fprintf(&text, "\n%s\n", title)
+			if about.Text != "" {
+				fmt.Fprintf(&text, "%s\n", about.Text)
+			}
+		}
+		fmt.Fprintf(&text, "\n  %s\n", folder(adapter, kind))
+		if what := about.Kinds[kind]; what != "" {
+			fmt.Fprintf(&text, "    Holds: %s.\n", what)
+		}
+		fmt.Fprintf(&text, "    Messages: %d, arrived from %s to %s", count, first.UTC().Format(time.DateOnly), newest.UTC().Format(time.DateOnly))
+		if unread > 0 {
+			fmt.Fprintf(&text, ". vitalsink could not read %d of them yet", unread)
+		}
+		text.WriteString(".\n")
+		return nil
+	})
+	if text.Len() == 0 {
+		text.WriteString("\nThere are none.\n")
+	}
+	return strings.Trim(text.String(), "\n"), err
+}
+
+// deleted says what retention took away.
+func (a archive) deleted() (string, error) {
+	var originals, readings *int
+	err := a.tx.QueryRow(a.ctx, "SELECT original_days, reading_days FROM retention WHERE tenant_id = $1", a.tenant).Scan(&originals, &readings)
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return "", err
+	}
+	var days int
+	var first, last *string
+	err = a.tx.QueryRow(a.ctx, "SELECT count(DISTINCT day), min(day)::text, max(day)::text FROM expired_day WHERE tenant_id = $1 AND NOT has_readings", a.tenant).
+		Scan(&days, &first, &last)
+	if err != nil {
+		return "", err
+	}
+	var text []string
+	if originals != nil {
+		text = append(text, fmt.Sprintf(`- You let vitalsink delete originals after %d days. Those that arrived before %s
+  and could be read are missing here, also what was only in them, such as food.`,
+			*originals, a.now.AddDate(0, 0, -*originals).UTC().Format(time.DateOnly)))
+	}
+	if days > 0 {
+		text = append(text, fmt.Sprintf(`- Single readings of %d days between %s and %s were deleted, as you chose. Their
+  daily figures are still in daily-summaries.csv. complete.jsonl names each of these
+  days with its metric and source, in lines of the kind "deleted-day".`, days, *first, *last))
+	}
+	if readings != nil {
+		text = append(text, fmt.Sprintf("- You let vitalsink delete readings after %d days, so more will go.", *readings))
+	}
+	if len(text) == 0 {
+		text = append(text, "- No readings were deleted, and vitalsink is set to keep everything.")
+	}
+	if originals == nil {
+		text = append(text, "- If you let vitalsink delete originals at an earlier time, those are missing here.")
+	}
+	return strings.Join(text, "\n"), nil
+}
+
+type piece struct {
+	ending string
+	body   []byte
+}
+
+// pieces gives a message the ending that opens it. A recording that follows some JSON, as in
+// a workout from Garmin, becomes a file of its own, because no program opens the two as one.
+func pieces(body []byte) []piece {
+	if json.Valid(body) {
+		return []piece{{".json", body}}
+	}
+	if ending := recording(body); ending != "" {
+		return []piece{{ending, body}}
+	}
+	d := json.NewDecoder(bytes.NewReader(body))
+	var first json.RawMessage
+	if d.Decode(&first) == nil {
+		n := d.InputOffset()
+		if ending := recording(body[n:]); ending != "" {
+			return []piece{{".json", body[:n]}, {ending, body[n:]}}
+		}
+	}
+	if utf8.Valid(body) && !bytes.ContainsRune(body, 0) {
+		return []piece{{".txt", body}}
+	}
+	return []piece{{".bin", body}}
+}
+
+// recording knows the first bytes of ZIP and FIT files.
+func recording(b []byte) string {
+	switch {
+	case bytes.HasPrefix(b, []byte("PK\x03\x04")):
+		return ".zip"
+	case len(b) >= 12 && string(b[8:12]) == ".FIT":
+		return ".fit"
+	}
+	return ""
+}
+
+// originals writes one file per message, whatever adapter it is from and whether it could be
+// read. No part of a name comes from a device.
 func (a archive) originals() error {
-	rows, err := a.tx.Query(a.ctx, "SELECT id::text, received_at, body FROM raw_message WHERE tenant_id = $1 ORDER BY received_at, id", a.tenant)
+	rows, err := a.tx.Query(a.ctx, "SELECT id::text, adapter, kind, received_at, body FROM raw_message WHERE tenant_id = $1 ORDER BY received_at, id", a.tenant)
 	if err != nil {
 		return err
 	}
-	var id string
+	var id, adapter, kind string
 	var at time.Time
 	var body pgtype.DriverBytes
-	_, err = pgx.ForEachRow(rows, []any{&id, &at, &body}, func() error {
-		ending := ".bin"
-		if json.Valid(body) {
-			ending = ".json"
+	_, err = pgx.ForEachRow(rows, []any{&id, &adapter, &kind, &at, &body}, func() error {
+		for _, p := range pieces(body) {
+			w, err := a.file(folder(adapter, kind)+at.UTC().Format(time.DateOnly)+"/"+id+p.ending, at)
+			if err != nil {
+				return err
+			}
+			if _, err := w.Write(p.body); err != nil {
+				return err
+			}
 		}
-		w, err := a.file("originals/"+at.UTC().Format(time.DateOnly)+"/"+id+ending, at)
-		if err != nil {
-			return err
-		}
-		_, err = w.Write(body)
-		return err
+		return nil
 	})
 	if err != nil {
 		return fmt.Errorf("originals: %w", err)
