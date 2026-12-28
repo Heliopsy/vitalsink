@@ -70,6 +70,7 @@ After the first phone works.
 - [x] 8.15 Let phones add the app to the home screen
 - [x] 8.16 Add steps to connect every supported client on each system
 - [x] 8.17 Let each person choose their time zone, dates, clock, week start and units
+- [x] 8.18 Let each person download all their data as an archive
 
 ## 9. Insights
 

@@ -42,6 +42,7 @@ func (a *app) settingRoutes() {
 		return a.retentionPage(w, r, v, http.StatusOK, p, "")
 	})
 	a.page("POST /settings/retention", a.setRetention)
+	a.page("POST /settings/download", a.download)
 }
 
 type insightChoice struct {

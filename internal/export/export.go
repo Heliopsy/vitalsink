@@ -40,30 +40,30 @@ func Write(ctx context.Context, pool *pgxpool.Pool, tenant string, out io.Writer
 	if err != nil {
 		return err
 	}
-	w := bufio.NewWriterSize(out, 1<<20)
-	lines := 0
-	err = pgx.BeginTxFunc(ctx, pool, pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly}, func(tx pgx.Tx) error {
-		for _, p := range parts {
-			rows, err := tx.Query(ctx, "SELECT row_to_json(x) FROM ("+p.sql+") x", id)
-			if err != nil {
-				return err
-			}
-			var row json.RawMessage
-			_, err = pgx.ForEachRow(rows, []any{&row}, func() error {
-				lines++
-				_, err := fmt.Fprintf(w, "{\"kind\":%q,\"data\":%s}\n", p.kind, row)
-				return err
-			})
-			if err != nil {
-				return fmt.Errorf("export %s: %w", p.kind, err)
-			}
-		}
-		return nil
+	return pgx.BeginTxFunc(ctx, pool, pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly}, func(tx pgx.Tx) error {
+		return lines(ctx, tx, id, out)
 	})
-	if err != nil {
-		return err
+}
+
+func lines(ctx context.Context, tx pgx.Tx, id string, out io.Writer) error {
+	w := bufio.NewWriterSize(out, 1<<20)
+	n := 0
+	for _, p := range parts {
+		rows, err := tx.Query(ctx, "SELECT row_to_json(x) FROM ("+p.sql+") x", id)
+		if err != nil {
+			return err
+		}
+		var row json.RawMessage
+		_, err = pgx.ForEachRow(rows, []any{&row}, func() error {
+			n++
+			_, err := fmt.Fprintf(w, "{\"kind\":%q,\"data\":%s}\n", p.kind, row)
+			return err
+		})
+		if err != nil {
+			return fmt.Errorf("export %s: %w", p.kind, err)
+		}
 	}
-	if _, err := fmt.Fprintf(w, "{\"kind\":\"end\",\"data\":{\"lines\":%d}}\n", lines); err != nil {
+	if _, err := fmt.Fprintf(w, "{\"kind\":\"end\",\"data\":{\"lines\":%d}}\n", n); err != nil {
 		return err
 	}
 	return w.Flush()

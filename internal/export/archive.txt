@@ -1,0 +1,63 @@
+Your data from vitalsink
+========================
+
+Person:  {name}
+Made on: {made}, {zone}
+
+This file is not encrypted. Whoever has it can read your health data.
+Keep it in a safe place, or delete it after use.
+
+
+For a spreadsheet
+-----------------
+
+daily-summaries.csv  One row per day, metric and source.
+readings.csv         Every single value, for example each pulse.
+sleep.csv            One row per night or nap.
+workouts.csv         One row per workout.
+
+- If two devices measured the same thing, both are listed. Do not add them up.
+- An empty cell means that the source did not say.
+- What a device deleted or corrected later is left out here.
+- readings.csv can have more rows than your spreadsheet program can show.
+  Excel stops at 1,048,576.
+- A name that starts like a formula has a ' in front, so that no program runs it.
+
+
+Everything
+----------
+
+complete.jsonl       All your health data, for programs. One JSON object
+                     per line with "kind" and "data". This includes hourly
+                     figures, sleep stages, workout routes, insights, your
+                     devices, and values that were deleted or corrected
+                     ("deleted_at"). The last line has the kind "end".
+
+originals/           The messages exactly as your devices sent them, in a folder
+                     per day of arrival (UTC). The name of a file is its "id" in
+                     complete.jsonl, which also says who sent it. A .bin file is
+                     a Garmin workout, a short text followed by the file from
+                     Garmin, or a message that is not JSON.
+
+If you let vitalsink delete old data, that data is not here any more.
+Passwords, the tokens of your devices and your Garmin key are never included.
+
+
+Times
+-----
+
+"start" and "end" are local times: the time where you were if the device said so,
+otherwise the time in {zone}. "start_utc" is the same moment in UTC.
+In complete.jsonl, times have their offset from UTC written next to them.
+A night counts for the day on which it ends.
+
+
+Units
+-----
+
+The "unit" column says it. The names of other columns end in their unit: m, kcal,
+minutes. Pulse is in beats per minute.
+
+count   a number of steps or floors
+degC    degrees Celsius
+points  a score of the device, usually 0 to 100

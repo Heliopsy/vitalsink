@@ -88,10 +88,11 @@ It must
 
 - pass on `/api/version`, `/api/health-connect/*`, `/health` and `/v1/*` without redirects,
 - allow bodies of at least 5 MB, and requests that take a few minutes,
+- pass answers on as they come and store none on its disk, because a download holds all data of a person,
 - keep the `Host` header or set `X-Forwarded-Host`,
 - not write request bodies or the `Authorization` header to its log.
 
-Caddy keeps `Host`, and the example sets no limit on size or time. nginx allows only 1 MB unless you set `client_max_body_size`.
+Caddy keeps `Host`, and the example sets no limit on size or time. nginx allows only 1 MB unless you set `client_max_body_size`. vitalsink tells nginx not to store a download.
 
 ## Check
 

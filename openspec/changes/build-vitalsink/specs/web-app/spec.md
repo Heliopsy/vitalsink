@@ -174,3 +174,34 @@ Each person SHALL be able to change their own time zone. The page SHALL say befo
 #### Scenario: New person
 - **WHEN** an administrator opens the form to add a person
 - **THEN** the zone of the browser is suggested, or the zone of the administrator without JavaScript
+
+### Requirement: Download your data
+Each person SHALL be able to download all their health data as one ZIP file from the settings. It SHALL contain spreadsheets of daily figures, readings, sleep and workouts, the complete export, the original messages as they arrived, and a text that explains them. The page SHALL say that the file is not encrypted.
+
+#### Scenario: Two people
+- **WHEN** a person downloads their data
+- **THEN** the file holds everything of theirs from one moment, and nothing of anybody else
+
+#### Scenario: Access data
+- **WHEN** the file is searched for tokens, password hashes, sessions and Garmin keys
+- **THEN** none are found
+
+#### Scenario: Interrupted
+- **WHEN** the download fails or the server stops halfway
+- **THEN** the connection is broken off, and the partial file cannot be opened as a complete one
+
+#### Scenario: Browser goes away
+- **WHEN** the person cancels the download
+- **THEN** the queries for it end
+
+#### Scenario: Long download
+- **WHEN** the download takes longer than the server allows for other pages, and data still flows
+- **THEN** it continues to the end
+
+#### Scenario: Second download
+- **WHEN** a person starts a download while one of theirs is running
+- **THEN** the second is refused with an explanation
+
+#### Scenario: Text of a device
+- **WHEN** a device sent a name that a spreadsheet would run as a formula
+- **THEN** the spreadsheet shows it as text, and no file name in the ZIP contains it

@@ -5,6 +5,13 @@
 document.addEventListener("submit", (e) => {
   const text = e.target.dataset.confirm;
   if (text && !window.confirm(text)) e.preventDefault();
+  // The page stays during a download. A second click would cancel the first one.
+  else if ("download" in e.target.dataset) {
+    const b = e.submitter;
+    if (b?.hasAttribute("aria-busy")) return e.preventDefault();
+    b?.setAttribute("aria-busy", "true");
+    setTimeout(() => b?.removeAttribute("aria-busy"), 3000);
+  }
   // Checking a password or a key takes a moment, so the button shows that something happens.
   else e.submitter?.setAttribute("aria-busy", "true");
 });

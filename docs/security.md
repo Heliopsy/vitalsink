@@ -23,6 +23,10 @@ A `DELETE` right for the service with a policy on the age would be simpler. But 
 
 The service cannot change or delete frozen summaries, or reopen a deleted day.
 
+## Downloading health data
+
+Each person can [download all their health data](web-app.md#settings) after signing in. The file is not encrypted and leaves the protection of the server. So whoever gets into an account can take all of its data at once, not only look at pages. vitalsink sends the file straight from the database and stores no copy.
+
 ## Outbound traffic
 
 While running, vitalsink contacts only:

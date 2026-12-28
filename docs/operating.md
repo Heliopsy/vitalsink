@@ -72,6 +72,8 @@ One JSON object per line with `kind` and `data`: the person, devices, sources, o
 
 The file is not encrypted. Keep it in a safe place, or delete it after use.
 
+Each person can download the same data, with spreadsheets and the originals as files, in the [web app](web-app.md#settings).
+
 ## Deleting a tenant
 
 The command asks you to type the name. In scripts, pass it with `--confirm`. Older backups still contain the data until they expire.
