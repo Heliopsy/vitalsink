@@ -16,6 +16,7 @@ import (
 	"github.com/thereisnotime/vitalsink/internal/adapters"
 	"github.com/thereisnotime/vitalsink/internal/config"
 	"github.com/thereisnotime/vitalsink/internal/ingest"
+	"github.com/thereisnotime/vitalsink/internal/insights"
 	"github.com/thereisnotime/vitalsink/internal/jobs"
 	"github.com/thereisnotime/vitalsink/internal/retention"
 	"github.com/thereisnotime/vitalsink/internal/summary"
@@ -45,6 +46,7 @@ func Run(ctx context.Context, cfg config.Config) error {
 	// Every background job, one line each.
 	list := []jobs.Job{
 		{Name: "summaries", Every: 5 * time.Minute, Run: func(ctx context.Context) error { return summary.Rebuild(ctx, pool) }},
+		{Name: "insights", Every: 5 * time.Minute, Run: func(ctx context.Context) error { return insights.Run(ctx, pool) }},
 		{Name: "waiting-messages", Every: 5 * time.Minute, Run: in.ParseWaiting},
 		{Name: "retention", Every: 24 * time.Hour, Run: func(ctx context.Context) error { return retention.Run(ctx, pool) }},
 	}
