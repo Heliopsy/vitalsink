@@ -46,6 +46,7 @@ and app measured something, and whether it is the total of a day ("daily_sum").`
 distances in metres, weights in grams.`,
 		Kinds: map[string]string{
 			"activities": "lists of workouts",
+			"":           "VO2 max per day and kind of sport, in mL/kg/min",
 			"activity": "one workout: a .json file from the list, and next to it, with the same name, the recording of the watch " +
 				"(.zip or .fit). FIT is the format of Garmin that most sports programs open",
 		},

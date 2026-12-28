@@ -39,7 +39,7 @@ var parts = []struct{ kind, sql string }{
 
 // originals selects the messages. body can add a column with their content.
 func originals(body string) string {
-	return `SELECT id, received_at, adapter, kind, credential_id AS device_id, status, octet_length(body) AS bytes, encode(sha256, 'hex') AS sha256, unknown` +
+	return `SELECT id, received_at, adapter, kind, subject, credential_id AS device_id, status, octet_length(body) AS bytes, encode(sha256, 'hex') AS sha256, unknown` +
 		body + ` FROM raw_message WHERE tenant_id = $1 ORDER BY received_at, id`
 }
 
