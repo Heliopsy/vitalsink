@@ -1,0 +1,40 @@
+{{define "head"}}<link rel="stylesheet" href="{{asset "settings.css"}}">{{end}}
+{{define "content"}}{{with .Data}}
+{{if not .Shown}}<h1>This code was already shown</h1>
+<section class="card">
+<p>A code is shown only once. If you did not use it, get a new one. The old one then stops working.</p>
+<div><a class="button" href="/devices">Get a new code</a></div>
+</section>
+{{else}}<h1>Pair {{.Label}}</h1>
+<div class="pairing">
+<section class="card" aria-labelledby="code">
+<h2 id="code">Your code</h2>
+<p class="code">{{.Code}}</p>
+<p class="hint">It works once, for {{.Minutes}} minutes, and is not shown again. Give it to nobody: a device with it sends data as you.</p>
+{{with .QR}}<svg class="qr" viewBox="0 0 {{.Size}} {{.Size}}" role="img" aria-label="QR code with the pairing link" shape-rendering="crispEdges"><rect width="{{.Size}}" height="{{.Size}}" fill="#fff"/><path fill="#000" d="{{.Path}}"/></svg>{{end}}
+{{with .Link}}<div><a class="button" href="{{.}}">Open in the app on this phone</a></div>{{end}}
+</section>
+<section class="card" aria-labelledby="steps">
+<h2 id="steps">What to do</h2>
+{{if eq .Adapter "generic"}}<p>Exchange the code for a token. The token works until you block the device.</p>
+<pre class="scroll" tabindex="0">curl {{.Address}}/v1/generic/pair \
+  -d '{"code": "{{.Code}}"}'</pre>
+<p>The upload format is described in <code>docs/generic-format.md</code>.</p>
+{{else}}
+{{if not .Link}}<p class="caution">{{if .Secure}}The app does not accept the address of this page, so there is no link.{{else}}Phones connect only over HTTPS, and this page is open without it. So there is no link and no QR code. You can still type the code in the app, together with the private HTTPS address of this server. See <code>docs/network.md</code>.{{end}}</p>{{end}}
+<ol>
+{{if eq .Adapter "healthlog-sync"}}
+<li>Install <b>HealthLog Sync</b> on the phone. The person who runs this server gives you the file, see <code>docs/android.md</code>.</li>
+<li>{{if .Link}}Scan the QR code with the phone's camera and open it in the app. Or, on the phone itself, tap the button.{{else}}Open the app and enter the HTTPS address and the code.{{end}}</li>
+<li>Choose what to send. Health Connect then asks: allow all types, <b>background access</b> and <b>past data</b>. Without past data you get only 30 days.</li>
+<li>Keep the phone on Wi-Fi and power. The first import can take hours.</li>
+{{else}}
+<li>Install <b>Health Bridge</b> from the App Store. It needs iOS 18 or later.</li>
+<li>{{if .Link}}Scan the QR code with the iPhone camera and open it in Health Bridge. Or, on the iPhone itself, tap the button.{{else}}Open the app and enter the HTTPS address and the code.{{end}}</li>
+<li>Choose what to share.</li>
+<li>Tap <b>Sync Now</b>, then switch on <b>Automatic Sync</b>.</li>
+{{end}}</ol>{{end}}
+<p><a href="/devices">Back to devices</a>, where the device appears once it is paired.</p>
+</section>
+</div>{{end}}
+{{end}}{{end}}

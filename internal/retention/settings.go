@@ -23,6 +23,12 @@ const (
 // Policy says for how many days a tenant keeps originals and readings. Nil means forever.
 type Policy struct{ Originals, Readings *int }
 
+// Shorter tells which periods of p are shorter than in old, so that more would be deleted.
+func (p Policy) Shorter(old Policy) (originals, readings bool) {
+	shorter := func(days, before *int) bool { return days != nil && (before == nil || *days < *before) }
+	return shorter(p.Originals, old.Originals), shorter(p.Readings, old.Readings)
+}
+
 // Get returns the policy of a tenant.
 func Get(ctx context.Context, pool db.DB, tenant string) (Policy, error) {
 	var p Policy

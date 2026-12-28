@@ -80,6 +80,26 @@ func hashPassword(password string) (string, error) {
 	return fmt.Sprintf("pbkdf2-sha256$%d$%s$%s", rounds, b64(salt), b64(key)), nil
 }
 
+// limited runs slow password work, a few at a time.
+func (a *app) limited(ctx context.Context, fn func() error) error {
+	select {
+	case a.hashing <- struct{}{}:
+		defer func() { <-a.hashing }()
+		return fn()
+	case <-ctx.Done():
+		return ctx.Err()
+	}
+}
+
+// newHash makes the hash of a new password.
+func (a *app) newHash(ctx context.Context, password string) (hash string, err error) {
+	err = a.limited(ctx, func() error {
+		hash, err = hashPassword(password)
+		return err
+	})
+	return hash, err
+}
+
 func passwordFits(password, stored string) (bool, error) {
 	broken := errors.New("a stored password hash is not readable")
 	part := strings.Split(stored, "$")

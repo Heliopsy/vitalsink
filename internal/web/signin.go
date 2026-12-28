@@ -85,14 +85,12 @@ func (a *app) signIn(w http.ResponseWriter, r *http.Request) error {
 	return a.enter(w, r, tenant, sessionLifetime)
 }
 
-func (a *app) fits(ctx context.Context, password, stored string) (bool, error) {
-	select {
-	case a.hashing <- struct{}{}:
-		defer func() { <-a.hashing }()
-		return passwordFits(password, stored)
-	case <-ctx.Done():
-		return false, ctx.Err()
-	}
+func (a *app) fits(ctx context.Context, password, stored string) (ok bool, err error) {
+	err = a.limited(ctx, func() error {
+		ok, err = passwordFits(password, stored)
+		return err
+	})
+	return ok, err
 }
 
 // enter starts a session for a person who has proven who they are.
