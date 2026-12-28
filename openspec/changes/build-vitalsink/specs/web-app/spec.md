@@ -140,3 +140,37 @@ The app SHALL offer each supported way to connect, chosen by what the person own
 #### Scenario: Way is turned off
 - **WHEN** the server has not enabled a way to connect
 - **THEN** the page says so and names what the person who runs the server must change
+
+### Requirement: Region and format
+Each person SHALL be able to choose, for themselves only, how dates and times are written, on which day a week starts and whether weights, distances and temperatures are shown in metric or US units. Every page of the app SHALL follow the choice. Stored values SHALL stay metric.
+
+#### Scenario: Nothing chosen
+- **WHEN** a person has never changed these settings
+- **THEN** dates look like 28 Dec 2026, times use 24 hours, weeks start on Monday and values are metric
+
+#### Scenario: Two people
+- **WHEN** one person changes the date style, the clock, the week start or the units
+- **THEN** all pages of that person change, and nothing changes for anybody else
+
+#### Scenario: A difference in temperature
+- **WHEN** a change or difference of a temperature is shown in Fahrenheit
+- **THEN** only its size is converted, without the 32 degrees between the two scales
+
+### Requirement: Change the time zone
+Each person SHALL be able to change their own time zone. The page SHALL say before saving what happens to past days. Days, figures and insights SHALL then be calculated again for the new zone. Readings that brought their own local time SHALL keep their day.
+
+#### Scenario: Around midnight
+- **WHEN** the zone changes and a reading without a local time falls on another day there
+- **THEN** both days are calculated again and the reading counts once, on its new day
+
+#### Scenario: Readings were deleted
+- **WHEN** a day in the new zone would lack readings that retention has deleted
+- **THEN** this day keeps the figures it had, and no figure of a deleted day is lost or changed
+
+#### Scenario: Unknown zone
+- **WHEN** the zone is not one that the database knows
+- **THEN** nothing is changed and the page says so
+
+#### Scenario: New person
+- **WHEN** an administrator opens the form to add a person
+- **THEN** the zone of the browser is suggested, or the zone of the administrator without JavaScript

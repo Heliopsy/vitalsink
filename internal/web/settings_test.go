@@ -170,7 +170,7 @@ func TestRetentionNeedsConfirmation(t *testing.T) {
 	}
 	const now = "SELECT concat_ws(' ', original_days, reading_days) FROM retention"
 	contains(t, anna.get("/settings").Body, "originals are kept forever, readings forever")
-	contains(t, anna.get("/settings/retention?originals=60&readings=").Body, "1 would be deleted", old.UTC().Format(dayFormat), "cannot be undone", `name="confirm"`)
+	contains(t, anna.get("/settings/retention?originals=60&readings=").Body, "1 would be deleted", old.UTC().Format("2 Jan 2006"), "cannot be undone", `name="confirm"`)
 	form := url.Values{"originals": {"60"}, "readings": {""}}
 	if r := anna.post("/settings/retention", form); r.Status != http.StatusUnprocessableEntity || !strings.Contains(r.Body, "Nothing was changed") {
 		t.Errorf("without a confirmation: %d", r.Status)

@@ -43,6 +43,10 @@ The first line says whether something needs attention. Below it is each phone, s
 
 ## Settings
 
+- **Region and format:** only for you. Without a choice, dates look like 28 Dec 2026, the clock has 24 hours, weeks start on Monday and values are metric.
+  - **Units:** US units are lb, miles, mph, ft and °F. Everything else, such as drinks in litres, stays the same. The database, exports and Grafana stay metric.
+  - **First day of the week** changes the calendar and the weeks in the charts of a year. The training load is stored per week from Monday to Sunday and stays so.
+  - **Time zone:** decides when a day begins. After a change, all past days and insights are calculated again within some minutes. Readings that brought their own local time keep their day. See [changing a time zone](operating.md#changing-a-time-zone).
 - **Password:** at least 12 characters. All other sessions end.
 - **Which source counts:** for values that more than one source measured. The first source in the list that has data for a day is shown. The others stay stored.
 - **Insights:** turn each one on or off, set the sleep target and the maximum heart rate, see [Insights](insights.md).
@@ -51,7 +55,7 @@ The first line says whether something needs attention. Below it is each phone, s
 
 ## People
 
-Only administrators see this page. They add people and make new passwords, each shown once. They do not see health data of others.
+Only administrators see this page. The form suggests the time zone of the browser, and without JavaScript the one of the administrator. They add people and make new passwords, each shown once. They do not see health data of others.
 
 These need a command on the server:
 
@@ -89,7 +93,7 @@ Differences too small to matter count as the same: 10 minutes of sleep, 5% of th
 ## Security
 
 - The pages use the limited role of the service. Row-level security in the database keeps people apart, not the pages.
-- Three things need a database function that checks the session itself: blocking a device, changing retention and everything under People. The service has no right to do them otherwise.
+- Four things need a database function that checks the session itself: blocking a device, changing retention, changing the time zone and everything under People. The service has no right to do them otherwise.
 - Passwords are stored as PBKDF2 hashes, sessions as SHA-256 hashes. A session ends after 30 days.
 - Wrong passwords are slowed down per name, up to 5 minutes, at the sign-in and when changing the password together.
 - A new code or password travels to the next page in an encrypted cookie. It ends after a minute, or when it is shown. The database has only the hash.

@@ -244,7 +244,7 @@ func TestSessionsFromTwoSources(t *testing.T) {
 func TestCharts(t *testing.T) {
 	t.Parallel()
 	slots := make([]slot, 5)
-	p := plot{Kind: "line", Slots: slots, Format: clock, Axis: short, Series: []series{{"x", "s1", []float64{1, 2, none, 4, none}}}}
+	p := plot{Kind: "line", Slots: slots, Format: region{}.clock, Axis: short, Series: []series{{"x", "s1", []float64{1, 2, none, 4, none}}}}
 	c := p.draw()
 	if d := c.Lines[0].D; strings.Count(d, "M") != 2 || strings.Count(d, "L") != 1 {
 		t.Errorf("a line crosses a missing day: %s", d)
@@ -272,7 +272,7 @@ func TestNumbersForPeople(t *testing.T) {
 	for got, want := range map[string]string{
 		number(1234567.8, 1): "1,234,567.8", number(999, 0): "999", number(-0.04, 1): "0.0", number(-1200, 0): "−1,200",
 		duration(432): "7 h 12 min", duration(59.6): "1 h", duration(120): "2 h", duration(5): "5 min",
-		clock(-55): "23:05", clock(420): "07:00",
+		region{}.clock(-55): "23:05", region{}.clock(420): "07:00",
 		metrics["weight"].about(-0.0894): "0.09 kg", metrics["steps"].about(1234): "1,200", metrics["resting_heart_rate"].about(0.31): "0.3 bpm",
 		metrics["body_fat"].format(20.14): "20.1%", metrics["distance"].format(5230): "5.2 km",
 		metrics["steps"].difference(900, 1000): "100 fewer than", metrics["weight"].difference(77.04, 76.96): "the same as",

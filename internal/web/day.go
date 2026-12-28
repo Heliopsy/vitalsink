@@ -34,22 +34,26 @@ type hint struct{ Hue, Icon, Address, Title, Text string }
 
 const todayDays = 14
 
+func (q query) weekdayAndDay(day int) string {
+	return shortWeekday(q.date(day)) + " " + q.show.day(q.date(day))
+}
+
 func todayPage(q query, form url.Values) (any, error) {
 	now := q.today
 	q = q.on(form.Get("day"))
-	d := todayView{Date: q.today.Format("Monday, 2 January"), Past: q.past}
+	d := todayView{Date: weekday(q.today) + ", " + q.show.longDay(q.today), Past: q.past}
 	if q.today.Year() != now.Year() {
-		d.Date = q.today.Format("Monday, 2 January 2006")
+		d.Date = weekday(q.today) + ", " + q.show.longDate(q.today)
 	}
 	some, before, waiting, err := q.state()
 	if err != nil {
 		return nil, err
 	}
 	if before {
-		d.Before = &dayLink{dayAddress(q.date(-1)), q.date(-1).Format("Mon 2 Jan")}
+		d.Before = &dayLink{dayAddress(q.date(-1)), q.weekdayAndDay(-1)}
 	}
 	if q.past {
-		d.After = &dayLink{dayAddress(q.date(1)), q.date(1).Format("Mon 2 Jan")}
+		d.After = &dayLink{dayAddress(q.date(1)), q.weekdayAndDay(1)}
 		if q.date(1).Equal(now) {
 			d.After = &dayLink{"/", "Today"}
 		}
@@ -69,7 +73,7 @@ func todayPage(q query, form url.Values) (any, error) {
 	for k := range todayDays {
 		day := k - todayDays + 1
 		l.from = append(l.from, day)
-		l.Slots = append(l.Slots, slot{Label: q.date(day).Format("Mon 2 Jan"), Today: day == 0 && !q.past, Partial: day == 0 && !q.past})
+		l.Slots = append(l.Slots, slot{Label: q.weekdayAndDay(day), Today: day == 0 && !q.past, Partial: day == 0 && !q.past})
 	}
 	// The other three only tell whether a device was used, for the week.
 	if l.daily, err = q.daily(-14, 0, append(slices.Clone(names), "workout_duration", "active_energy", "heart_rate")...); err != nil {
@@ -126,7 +130,7 @@ func todayPage(q query, form url.Values) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	if d.Workouts, err = q.workoutRows(list, "15:04"); err != nil {
+	if d.Workouts, err = q.workoutRows(list, q.show.time); err != nil {
 		return nil, err
 	}
 	d.Week = l.week()
@@ -212,7 +216,7 @@ func (q query) worth() ([]hint, bool, error) {
 				if u.Metric != name {
 					continue
 				}
-				m := metrics[name]
+				m := q.show.metric(name)
 				word := " lower than usual"
 				if u.High {
 					word = " higher than usual"
@@ -224,7 +228,7 @@ func (q query) worth() ([]hint, bool, error) {
 					when = " on" + when
 				}
 				out = append(out, hint{m.Page, m.Icon, "/" + m.Page, m.Name + word,
-					m.format(u.Value) + when + ". On most days it is around " + m.format(u.Median) + "."})
+					stop(m.format(u.Value)+when) + " On most days it is around " + m.format(u.Median) + "."})
 				break metric
 			}
 		}
@@ -232,7 +236,7 @@ func (q query) worth() ([]hint, bool, error) {
 	for _, group := range worthOrder {
 		for _, name := range group {
 			if t, ok := trends[name]; ok {
-				m := metrics[name]
+				m := q.show.metric(name)
 				out = append(out, hint{m.Page, m.Icon, "/" + m.Page + "?days=90", m.Name, m.trend(t)})
 				break
 			}
@@ -279,7 +283,7 @@ func (l loaded) week() *week {
 		}
 	}
 	trained := slices.ContainsFunc(training.window(last-13, last), func(f figure) bool { return f.Value > 0 })
-	w := &week{Range: l.date(last-6).Format("2 January") + " to " + l.date(last).Format("2 January")}
+	w := &week{Range: l.show.longDay(l.date(last-6)) + " to " + l.show.longDay(l.date(last))}
 	for _, x := range []struct {
 		name, metric string
 		d            days

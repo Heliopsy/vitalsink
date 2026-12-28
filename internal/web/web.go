@@ -44,6 +44,7 @@ type app struct {
 	scripts  map[string]string // the commands shown to connect something
 	mux      *http.ServeMux
 	guesses  throttle
+	zones    zoneList
 	hashing  chan struct{} // limits how many passwords are checked at once
 	unlikely string        // the hash compared for names that do not exist
 	sso      *sso          // nil without an identity provider
@@ -54,6 +55,7 @@ type visitor struct {
 	TenantID, Name, TimeZone string
 	Admin                    bool
 
+	show    region
 	session []byte
 }
 

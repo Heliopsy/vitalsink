@@ -22,6 +22,7 @@ type metric struct {
 	Page, Icon string
 	Total      bool    // counted over the day, so today is not complete
 	Divide     float64 // from the unit of the catalogue to the one shown
+	Add        float64 // after that, for a scale with another zero
 	Span       float64 // least height of the scale of its chart
 	Sparse     bool    // not measured every day
 	Steps      []float64
@@ -62,7 +63,10 @@ var metrics = map[string]metric{
 // minutes reports whether the figure is a length of time.
 func (m metric) minutes() bool { return m.Steps != nil }
 
-func (m metric) shown(v float64) float64 {
+func (m metric) shown(v float64) float64 { return m.size(v) + m.Add }
+
+// size is for differences, which have no zero point.
+func (m metric) size(v float64) float64 {
 	if m.Divide != 0 {
 		return v / m.Divide
 	}
@@ -101,7 +105,7 @@ func (m metric) about(v float64) string {
 	if m.minutes() {
 		return duration(max(v, 1))
 	}
-	v = m.shown(v)
+	v = m.size(v)
 	digits := 0
 	if v > 0 {
 		digits = max(1-int(math.Floor(math.Log10(v))), 0)
@@ -127,12 +131,13 @@ type query struct {
 	today time.Time // the date of the person, as midnight UTC, or the earlier day that is shown
 	zone  *time.Location
 	past  bool // today is an earlier day and over
+	show  region
 }
 
 func newQuery(ctx context.Context, tx pgx.Tx, v visitor) query {
 	zone := v.location()
 	y, m, d := time.Now().In(zone).Date()
-	return query{ctx, tx, time.Date(y, m, d, 0, 0, 0, 0, time.UTC), zone, false}
+	return query{ctx, tx, time.Date(y, m, d, 0, 0, 0, 0, time.UTC), zone, false, v.show}
 }
 
 // on moves the query to an earlier day, as if that day had just ended. All else is counted
@@ -498,7 +503,7 @@ func (q query) problems() ([]string, error) {
 	var name string
 	var day int
 	_, err := pgx.ForEachRow(rows, []any{&name, &day}, func() error {
-		out = append(out, fmt.Sprintf("Nothing new from %s since %s.", name, q.date(day).Format("2 January")))
+		out = append(out, stop(fmt.Sprintf("Nothing new from %s since %s", name, q.show.longDay(q.date(day)))))
 		return nil
 	})
 	if err != nil {

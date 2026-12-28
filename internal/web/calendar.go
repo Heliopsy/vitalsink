@@ -1,6 +1,7 @@
 package web
 
 import (
+	"strconv"
 	"time"
 )
 
@@ -8,12 +9,13 @@ import (
 type calendar struct {
 	Headline headline
 	Large    bool // one block of weeks with numbers, not a block for each month
+	Weekdays []string
 	Groups   []calendarGroup
 }
 
 type calendarGroup struct {
 	Name   string
-	Offset int // weekdays before the first day, from Monday
+	Offset int // weekdays before the first day
 	Days   []calendarDay
 }
 
@@ -38,8 +40,8 @@ func (l loaded) calendar(list []session) *calendar {
 		total += s.minutes()
 		minutes[s.Day] += s.minutes()
 	}
-	c := &calendar{Large: l.Days <= 30, Headline: headline{plural(len(minutes), "day"), "", "with training, " + duration(total) + " in all"}}
-	month, first := -1, 1-l.Days
+	c := &calendar{Large: l.Days <= 30, Weekdays: l.show.weekdays(), Headline: headline{plural(len(minutes), "day"), "", "with training, " + duration(total) + " in all"}}
+	last, first := -1, 1-l.Days
 	if !c.Large { // months from before the first data would only be empty
 		for first < 0 && minutes[first] == 0 && !l.known(first) {
 			first++
@@ -48,15 +50,15 @@ func (l loaded) calendar(list []session) *calendar {
 	}
 	for day := first; day <= 0; day++ {
 		d := l.date(day)
-		if len(c.Groups) == 0 || !c.Large && int(d.Month()) != month {
-			month = int(d.Month())
-			name := d.Format("January")
-			if len(c.Groups) == 0 || month == 1 {
-				name = d.Format("January 2006")
+		if len(c.Groups) == 0 || !c.Large && int(d.Month()) != last {
+			last = int(d.Month())
+			name := month(d)
+			if len(c.Groups) == 0 || last == 1 {
+				name += " " + strconv.Itoa(d.Year())
 			}
-			c.Groups = append(c.Groups, calendarGroup{Name: name, Offset: (int(d.Weekday()) + 6) % 7})
+			c.Groups = append(c.Groups, calendarGroup{Name: name, Offset: l.show.intoWeek(d)})
 		}
-		cell := calendarDay{Address: dayAddress(d), Label: d.Format("Monday, 2 January 2006") + ": ", Number: d.Format("2"), Today: day == 0}
+		cell := calendarDay{Address: dayAddress(d), Label: weekday(d) + ", " + l.show.longDate(d) + ": ", Number: strconv.Itoa(d.Day()), Today: day == 0}
 		if day == 0 {
 			cell.Address = "/"
 		}

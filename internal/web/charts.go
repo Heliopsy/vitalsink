@@ -566,9 +566,3 @@ func duration(minutes float64) string {
 func hours(minutes float64) string {
 	return strconv.FormatFloat(math.Round(minutes/6)/10, 'f', -1, 64) + " h"
 }
-
-// clock writes minutes since midnight as a time. Evenings are negative.
-func clock(minutes float64) string {
-	m := ((int(math.Round(minutes)) % 1440) + 1440) % 1440
-	return fmt.Sprintf("%02d:%02d", m/60, m%60)
-}

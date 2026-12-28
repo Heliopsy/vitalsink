@@ -69,6 +69,7 @@ After the first phone works.
 - [x] 8.14 Add any day, the week at a glance and links between values
 - [x] 8.15 Let phones add the app to the home screen
 - [x] 8.16 Add steps to connect every supported client on each system
+- [x] 8.17 Let each person choose their time zone, dates, clock, week start and units
 
 ## 9. Insights
 

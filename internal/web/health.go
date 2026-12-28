@@ -63,28 +63,28 @@ func (q query) period(form url.Values) period {
 	}
 	if p.Weekly = p.Days > 90; p.Weekly {
 		p.Range = "In the charts, one mark stands for a week"
-		monday := -(int(q.today.Weekday()) + 6) % 7
+		start := -q.show.intoWeek(q.today)
 		for k := range 53 {
-			day := monday - 7*(52-k)
+			day := start - 7*(52-k)
 			p.from = append(p.from, day)
-			p.Slots = append(p.Slots, slot{Label: "Week of " + q.date(day).Format("2 Jan 2006"), Today: k == 52})
+			p.Slots = append(p.Slots, slot{Label: "Week of " + q.show.date(q.date(day)), Today: k == 52})
 			if d := q.date(day); d.Day() <= 7 && d.Month()%2 == 1 {
-				p.Ticks = append(p.Ticks, tick{k, d.Format("Jan")})
+				p.Ticks = append(p.Ticks, tick{k, shortMonth(d)})
 			}
 		}
 		return p
 	}
-	p.Range = q.date(1-p.Days).Format("2 January") + " to " + q.today.Format("2 January")
+	p.Range = q.show.longDay(q.date(1-p.Days)) + " to " + q.show.longDay(q.today)
 	for k := range p.Days {
 		day := k - p.Days + 1
 		d := q.date(day)
 		p.from = append(p.from, day)
-		p.Slots = append(p.Slots, slot{Label: d.Format("Mon 2 Jan"), Today: day == 0, Partial: day == 0})
+		p.Slots = append(p.Slots, slot{Label: q.weekdayAndDay(day), Today: day == 0, Partial: day == 0})
 		switch {
 		case p.Days == 7:
-			p.Ticks = append(p.Ticks, tick{k, d.Format("Mon")})
+			p.Ticks = append(p.Ticks, tick{k, shortWeekday(d)})
 		case p.Days == 30 && -day%7 == 0, p.Days == 90 && -day%21 == 0:
-			p.Ticks = append(p.Ticks, tick{k, d.Format("2 Jan")})
+			p.Ticks = append(p.Ticks, tick{k, q.show.day(d)})
 		}
 	}
 	return p
@@ -230,7 +230,7 @@ func (q query) load(form url.Values, names ...string) (l loaded, err error) {
 
 // summary is the average of the period and how it differs from the period before.
 func (l loaded) summary(name string) *headline {
-	m, from := metrics[name], l.first()
+	m, from := l.show.metric(name), l.first()
 	now, before := m.part(l.daily[name], from, 0), m.part(l.daily[name], 2*from-1, from-1)
 	if len(now) == 0 {
 		return nil
@@ -294,25 +294,23 @@ func (l loaded) plot(m metric, kind string) plot {
 }
 
 func (l loaded) values(name string) []float64 {
-	m := metrics[name]
+	m := l.show.metric(name)
 	out := l.each(l.daily[name], !l.Weekly || !m.growing(), mean)
-	if m.Divide != 0 {
-		for i := range out {
-			out[i] /= m.Divide
-		}
+	for i := range out {
+		out[i] = m.shown(out[i]) // no data stays no data
 	}
 	return out
 }
 
-// raw is for charts whose values were already divided.
+// raw is for charts whose values were already converted.
 func (m metric) raw() metric {
-	m.Divide = 0
+	m.Divide, m.Add = 0, 0
 	return m
 }
 
 func (l loaded) notes(name string) []string {
 	if t, ok := l.trends[name]; ok {
-		return []string{metrics[name].trend(t)}
+		return []string{l.show.metric(name).trend(t)}
 	}
 	return nil
 }
@@ -328,7 +326,7 @@ func (l loaded) finish(p plot, name string) *chart {
 }
 
 func (l loaded) bars(name string) *chart {
-	m := metrics[name].raw()
+	m := l.show.metric(name).raw()
 	p := l.plot(m, "bars")
 	p.Series = []series{{l.column(m.Name), "s1", l.values(name)}}
 	return l.finish(p, name)
@@ -343,7 +341,7 @@ func (l loaded) column(name string) string {
 }
 
 func (l loaded) line(name string) *chart {
-	m := metrics[name].raw()
+	m := l.show.metric(name).raw()
 	if m.Sparse && !l.Weekly {
 		return l.dots(name)
 	}
@@ -364,10 +362,10 @@ func (l loaded) line(name string) *chart {
 
 // band is the normal range behind a line, nil if there is none in this period.
 func (l loaded) band(name string) (low, high []float64) {
-	lows, highs := days{}, days{}
+	m, lows, highs := l.show.metric(name), days{}, days{}
 	for day, u := range l.normal[name] {
 		if !missing(u.Low) {
-			lows[day], highs[day] = figure{Value: u.Low}, figure{Value: u.High}
+			lows[day], highs[day] = figure{Value: m.shown(u.Low)}, figure{Value: m.shown(u.High)}
 		}
 	}
 	if len(lows) == 0 {
@@ -379,13 +377,13 @@ func (l loaded) band(name string) (low, high []float64) {
 // dots is for what is not measured every day. The line is the average of the last seven
 // days, so it only claims to know something where there was a measurement shortly before.
 func (l loaded) dots(name string) *chart {
-	p := l.plot(metrics[name].raw(), "dots")
+	p := l.plot(l.show.metric(name).raw(), "dots")
 	p.Gap, p.Series = l.usualGap(name), l.smoothed(name)
 	return l.finish(p, name)
 }
 
 func (l loaded) smoothed(name string) []series {
-	m, values := metrics[name], l.values(name)
+	m, values := l.show.metric(name), l.values(name)
 	smooth := make([]float64, len(l.from))
 	for i, day := range l.from {
 		smooth[i] = none
@@ -509,9 +507,9 @@ func (q query) lastHours() (*chart, error) {
 	for i := range 24 {
 		average[i], p.Low[i], p.High[i] = none, none, none
 		at := now.Add(time.Duration(i-23) * time.Hour)
-		p.Slots = append(p.Slots, slot{Label: at.Format("Mon 15:04")})
+		p.Slots = append(p.Slots, slot{Label: shortWeekday(at) + " " + q.show.time(at)})
 		if at.Hour()%6 == 0 {
-			p.Ticks = append(p.Ticks, tick{i, at.Format("15:04")})
+			p.Ticks = append(p.Ticks, tick{i, q.show.hour(at)})
 		}
 	}
 	var i int
@@ -577,7 +575,7 @@ func (q query) night(list []session, day int) (*nightView, error) {
 	if s == nil {
 		return nil, nil
 	}
-	n := &nightView{When: q.nightName(day), From: s.From.Format("15:04"), To: s.To.Format("15:04")}
+	n := &nightView{When: q.nightName(day), From: q.show.time(s.From), To: q.show.time(s.To)}
 	sum, asleep := map[string]float64{}, 0.0
 	total := 0.0
 	for name, m := range s.Stages {
@@ -625,7 +623,7 @@ func (q query) night(list []session, day int) (*nightView, error) {
 		}
 		for at := s.From.Truncate(time.Hour).Add(time.Hour); at.Before(s.To); at = at.Add(time.Hour) {
 			if x := at.Sub(s.From).Minutes() / length; at.Hour()%every == 0 && x > 0.05 && x < 0.95 {
-				n.Hours = append(n.Hours, axisLabel{percent(x), "middle", at.Format("15:04")})
+				n.Hours = append(n.Hours, axisLabel{percent(x), "middle", q.show.hour(at)})
 			}
 		}
 	}
@@ -636,7 +634,7 @@ func (q query) nightName(day int) string {
 	if day == 0 && !q.past {
 		return "Last night"
 	}
-	return "Night to " + q.date(day).Format("Monday, 2 January")
+	return "Night to " + weekday(q.date(day)) + ", " + q.show.longDay(q.date(day))
 }
 
 func sleepPage(q query, form url.Values) (any, error) {
@@ -747,7 +745,7 @@ func (l loaded) bedtimes(nights []session) *chart {
 	to := l.each(times, true, func(f []figure) float64 { return average(f, func(x figure) float64 { return x.Max }) })
 	p := l.plot(metrics["sleep_duration"], "range")
 	p.Title, p.Low, p.High, p.RangeName, p.Down = "Bed and wake times", from, to, "Asleep between", true
-	p.Format, p.Axis, p.Steps = clock, func(v, _ float64) string { return clock(v) }, []float64{60, 120, 180, 240, 360}
+	p.Format, p.Axis, p.Steps = l.show.clock, func(v, _ float64) string { return l.show.hour(sinceMidnight(v)) }, []float64{60, 120, 180, 240, 360}
 	c := p.draw()
 	if c == nil {
 		return nil
@@ -756,8 +754,8 @@ func (l loaded) bedtimes(nights []session) *chart {
 	for _, f := range times {
 		in = append(in, f)
 	}
-	c.Headline = &headline{clock(average(in, func(x figure) float64 { return x.Min })) + " to " +
-		clock(average(in, func(x figure) float64 { return x.Max })), "", "on average"}
+	c.Headline = &headline{l.show.clock(average(in, func(x figure) float64 { return x.Min })) + " to " +
+		l.show.clock(average(in, func(x figure) float64 { return x.Max })), "", "on average"}
 	return c
 }
 
@@ -820,16 +818,16 @@ func activityPage(q query, form url.Values) (any, error) {
 	if skip+len(shown) < len(list) {
 		d.Workouts.Older = link(skip + workoutsPerPage)
 	}
-	format := "Mon 2 Jan, 15:04"
+	when := func(t time.Time) string { return shortWeekday(t) + " " + l.show.day(t) + ", " + l.show.time(t) }
 	if l.Weekly {
-		format = "Mon 2 Jan 2006"
+		when = func(t time.Time) string { return shortWeekday(t) + " " + l.show.date(t) }
 	}
-	d.Workouts.Rows, err = q.workoutRows(shown, format)
+	d.Workouts.Rows, err = q.workoutRows(shown, when)
 	return d, err
 }
 
 // workoutRows reads the totals of a few workouts and describes them.
-func (q query) workoutRows(list []session, format string) ([]workoutRow, error) {
+func (q query) workoutRows(list []session, when func(time.Time) string) ([]workoutRow, error) {
 	if len(list) == 0 {
 		return nil, nil
 	}
@@ -839,9 +837,10 @@ func (q query) workoutRows(list []session, format string) ([]workoutRow, error) 
 	var out []workoutRow
 	for _, s := range list {
 		r := workoutRow{Address: fmt.Sprintf("/activity/%d", s.ID), Icon: activityIcon(s.Activity), Name: activityName(s.Activity),
-			When: s.From.Format(format), Time: duration(s.minutes())}
+			When: when(s.From), Time: duration(s.minutes())}
 		if v := s.Totals["distance_m"]; v > 0 {
-			r.Distance = kilometres(v)
+			value, unit := q.show.distance(v)
+			r.Distance = value + " " + unit
 		}
 		if v := s.Totals["avg_hr"]; v > 0 {
 			r.Pulse = number(v, 0) + " bpm"
@@ -892,14 +891,15 @@ func (l loaded) trainingLoad() (*chart, error) {
 	}); err != nil || len(loads) == 0 {
 		return nil, err
 	}
-	monday := -(int(l.today.Weekday())+6)%7 - 7 // of the last full week
+	// These weeks are stored and always start on Monday.
+	monday := -sinceMonday(l.today) - 7 // of the last full week
 	p := plot{Title: "Training load", Hue: "activity", Kind: "bars", First: "Week", Axis: short, Format: func(v float64) string { return number(v, 0) }}
 	weeks := (-l.first()-1)/7 + 1
 	values := []float64{}
 	last := none
 	for k := range weeks {
 		day := monday - 7*(weeks-1-k)
-		p.Slots = append(p.Slots, slot{Label: "Week of " + l.date(day).Format("2 Jan 2006")})
+		p.Slots = append(p.Slots, slot{Label: "Week of " + l.show.date(l.date(day))})
 		v, ok := loads[day]
 		if !ok {
 			v = none
@@ -907,9 +907,9 @@ func (l loaded) trainingLoad() (*chart, error) {
 		last = v
 		values = append(values, v)
 		if d := l.date(day); weeks <= 5 || weeks <= 13 && (weeks-1-k)%4 == 0 || weeks > 13 && d.Day() <= 7 && d.Month()%2 == 1 {
-			text := d.Format("2 Jan")
+			text := l.show.day(d)
 			if weeks > 13 {
-				text = d.Format("Jan")
+				text = shortMonth(d)
 			}
 			p.Ticks = append(p.Ticks, tick{k, text})
 		}
@@ -924,13 +924,6 @@ func (l loaded) trainingLoad() (*chart, error) {
 	}
 	c.Notes = []string{"Minutes in each pulse zone, where harder zones count more. Compare your own weeks, not people."}
 	return c, nil
-}
-
-func kilometres(m float64) string {
-	if m < 10000 {
-		return number(m/1000, 2) + " km"
-	}
-	return number(m/1000, 1) + " km"
 }
 
 func activityName(s string) string {
@@ -984,31 +977,37 @@ func (a *app) workoutPage(w http.ResponseWriter, r *http.Request, v visitor) err
 	if !ok {
 		return a.render(w, http.StatusNotFound, view{Title: "Not found", Page: "error", Visitor: &v, Error: "There is no such workout."})
 	}
-	d := found.view()
+	d := found.view(v.show)
 	d.Day = "/?day=" + found.From.Format(time.DateOnly)
 	return a.render(w, http.StatusOK, view{Title: d.Name, Page: "workout", Visitor: &v, Data: d})
 }
 
-func (w workout) view() workoutView {
+func (w workout) view(show region) workoutView {
+	unit, unitName := show.long()
+	up, upName := show.height()
 	v := workoutView{Name: activityName(w.Activity), Icon: activityIcon(w.Activity), Device: w.Device, MaxHR: w.MaxHR,
-		When: w.From.Format("Monday, 2 January 2006, 15:04") + " to " + w.To.Format("15:04")}
+		When: weekday(w.From) + ", " + show.longDate(w.From) + ", " + show.time(w.From) + " to " + show.time(w.To)}
 	v.Figures = []headline{{duration(w.minutes()), "", "Time"}}
 	add := func(value, unit, text string) { v.Figures = append(v.Figures, headline{value, unit, text}) }
 	if m := w.Totals["distance_m"]; m > 0 {
-		add(strings.TrimSuffix(kilometres(m), " km"), "km", "Distance")
+		value, name := show.distance(m)
+		add(value, name, "Distance")
 		if w.minutes() > 0 {
 			if activityIcon(w.Activity) == "run" {
-				seconds := int(math.Round(w.minutes() * 60 / (m / 1000)))
-				add(fmt.Sprintf("%d:%02d", seconds/60, seconds%60), "min/km", "Average pace")
+				seconds := int(math.Round(w.minutes() * 60 / (m / unit)))
+				add(fmt.Sprintf("%d:%02d", seconds/60, seconds%60), "min/"+unitName, "Average pace")
 			} else {
-				add(number(m/1000/(w.minutes()/60), 1), "km/h", "Average speed")
+				add(number(m/unit/(w.minutes()/60), 1), show.speed(), "Average speed")
 			}
 		}
 	}
-	for _, t := range []struct{ key, unit, text string }{{"avg_hr", "bpm", "Average pulse"}, {"max_hr", "bpm", "Highest pulse"},
-		{"energy_kcal", "kcal", "Energy"}, {"elevation_gain_m", "m", "Climbed"}} {
+	for _, t := range []struct {
+		key, unit, text string
+		divide          float64
+	}{{"avg_hr", "bpm", "Average pulse", 1}, {"max_hr", "bpm", "Highest pulse", 1},
+		{"energy_kcal", "kcal", "Energy", 1}, {"elevation_gain_m", upName, "Climbed", up}} {
 		if n := w.Totals[t.key]; n > 0 {
-			add(number(n, 0), t.unit, t.text)
+			add(number(n/t.divide, 0), t.unit, t.text)
 		}
 	}
 	pulse := w.curve("Pulse", "bpm", 0, 40, func(p moment) *float64 {
@@ -1018,9 +1017,9 @@ func (w workout) view() workoutView {
 		return p.HR
 	}, 1)
 	v.HasPulse = pulse != nil
-	v.Charts = slices.DeleteFunc([]*chart{w.curve("Speed", "km/h", 1, 6, func(p moment) *float64 { return p.Speed }, 3.6),
-		w.curve("Height", "m", 0, 30, func(p moment) *float64 { return p.Alt }, 1)}, func(c *chart) bool { return c == nil })
-	v.Say = glue(w.say())
+	v.Charts = slices.DeleteFunc([]*chart{w.curve("Speed", show.speed(), 1, 6000/unit, func(p moment) *float64 { return p.Speed }, 3600/unit),
+		w.curve("Height", upName, 0, 30/up, func(p moment) *float64 { return p.Alt }, 1/up)}, func(c *chart) bool { return c == nil })
+	v.Say = glue(w.say(show))
 	if v.Main = pulse; pulse == nil && len(v.Charts) > 0 {
 		v.Main, v.Charts = v.Charts[0], v.Charts[1:]
 	}
@@ -1131,7 +1130,7 @@ func bodyPage(q query, form url.Values) (any, error) {
 	}
 	day, ok := l.latest["weight"]
 	if ok && day > -7 {
-		d.Say = glue(sayWeight(l.daily["weight"][day].Value, l.normal["weight"], l.trends["weight"]))
+		d.Say = glue(sayWeight(l.show.metric("weight"), l.daily["weight"][day].Value, l.normal["weight"], l.trends["weight"]))
 	}
 	if len(d.Charts) > 0 {
 		d.Main, d.Charts = d.Charts[0], d.Charts[1:]
@@ -1189,7 +1188,7 @@ func (t cardTable) fill(slots []slot, cards []card) *cardTable {
 }
 
 func (l loaded) card(name string, day int) card {
-	m := metrics[name]
+	m := l.show.metric(name)
 	f := l.daily[name][day]
 	c := card{Name: m.Name, Icon: m.Icon, Hue: m.Page, Address: "/" + m.Page, Value: m.plain(f.Value), Unit: m.Unit, m: m.raw()}
 	c.When = capital(l.dayName(day))
@@ -1242,15 +1241,15 @@ func (l loaded) card(name string, day int) card {
 func (q query) dayName(day int) string {
 	switch {
 	case q.past && day > -7:
-		return q.date(day).Format("Monday, 2 January")
+		return weekday(q.date(day)) + ", " + q.show.longDay(q.date(day))
 	case day == 0:
 		return "today"
 	case day == -1:
 		return "yesterday"
 	case q.date(day).Year() != q.today.Year() && day < -180, q.past:
-		return q.date(day).Format("2 January 2006")
+		return q.show.longDate(q.date(day))
 	case day > -7:
-		return q.date(day).Format("Monday")
+		return weekday(q.date(day))
 	}
-	return q.date(day).Format("Mon 2 January")
+	return shortWeekday(q.date(day)) + " " + q.show.longDay(q.date(day))
 }

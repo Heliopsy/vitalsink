@@ -30,7 +30,7 @@ To use an identity provider instead, see [Single sign-on](single-sign-on.md).
 | Sync status | Late sources, failed messages, Garmin key, jobs |
 
 - **Source**: charts show the best source of each day. Choose several sources at the top to compare them. Numbers and colors of the sources stay the same on every page. Tiles always show the best source. Which one is best is decided with [`priority set`](operating.md).
-- **Days** are the days of the person, not of the browser. Grafana uses the time zone of the tenant, unless the person picks another one in their profile. Then daily values can appear next to the wrong date.
+- **Days** are the days of the person, not of the browser. Grafana uses the time zone of the tenant, unless the person picks another one in their profile. Then daily values can appear next to the wrong date. After a person changed their time zone in the web app, run `just admin dashboards sync`.
 - **No data**: a chart without data says what is needed to fill it.
 - **Late** means a longer break than usual for this source, and at least three days. After 60 days a source counts as not used.
 

@@ -100,10 +100,20 @@ A daily job does the work. `status` lists old readings it had to keep:
 | `changed in the last 7 days` | Wait |
 | `summary not up to date`, `summary missing or wrong` | Wait. If it stays, the job `summaries` fails, see the log |
 | `no summary enabled` | Nothing would be left of these readings. Turn on daily summaries if they may go |
-| `day was deleted before` | The time zone changed. These readings are in no summary and stay |
+| `day was deleted before` | The time zone changed. These readings stay, see [below](#changing-a-time-zone) |
 | `failed` | See the log |
 
 The database reuses the freed space, but the files do not get smaller.
+
+## Changing a time zone
+
+Each person does it in the web app, under **Settings**, **Region and format**. There is no command for it.
+
+- The job `summaries` calculates all past days again, newest first. It starts within 5 minutes. The insights follow with their own job. Until then old and new days stand side by side.
+- Readings that brought their own local time keep their day. That is the case for Garmin. The next Garmin sync uses the new zone to know which day is today, and nothing is imported again.
+- Next to readings that retention deleted, one day per source and metric keeps the figures it had, because they could not be calculated completely any more. The figures of deleted days never change. `status` lists readings of such days as `day was deleted before`.
+- Retention waits 7 days before it deletes more, because all figures have changed.
+- Grafana keeps the old zone until you run `just admin dashboards sync`.
 
 ## Background jobs
 
