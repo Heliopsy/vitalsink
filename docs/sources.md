@@ -9,7 +9,7 @@ Checked in source code and documentation on 2026-12-27. Not tested with real acc
 | Garmin | Personal API key, hourly pull | No sleep stage timeline, no all-day stress curve. Keys last up to one year |
 | Samsung Health | Health Connect, then [HealthLog Sync](https://github.com/MBombeck/healthlog-android-sync) | Steps, distance and calories as day totals only. HRV unclear, stress not found. See [Android phone](android.md) |
 | Google and Fitbit on Android | Same as Samsung | Same |
-| Apple Health | [Health Bridge](https://github.com/roian6/apple-health-ai-bridge) | Workout summaries only. iOS decides when it syncs |
+| Apple Health | [Health Bridge](https://github.com/roian6/apple-health-ai-bridge) | Workout summaries only. iOS decides when it syncs. See [iPhone](iphone.md) |
 
 Use one app per phone.
 

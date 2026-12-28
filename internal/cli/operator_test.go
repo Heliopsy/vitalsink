@@ -86,9 +86,9 @@ func TestDeviceCommands(t *testing.T) {
 	if strings.Contains(out, "://") {
 		t.Fatal("a link without an address")
 	}
-	fails(t, "can be paired with a link", "", "pair", "anna", "generic", "phone", "--server", "https://health.example.org")
-	fails(t, "must look like https://", "", "pair", "anna", "healthlog-sync", "phone", "--server", "http://health.example.org")
-	linked := ok(t, "", "pair", "anna", "healthlog-sync", "phone", "--server", "https://health.example.org")
+	fails(t, "only for the phone apps", "", "pair", "anna", "generic", "phone", "--url", "https://health.example.org")
+	fails(t, "must look like https://", "", "pair", "anna", "healthlog-sync", "phone", "--url", "http://health.example.org")
+	linked := ok(t, "", "pair", "anna", "healthlog-sync", "phone", "--url", "https://health.example.org")
 	other, _, _ := strings.Cut(linked, "\n")
 	if !strings.Contains(linked, "healthlog-sync://pair?code="+other+"&server=https%3A%2F%2Fhealth.example.org\n") {
 		t.Fatal("no link with the code and the address")
@@ -112,6 +112,23 @@ func TestDeviceCommands(t *testing.T) {
 	}
 	if strings.Contains(status, token) || strings.Contains(status, code) {
 		t.Fatal("status shows a secret")
+	}
+}
+
+// spec: iphone-ingest/Compatible with an unchanged app
+func TestPairWithLink(t *testing.T) {
+	t.Setenv("VITALSINK_ADMIN_URL", testdb.New(t).AdminURL)
+	ok(t, "", "tenant", "add", "anna")
+	fails(t, "only for the phone apps", "", "pair", "anna", "generic", "phone", "--url", "https://vitalsink.example")
+	for _, address := range []string{"http://vitalsink.example", "vitalsink.example", "https://user@vitalsink.example", "https://vitalsink.example/?a=b", "https://"} {
+		fails(t, "must look like", "", "pair", "anna", "health-bridge", "phone", "--url", address)
+	}
+	out := ok(t, "", "pair", "anna", "health-bridge", "Anna's iPhone", "--url", "https://vitalsink.example")
+	if !strings.Contains(out, "\nhealthbridge://pair?payload=") || !strings.Contains(out, "▀") {
+		t.Fatal("no link or no QR code")
+	}
+	if out := ok(t, "", "pair", "anna", "health-bridge", "Anna's iPhone"); strings.Contains(out, "healthbridge:") {
+		t.Fatal("a link without an address")
 	}
 }
 

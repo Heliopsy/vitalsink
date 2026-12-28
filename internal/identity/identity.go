@@ -125,17 +125,36 @@ func CreateCode(ctx context.Context, pool *pgxpool.Pool, tenant, adapter, label 
 // Redeem turns a pairing code into a device token, which is returned only here.
 // It takes a pool, not a transaction: a rollback by the caller would undo the counted attempt.
 func Redeem(ctx context.Context, pool *pgxpool.Pool, adapter, code string) (string, Principal, error) {
-	selector, secretHash, ok := splitCode(code)
-	if !ok {
-		return "", Principal{}, ErrRejected
-	}
 	token := rand.Text()
-	p, err := principal(ctx, pool, "SELECT * FROM redeem_pairing_code($1, $2, $3, $4)",
-		selector, secretHash, adapter, hash(token))
+	p, err := redeem(ctx, pool, adapter, code, token)
 	if err != nil {
 		return "", Principal{}, err
 	}
 	return token, p, nil
+}
+
+// RedeemWithToken is for apps that make their own token. The caller checks that it is long
+// and random. Such an app repeats the request when the answer got lost. The code is used by
+// then, but a valid token shows that this device is already paired.
+func RedeemWithToken(ctx context.Context, pool *pgxpool.Pool, adapter, code, token string) (Principal, error) {
+	p, err := redeem(ctx, pool, adapter, code, token)
+	if errors.Is(err, ErrRejected) {
+		return Authenticate(ctx, pool, adapter, token)
+	}
+	return p, err
+}
+
+func redeem(ctx context.Context, pool *pgxpool.Pool, adapter, code, token string) (Principal, error) {
+	selector, secretHash, ok := splitCode(code)
+	if !ok {
+		return Principal{}, ErrRejected
+	}
+	p, err := principal(ctx, pool, "SELECT * FROM redeem_pairing_code($1, $2, $3, $4)",
+		selector, secretHash, adapter, hash(token))
+	if pgErr, ok := errors.AsType[*pgconn.PgError](err); ok && pgErr.Code == "23505" {
+		return Principal{}, ErrRejected // the token exists already
+	}
+	return p, err
 }
 
 // Authenticate finds the device of a token and records the use.

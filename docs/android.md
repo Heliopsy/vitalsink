@@ -66,7 +66,7 @@ The app refuses plain HTTP and certificates from a private authority, so the pho
 ## 3. Pair
 
 ```sh
-just admin pair anna healthlog-sync "Anna's phone" --server https://health.example.org
+just admin pair anna healthlog-sync "Anna's phone" --url https://health.example.org
 ```
 
 This prints a code and a link. Either works once, within 20 minutes:
@@ -74,7 +74,7 @@ This prints a code and a link. Either works once, within 20 minutes:
 - **Type it:** open the app, enter the address and the code. Upper or lower case and dashes do not matter.
 - **Scan it:** show the link as a QR code and scan it with the phone's camera. For example, `qrencode -t ansiutf8` reads the link from standard input. Do not use a website for that, because the link contains the code.
 
-Leave out `--server` to get only the code. vitalsink does not guess the address.
+Leave out `--url` to get only the code. vitalsink does not guess the address.
 
 The app then names the server, asks which groups of data to send and opens Health Connect. Allow the types, **background** access and **past data**. Without the last one you get only 30 days. Workout routes need a separate permission in Health Connect.
 
