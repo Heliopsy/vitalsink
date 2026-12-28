@@ -137,7 +137,8 @@ func TestPagesAreSelfContained(t *testing.T) {
 			t.Errorf("%s is in the menu but does not exist", p)
 			continue
 		}
-		if r.Header.Get("Content-Security-Policy") != policy || r.Header.Get("Cache-Control") != "no-store" {
+		if r.Header.Get("Content-Security-Policy") != policy || r.Header.Get("Cache-Control") != "no-store" ||
+			r.Header.Get("Referrer-Policy") != "same-origin" {
 			t.Errorf("%s: headers %v", p, r.Header)
 		}
 		if m := outside.FindString(r.Body); m != "" {

@@ -166,7 +166,9 @@ func (a *app) open(pattern string, fn func(http.ResponseWriter, *http.Request) e
 		h := w.Header()
 		h.Set("Content-Security-Policy", policy)
 		h.Set("X-Content-Type-Options", "nosniff")
-		h.Set("Referrer-Policy", "no-referrer")
+		// Not "no-referrer": browsers then send "Origin: null" with our own forms. Over plain
+		// HTTP that is all the check for foreign sites has, and it would refuse them.
+		h.Set("Referrer-Policy", "same-origin")
 		h.Set("Cache-Control", "no-store")
 		r.Body = http.MaxBytesReader(w, r.Body, maxForm)
 		if err := fn(w, r); err != nil {
