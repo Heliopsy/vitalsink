@@ -14,6 +14,8 @@ type Config struct {
 	AdminURL   string // VITALSINK_ADMIN_URL, role vitalsink_admin, used by operator commands
 	MigrateURL string // VITALSINK_MIGRATE_URL, a role that may create roles and tables
 
+	GarminSecret string // VITALSINK_GARMIN_SECRET, encrypts the Garmin keys. Empty turns Garmin off
+
 	Adapters []string // VITALSINK_ADAPTERS, comma separated names of what may receive uploads
 }
 
@@ -29,6 +31,7 @@ func Load() (Config, error) {
 		{"VITALSINK_DATABASE_URL", "", &c.AppURL},
 		{"VITALSINK_ADMIN_URL", "", &c.AdminURL},
 		{"VITALSINK_MIGRATE_URL", "", &c.MigrateURL},
+		{"VITALSINK_GARMIN_SECRET", "", &c.GarminSecret},
 		{"VITALSINK_ADAPTERS", "", &adapters},
 	} {
 		value, err := lookup(v.name)

@@ -4,10 +4,13 @@ go 1.27.5
 
 require (
 	github.com/jackc/pgx/v5 v5.14.1
+	github.com/muktihari/fit v0.28.8
 	github.com/pressly/goose/v3 v3.30.2
 	github.com/riverqueue/river v0.51.3
 	github.com/riverqueue/river/riverdriver/riverpgxv5 v0.51.3
 	github.com/riverqueue/river/rivertype v0.51.3
+	golang.org/x/sys v0.51.0
+	golang.org/x/term v0.49.0
 )
 
 require (

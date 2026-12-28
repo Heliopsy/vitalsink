@@ -9,13 +9,16 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/thereisnotime/vitalsink/internal/adapters/garmin"
 	"github.com/thereisnotime/vitalsink/internal/identity"
 	"github.com/thereisnotime/vitalsink/internal/ingest"
 )
 
 // Parsers holds one entry per adapter. A disabled adapter keeps its parser, so that its
 // stored messages can still be replayed.
-var Parsers = map[string]ingest.Parser{}
+var Parsers = map[string]ingest.Parser{
+	garmin.Name: garmin.Parser,
+}
 
 // routes adds the addresses of the adapters that receive data over HTTP.
 var routes = map[string]func(*http.ServeMux, *pgxpool.Pool, *ingest.Ingester){}

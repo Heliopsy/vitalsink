@@ -152,15 +152,19 @@ const sessionDay = `local_day(CASE s.kind WHEN 'sleep' THEN s.end_at ELSE s.star
 
 // Ranges are merged before they are measured, so overlapping sessions count once.
 // Without a stage that says asleep, the whole session counts. Time awake is taken off
-// last, also from an overlapping session that knows no stages.
+// last, also from an overlapping session that knows no stages. Garmin gives the time asleep
+// but not when, so for a session without stages the rest of it is taken off as a number.
 const fromSessions = `
 INSERT INTO summary (tenant_id, source_id, metric_id, day, sum, count)
 SELECT tenant_id, source_id, $2, day,
-	(SELECT coalesce(sum(extract(epoch FROM upper(r) - lower(r))) / 60, 0) FROM unnest(active - awake) r), n
+	greatest(0, (SELECT coalesce(sum(extract(epoch FROM upper(r) - lower(r))), 0) FROM unnest(active - awake) r) - restless) / 60, n
 FROM (
 	SELECT s.tenant_id, s.source_id, ` + sessionDay + ` AS day, count(*) AS n,
 		range_agg(coalesce(g.asleep, tstzmultirange(tstzrange(s.start_at, s.end_at)))) AS active,
-		coalesce(range_agg(g.awake), '{}') AS awake
+		coalesce(range_agg(g.awake), '{}') AS awake,
+		coalesce(sum(greatest(0, extract(epoch FROM s.end_at - s.start_at)
+			- CASE WHEN jsonb_typeof(s.details #> '{totals,asleep_s}') = 'number' THEN (s.details #>> '{totals,asleep_s}')::numeric END
+			)) FILTER (WHERE g.asleep IS NULL AND g.awake IS NULL AND s.details #> '{totals,asleep_s}' IS NOT NULL), 0) AS restless
 	FROM session s JOIN tenant t ON t.id = s.tenant_id
 	CROSS JOIN LATERAL (
 		SELECT range_agg(tstzrange(start_at, end_at)) FILTER (

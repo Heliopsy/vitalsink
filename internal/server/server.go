@@ -14,6 +14,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/thereisnotime/vitalsink/internal/adapters"
+	"github.com/thereisnotime/vitalsink/internal/adapters/garmin"
 	"github.com/thereisnotime/vitalsink/internal/config"
 	"github.com/thereisnotime/vitalsink/internal/ingest"
 	"github.com/thereisnotime/vitalsink/internal/jobs"
@@ -32,6 +33,12 @@ func Run(ctx context.Context, cfg config.Config) error {
 		return err
 	}
 	in := &ingest.Ingester{Pool: pool, Parsers: adapters.Parsers}
+	var box *garmin.Box
+	if cfg.GarminSecret != "" {
+		if box, err = garmin.NewBox(cfg.GarminSecret); err != nil {
+			return err
+		}
+	}
 	h, err := handler(pool, cfg.Adapters, in)
 	if err != nil {
 		return err
@@ -47,6 +54,9 @@ func Run(ctx context.Context, cfg config.Config) error {
 		{Name: "summaries", Every: 5 * time.Minute, Run: func(ctx context.Context) error { return summary.Rebuild(ctx, pool) }},
 		{Name: "waiting-messages", Every: 5 * time.Minute, Run: in.ParseWaiting},
 		{Name: "retention", Every: 24 * time.Hour, Run: func(ctx context.Context) error { return retention.Run(ctx, pool) }},
+	}
+	if cfg.GarminSecret != "" {
+		list = append(list, garmin.New(in, box).Jobs()...)
 	}
 	if err := engine.Start(ctx, list); err != nil {
 		return errors.Join(err, ln.Close())
