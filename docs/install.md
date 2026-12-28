@@ -59,7 +59,7 @@ git checkout v0.1.0
 echo 'VITALSINK_IMAGE=ghcr.io/heliopsy/vitalsink:0.1.0' >> .env
 ```
 
-It is made for amd64 and arm64. GitHub builds it from the tag and signs where it comes from:
+It is made for amd64 and arm64. GitHub builds it from the tag and signs where it comes from. To check that, with GitHub CLI 2.49 or newer:
 
 ```sh
 gh attestation verify oci://ghcr.io/heliopsy/vitalsink:0.1.0 --repo Heliopsy/vitalsink
