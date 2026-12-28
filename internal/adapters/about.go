@@ -9,6 +9,7 @@ import (
 	"github.com/heliopsy/vitalsink/internal/imports/keep"
 	"github.com/heliopsy/vitalsink/internal/imports/samsung"
 	"github.com/heliopsy/vitalsink/internal/imports/xiaomi"
+	"github.com/heliopsy/vitalsink/internal/imports/zepp"
 )
 
 // Original explains the messages of an adapter to somebody who opens them years later,
@@ -111,5 +112,15 @@ offset from UTC in quarters of an hour. Distances are in metres, weights in kg, 
 of a sleep in minutes.`,
 		Kinds: map[string]string{"hlth_center_fitness_data": "single values and nights", "hlth_center_sport_record": "workouts",
 			"hlth_center_aggregated_fitness_data": "totals of days", keep.Kind: keptFiles, "left": leftFiles},
+	},
+	zepp.Name: {
+		Title: "A file from Huami: Zepp Life, Mi Fit or Zepp",
+		Text: `Tables (CSV) as Huami wrote them, cut into pieces. Each piece of a table that is read starts
+with the names of its columns. Times that end in +0000 are in UTC, and so are numbers with
+ten digits, in seconds since 1970. Times without an offset are in the local time of the
+band. Distances are in metres, weights in kg, heights in cm, the parts of a sleep in
+minutes, energy in kcal.`,
+		Kinds: map[string]string{"activity": "totals of days", "body": "values of a scale", "heartrate": "heart rate that somebody measured by hand",
+			"sleep": "one row per night", "sport": "workouts", keep.Kind: keptFiles + ", such as the heart rate of the whole day (heartrate_auto)", "left": leftFiles},
 	},
 }

@@ -6,7 +6,7 @@ A new install starts empty, although people have years of data at Google, Samsun
 
 - A person uploads the file from a maker in the web app. A background job reads it, and the page shows what came of it.
 - The operator can import a file with a command, for example one that is too large for the browser.
-- Formats: Google Takeout with Google Health, Fitbit and Google Fit, Samsung Health, Apple Health and Xiaomi Mi Fitness. Another one is a package and a line.
+- Formats: Google Takeout with Google Health, Fitbit and Google Fit, Samsung Health, Apple Health, Xiaomi Mi Fitness and Zepp Life. Another one is a package and a line.
 - Health data that cannot be shown yet is kept as originals.
 - One page and one document say for every source how to get old data and what arrives.
 

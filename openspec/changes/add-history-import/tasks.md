@@ -21,3 +21,4 @@
 - [x] 4.1 Samsung Health and Apple Health, and the order of sources
 - [x] 4.2 Xiaomi Mi Fitness. The export of Health Connect stays a guide: its form is not described
 - [x] 4.3 Everything about health is kept, also what cannot be shown yet
+- [x] 4.4 Zepp Life, from the privacy page of Huami

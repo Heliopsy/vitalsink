@@ -582,7 +582,7 @@ func TestAppleDayTotalsComeFirst(t *testing.T) {
 // spec: history-import/Never counted twice
 func TestFilesComeAfterLiveSources(t *testing.T) {
 	f := setup(t)
-	for provider, app := range map[string]string{"samsung_health": "daily totals", "apple_health_export": "daily totals", "google_takeout": "", "mi_fitness": ""} {
+	for provider, app := range map[string]string{"samsung_health": "daily totals", "apple_health_export": "daily totals", "google_takeout": "", "mi_fitness": "", "zepp_life": ""} {
 		p := f.person(provider, "UTC")
 		single, totals, live := p.source("watch"), p.source("all devices"), p.source("live")
 		p.exec("UPDATE source SET provider = $1, app = CASE id WHEN $2 THEN $3 ELSE '' END WHERE id <> $4", provider, totals, app, live)

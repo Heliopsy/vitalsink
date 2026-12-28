@@ -8,6 +8,7 @@ import (
 	"github.com/heliopsy/vitalsink/internal/imports/google"
 	"github.com/heliopsy/vitalsink/internal/imports/samsung"
 	"github.com/heliopsy/vitalsink/internal/imports/xiaomi"
+	"github.com/heliopsy/vitalsink/internal/imports/zepp"
 )
 
 // This file holds everything the page about old data says. Where each fact comes from is
@@ -108,13 +109,12 @@ var oldSources = []oldSource{
 			"The name of a device in the file often has your own name in it, and is shown as its source.",
 			`To get new data by itself, <a href="/devices/connect/iphone">connect the iPhone</a> as well.`,
 		}},
-	{Slug: "xiaomi", Title: "Xiaomi Mi Fitness", Text: "A file from Xiaomi, also for Zepp Life", Things: []string{"xiaomi"}, Icon: "watch", Format: xiaomi.Name,
+	{Slug: "xiaomi", Title: "Xiaomi Mi Fitness", Text: "A file from Xiaomi, for the app Mi Fitness", Things: []string{"xiaomi"}, Icon: "watch", Format: xiaomi.Name,
 		Takes:   "Often minutes. Others report that Xiaomi allows itself up to 15 working days.",
 		Expires: "Others report 7 days after the email. Download it soon.",
 		Steps: []template.HTML{
-			"Only if your data is in the older app Zepp Life: open Mi Fitness, <b>Profile</b>, <b>Third-party data</b>, <b>Zepp Life</b>, <b>Transfer</b>, and choose what to move. Xiaomi says that this takes about 10 minutes.",
 			`Open <a href="https://account.xiaomi.com/" rel="noreferrer" target="_blank">your Xiaomi account</a> in the browser and sign in.`,
-			"Open <b>Privacy</b>, <b>Manage your data</b>, <b>Mi Fitness</b> and tap <b>Download</b>. Enter an email address if it asks for one.",
+			"Open <b>Privacy</b>, <b>Manage your data</b>, <b>Mi Fitness</b> and tap <b>Download</b>. Enter an email address if it asks for one. If Mi Fitness is not in this list, your data is probably still in the older app: see <a href=\"#zepp-life\">Zepp Life</a>.",
 			"Download the file from the link in the email. If there are several files, do the next step for each.",
 			"The file usually has a password, which is in the same email. Open it on a computer with this password, and make a new ZIP file of the folder without one. vitalsink cannot open files with a password.",
 		},
@@ -127,6 +127,31 @@ var oldSources = []oldSource{
 			"The file has only links to the routes of workouts, and they stop working after a while. vitalsink does not open them.",
 			"How long Xiaomi keeps your data is not in its help pages. If it matters to you, download it now.",
 			`New data comes through the phone: <a href="/devices/connect/xiaomi">connect Mi Fitness</a>.`,
+		}},
+	{Slug: "zepp-life", Title: "Zepp Life", Text: "The older app for Mi Band and scales, once called Mi Fit", Icon: "watch", Format: zepp.Name,
+		Takes:   "Others report minutes. Huami does not say.",
+		Expires: "Huami does not say. Download it soon.",
+		Steps: []template.HTML{
+			`Open <a href="https://user.huami.com/privacy2/index.html" rel="noreferrer" target="_blank">the privacy page of Huami</a>, the company behind Zepp Life, and choose <b>Export data</b>. Do not choose to clear data or to delete the account.`,
+			"Sign in the same way as in the app Zepp Life. If you used it with a Xiaomi account, that is probably <b>Xiaomi</b> and not Google. With Google, one person got the message that the account is not registered (0117).",
+			"Select all types of data and all dates, from your first day with the band until today, and ask for the export.",
+			"Download the ZIP file and note its password. It is on the page or in the email.",
+			"Open the file on a computer with this password, and make a new ZIP file of the folder without one. Windows alone may not be able to open it, the free program 7-Zip can. vitalsink cannot open files with a password.",
+		},
+		Arrives: []template.HTML{
+			"Steps and distance of each day.",
+			"Nights with how long you slept deeply, lightly and in REM sleep. The file does not say when in the night.",
+			"Weight, body fat, body water and bone mass from a scale, heart rate that you measured by hand, and workouts as summaries.",
+		},
+		Missing: []template.HTML{
+			"We have not seen a real file yet. The steps and the reader follow the descriptions of others.",
+			"The heart rate of the whole day is kept, but not shown yet. Its times are local, and the file does not say in which time zone.",
+			"Steps per minute, calories, muscle, visceral fat and everything else about health is kept, but not shown yet. Of your profile, only birth date, sex, height and weight are.",
+			"Others report files with all nights one day too early. vitalsink notices this only if the file also has the minutes of each night. Then it keeps the nights and does not show them. Compare one night that you remember.",
+			"If several people use your scale, their weight may be in the file too. Nothing there tells them apart.",
+			"<b>Another way: move the data to Mi Fitness.</b> Install both apps and sign in to Zepp Life. In Mi Fitness, open <b>Profile</b>, <b>Third-party data</b>, <b>Zepp Life</b>, <b>Transfer</b>, and choose what to move. Xiaomi says that this takes about 10 minutes. Then <a href=\"#xiaomi\">get the file of Mi Fitness</a>.",
+			"On the way you land on a page of huami.com. Tap <b>Open</b> there, not <b>Download</b>. One person has tried it: Download led in circles, Open started Zepp Life, which then passed the data on.",
+			"Until the move is done, the page <b>Manage your data</b> of Xiaomi may not list Mi Fitness, and shows Zepp Life only among the apps with access to your account. Do not remove that access before the move: we assume that it needs it.",
 		}},
 	{Slug: "garmin", Title: "Garmin", Text: "Needs no file", Icon: "watch", Live: true,
 		Takes: "About half an hour for each year.",

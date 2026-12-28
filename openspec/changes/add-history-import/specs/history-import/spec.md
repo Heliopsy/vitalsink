@@ -131,3 +131,22 @@ The system SHALL read steps, distance, heart rate, resting heart rate, oxygen sa
 #### Scenario: File with a password
 - **WHEN** the ZIP file has a password
 - **THEN** it is refused with a hint how to make one without
+
+### Requirement: Zepp Life
+The system SHALL read steps and distance per day, heart rate that was measured by hand, weight, body fat, body water, bone mass, sleep with the minutes of each stage, and workouts from the copy that Huami gives out for Zepp Life, Mi Fit and Zepp.
+
+#### Scenario: Same steps in three tables
+- **WHEN** a file has the steps per day, per minute and per walk
+- **THEN** only those per day count, and the others are kept but not shown
+
+#### Scenario: Local times without a zone
+- **WHEN** a table has times without a time zone, such as the heart rate of the whole day
+- **THEN** it is kept but not shown, and the result says why
+
+#### Scenario: Unfinished day
+- **WHEN** a later file has more steps for the last day of an earlier one
+- **THEN** the day has the larger total, whichever file comes first
+
+#### Scenario: Nights on another day
+- **WHEN** the table with the nights and the table with their minutes disagree about the day
+- **THEN** the nights are kept but not shown

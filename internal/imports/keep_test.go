@@ -43,6 +43,10 @@ func TestKeptDataIsInTheDownload(t *testing.T) {
 			"20260310_1_MiFitness_hlth_center_fitness_data.csv": "Uid,Sid,Key,Time,Value,UpdateTime\n1,2,blood_pressure,1773144000,\"{\"\"note\"\":\"\"keep-me\"\"}\",1773144000\n",
 			"20260310_1_MiFitness_hlthappUserFeedback.csv":      "uid,text\n1,leave-me\n",
 		},
+		"zepp-export": {
+			"1/HEARTRATE_AUTO/HEARTRATE_AUTO_1773144000000.csv": "date,time,heartRate,note\n2026-03-10,08:00,60,keep-me\n",
+			"1/USER/USER_1773144000000.csv":                     "userId,gender,nickName\n1,1,leave-me\n",
+		},
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()

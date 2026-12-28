@@ -22,6 +22,7 @@ import (
 	"github.com/heliopsy/vitalsink/internal/imports/keep"
 	"github.com/heliopsy/vitalsink/internal/imports/samsung"
 	"github.com/heliopsy/vitalsink/internal/imports/xiaomi"
+	"github.com/heliopsy/vitalsink/internal/imports/zepp"
 	"github.com/heliopsy/vitalsink/internal/ingest"
 )
 
@@ -45,6 +46,7 @@ var Formats = []Format{
 	{samsung.Name, "Samsung Health", samsung.Detect, samsung.Read, samsung.Parser},
 	{apple.Name, "Apple Health", apple.Detect, apple.Read, apple.Parser},
 	{xiaomi.Name, "Xiaomi Mi Fitness", xiaomi.Detect, xiaomi.Read, xiaomi.Parser},
+	{zepp.Name, "Zepp Life", zepp.Detect, zepp.Read, zepp.Parser},
 }
 
 // Title is the name of a format for people, or empty.
