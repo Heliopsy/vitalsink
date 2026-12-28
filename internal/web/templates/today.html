@@ -1,7 +1,7 @@
 {{define "head"}}{{template "health-head"}}{{end}}
 {{define "content"}}{{with .Data}}<header class="opening day{{if not .Say}} bare{{end}}">
 <h1>{{if .Past}}{{.Date}}{{else}}Today<span class="date">{{.Date}}</span>{{end}}</h1>
-<nav class="days" aria-label="Other days">{{with .Before}}<a rel="prev" href="{{.Address}}"><span class="hidden">The day before: </span>{{.Text}}</a>{{end}}{{with .After}}<a rel="next" href="{{.Address}}"><span class="hidden">The day after: </span>{{.Text}}</a>{{end}}</nav>
+<nav class="days" aria-label="Other days">{{with .Before}}<a rel="prev" href="{{.Address}}"><span class="hidden">The day before: </span>{{.Text}}</a>{{end}}{{with .After}}<a rel="next" href="{{.Address}}"><span class="hidden">The day after: </span>{{.Text}}</a>{{end}}{{if not (or .Past .Empty)}}<a class="share-all" href="/share">{{template "icon" "share"}}<span>Share</span></a>{{end}}</nav>
 {{with .Say}}<p class="say">{{.}}</p>{{end}}</header>
 {{if .Problems}}<p class="quiet-line">{{range .Problems}}{{.}} {{end}}<a href="/devices">See your devices</a></p>{{end}}
 {{if .Empty}}<section class="empty">
@@ -15,8 +15,8 @@
 <div class="now"><h2>{{if .Address}}<a href="{{.Address}}">{{template "icon" "sleep"}}Sleep</a>{{else}}{{template "icon" "sleep"}}Sleep{{end}}</h2>{{template "now" .}}{{with .Night}}<p class="hint">{{.From}} to {{.To}}</p>{{end}}</div>
 {{with .Night}}{{if .Lanes}}{{template "lanes" .}}{{end}}{{end}}
 {{with .Spark}}<figure class="trace">{{template "spark" .}}<figcaption>{{if $.Data.Past}}The 14 nights up to this one{{else}}The last 14 nights{{end}}</figcaption></figure>{{end}}
-</section>{{end}}
-{{if .Cards}}<div class="tiles">{{range .Cards}}{{if .Address}}<a class="tile c-{{.Hue}}" href="{{.Address}}">{{template "tile" .}}</a>{{else}}<div class="tile c-{{.Hue}}">{{template "tile" .}}</div>{{end}}{{end}}</div>
+{{template "share" .Share}}</section>{{end}}
+{{if .Cards}}<div class="tiles">{{range .Cards}}<div class="with-share">{{if .Address}}<a class="tile c-{{.Hue}}" href="{{.Address}}">{{template "tile" .}}</a>{{else}}<div class="tile c-{{.Hue}}">{{template "tile" .}}</div>{{end}}{{template "share" .Share}}</div>{{end}}</div>
 {{else if not .Sleep}}<p class="nothing">{{if .Past}}Nothing about sleep, pulse, steps or weight is known for this day.{{else}}There is data, but none about sleep, pulse, steps or weight. Look at the other pages.{{end}}</p>{{end}}
 {{with .Table}}{{template "card-table" .}}{{end}}
 {{if .Workouts}}<section class="block c-activity" id="training"><h2>{{if .Past}}Training on this day{{else}}Training today{{end}}</h2>{{template "workout-rows" .Workouts}}</section>{{end}}

@@ -80,6 +80,7 @@ A device that is connected in two ways is two sources here, for example `health_
 
 ## Settings
 
+- **Nickname:** shown on your own pages instead of your user name, and on pictures if you tick it. Up to 40 characters in any language, also emoji. You still sign in with the user name, and administrators and commands see only that one.
 - **Region and format:** only for you. Without a choice, dates look like 28 Dec 2026, the clock has 24 hours, weeks start on Monday and values are metric.
   - **Units:** US units are lb, miles, mph, ft and °F. Everything else, such as drinks in litres, stays the same. The database, exports and Grafana stay metric.
   - **First day of the week** changes the calendar and the weeks in the charts of a long period. The training load is stored per week from Monday to Sunday and stays so.
@@ -97,6 +98,24 @@ A device that is connected in two ways is two sources here, for example `health_
   - If it breaks off, the browser reports an error and the file does not open. Start it again. One download per person runs at a time, and two for the whole server.
 - **Keep or delete data:** everything is kept forever unless you change this. The app first shows what would be deleted now and asks for confirmation. See [deleting old data](operating.md#deleting-old-data).
 - **State of the server:** the last backup and background jobs that fail. It is the same for everybody. Administrators can start background work here at once, except the job that deletes old data.
+
+## Share a picture
+
+The share button on a card of **Today**, on a chart and on a workout makes a picture (PNG) of it for chats and stories. **Share** at the top of **Today** has summaries:
+
+| Summary | Shows | Needs |
+|---|---|---|
+| My last 7 days | Average sleep and steps, number and time of workouts | Two of the three, averages from 4 days |
+| Best day of my week | The most steps in the last 7 full days | 4 days with steps |
+| My sleep streak | The longest row of nights in the last year that reached your sleep target. A night without data ends it | 3 nights |
+| My personal best | The most steps in one day, of all days there are | 14 days with steps |
+
+- **Choices:** square or tall, light or dark, and ticks for your nickname, the date and the shape of a route. The preview is the picture. Nothing is ticked at first, and the ticks are forgotten when you leave the page.
+- **Share** opens the share sheet of the phone. It is there only over [HTTPS](network.md) and in browsers that can share files. **Download picture** always works. The share sheet was not yet tried on a real phone.
+- **The nickname** can be in Latin, Greek or Cyrillic letters. Emoji are left out. Your user name is never on a picture.
+- **Private:** the picture is made on the server when you ask for it. It is not stored, there is no public link, and nothing is sent to anybody. The file has no metadata. Names of devices and the address of your server are never on it.
+- **Route:** only a line, without map, place or scale. At least 400 m at each end are cut off, 12% on long routes, and other parts within about 250 m of these ends too. Somebody who knows the area could still recognise the shape. A route that is too short for this is not offered.
+- Once a picture is shared, vitalsink cannot take it back.
 
 ## People
 

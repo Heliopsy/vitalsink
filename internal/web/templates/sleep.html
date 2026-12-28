@@ -3,7 +3,7 @@
 {{with .Night}}<section class="card hero night c-sleep{{if not .Lanes}} plain{{end}}">
 <div class="now"><h2>{{.When}}</h2><p class="value">{{.Asleep}}</p><p class="hint">asleep, from {{.From}} to {{.To}}</p>
 {{with $.Data.Regular}}<div class="aside"><p><strong>{{.}}</strong> of 100 regularity</p><p class="hint">How alike your sleep times were in {{if $.Data.Past}}the 4 weeks up to then{{else}}the last 4 weeks{{end}}. 100 is the same every day.</p></div>{{end}}</div>
-{{if .Lanes}}{{template "lanes" .}}{{end}}</section>{{end}}
+{{if .Lanes}}{{template "lanes" .}}{{end}}{{template "share" .Share}}</section>{{end}}
 {{if .Any}}{{template "periods" .Period}}{{end}}
 {{template "charts" .}}
 {{end}}{{end}}

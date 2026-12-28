@@ -1,7 +1,7 @@
 {{define "head"}}{{template "health-head"}}{{end}}
 {{define "content"}}{{with .Data}}<p class="back"><a href="/activity">All activity</a></p>
-<header class="opening c-activity"><h1>{{template "icon" .Icon}}{{.Name}}</h1>{{with .Say}}<p class="say">{{.}}</p>{{end}}
-<p class="hint"><a href="{{.Day}}">{{.When}}</a></p></header>
+<header class="opening c-activity with-button"><div><h1>{{template "icon" .Icon}}{{.Name}}</h1>{{with .Say}}<p class="say">{{.}}</p>{{end}}
+<p class="hint"><a href="{{.Day}}">{{.When}}</a></p></div>{{with .Share}}<a class="button quiet" href="{{.Address}}">{{template "icon" "share"}}Share</a>{{end}}</header>
 <dl class="facts">{{range .Figures}}<div><dt>{{.Text}}</dt><dd>{{.Value}}{{with .Unit}} <span class="unit">{{.}}</span>{{end}}</dd></div>{{end}}</dl>
 {{with .Main}}<div class="card hero">{{template "chart" .}}</div>{{end}}
 {{if or .Zones .Charts}}<div class="charts">{{if .Zones}}<section class="chart c-heart"><header><h2>Time in pulse zones</h2></header>

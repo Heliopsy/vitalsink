@@ -1,0 +1,38 @@
+{{define "head"}}<link rel="stylesheet" href="{{asset "charts.css"}}">
+<link rel="stylesheet" href="{{asset "share.css"}}">
+{{if .Data.Picture}}<script src="{{asset "share.js"}}" defer></script>{{end}}{{end}}
+{{define "content"}}{{with .Data}}
+{{if not .Picture}}<header class="opening"><h1>Share</h1>
+<p class="lead">Pictures for chats and stories. Every card, chart and workout has its own share button too.</p></header>
+{{if .Offers}}<ul class="offers">{{range .Offers}}<li><a class="tile c-{{.Hue}}" href="{{.Address}}"><h2>{{template "icon" .Icon}}{{.Title}}</h2>
+{{if .Value}}<p class="value">{{.Value}} <span class="unit">{{.Unit}}</span></p>{{end}}{{with .Text}}<p class="hint">{{.}}</p>{{end}}
+{{range .Rows}}<p><strong>{{.Value}}</strong> <span class="hint">{{.Name}}</span></p>{{end}}</a></li>{{end}}</ul>
+{{else}}<section class="empty"><h2>Not enough data yet</h2><p>After some days with steps or sleep, summaries to share will be here.</p></section>{{end}}
+<p class="hint">Nothing leaves this server until you share or save a picture yourself.</p>
+{{else}}<header class="opening"><h1>{{$.Title}}</h1></header>
+<form class="sharing" action="/share" method="get">
+<figure class="preview{{if .Chosen.Tall}} tall{{end}}"><img id="preview" src="{{.Picture}}" width="{{.Width}}" height="{{.Height}}" alt="{{.Alt}}"></figure>
+<div class="card options">
+{{range .What}}<input type="hidden" name="{{.Name}}" value="{{.Value}}">{{end}}
+<fieldset class="pick-one"><legend>Shape</legend><div>
+<label><input type="radio" name="shape" value="square"{{if not .Chosen.Tall}} checked{{end}}><span>Square</span></label>
+<label><input type="radio" name="shape" value="tall"{{if .Chosen.Tall}} checked{{end}}><span>Tall, for stories</span></label></div></fieldset>
+<fieldset class="pick-one"><legend>Look</legend><div>
+<label><input type="radio" name="look" value="light"{{if not .Chosen.Dark}} checked{{end}}><span>Light</span></label>
+<label><input type="radio" name="look" value="dark"{{if .Chosen.Dark}} checked{{end}}><span>Dark</span></label></div></fieldset>
+<fieldset class="ticks"><legend>Also show</legend>
+<label class="tick"><input type="checkbox" name="name" value="1"{{if .Chosen.Name}} checked{{end}}{{if not .Nickname}} disabled{{end}}><span>My nickname{{with .Nickname}}, <bdi>{{.}}</bdi>{{end}}
+{{if .Unwritable}}<span class="hint">Pictures can only write Latin, Greek and Cyrillic letters, so your nickname cannot be shown.</span>
+{{else if .Shortened}}<span class="hint">Emoji cannot be drawn and are left out.</span>
+{{else if not .Nickname}}<span class="hint">You have none yet. <a href="/settings#nickname">Choose a nickname in the settings</a>. Your user name is never on a picture.</span>{{end}}</span></label>
+{{if .HasDate}}<label class="tick"><input type="checkbox" name="date" value="1"{{if .Chosen.Date}} checked{{end}}><span>The date</span></label>{{end}}
+{{if .HasRoute}}<label class="tick"><input type="checkbox" name="route" value="1"{{if .Chosen.Route}} checked{{end}}><span>The shape of the route
+<span class="hint">Without a map, and without the parts near the start and the end. Somebody who knows the area could still recognise it.</span></span></label>{{end}}
+</fieldset>
+<div class="row"><button type="button" id="share" hidden>{{template "icon" "share"}}Share</button>
+<button class="quiet" id="refresh">Show the changes</button>
+<button formaction="/share/picture" name="download" value="1" id="download" data-file="{{.File}}">Download picture</button></div>
+<p class="hint" id="message" role="status"></p>
+<p class="hint">The picture shows only what you see here. It is not stored or published.</p>
+</div></form>{{end}}
+{{end}}{{end}}

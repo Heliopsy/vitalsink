@@ -84,6 +84,7 @@ type chart struct {
 	Columns          []legend
 	Rows             []tableRow
 	Missing          bool
+	Share            *offer
 }
 
 type headline struct{ Value, Unit, Text string }

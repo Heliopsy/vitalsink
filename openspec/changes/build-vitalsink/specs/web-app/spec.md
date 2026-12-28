@@ -406,7 +406,7 @@ The app SHALL make a picture of a card, a chart, a workout or a summary for the 
 - **THEN** only a few are made at the same time, and the others wait or are refused
 
 ### Requirement: Private pictures
-A picture SHALL hold nothing about the person or the server that its preview does not show. The user name, the names of devices and the address of the server SHALL never be in it. The nickname, dates and times, and the shape of a route SHALL only be in it when the person ticks them, and nothing is ticked at first.
+A picture SHALL hold nothing about the person or the server that its preview does not show. The user name, the names of devices and the address of the server SHALL never be in it. The nickname, the date and time of what it shows, and the shape of a route SHALL only be in it when the person ticks them, and nothing is ticked at first. Usual times are not such a time, for example when somebody shares their usual bed times.
 
 #### Scenario: Nickname ticked
 - **WHEN** a person ticks the nickname

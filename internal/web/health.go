@@ -35,6 +35,7 @@ func (a *app) healthPage(pattern, title, page string, load func(query, url.Value
 		if err != nil {
 			return err
 		}
+		offerShare(page, r.URL.Query(), data)
 		name, keep := title, ""
 		if d, ok := data.(todayView); ok && d.Past {
 			name = d.Date
@@ -485,6 +486,8 @@ type nightView struct {
 	Lanes                  []lane // from awake down to deep
 	Timed                  bool   // the lanes show when, not only how much
 	Hours                  []axisLabel
+	Date                   string // for a shared picture
+	Share                  *offer
 }
 
 type lane struct {
@@ -516,7 +519,7 @@ func (q query) night(list []session, day int) (*nightView, error) {
 	if s == nil {
 		return nil, nil
 	}
-	n := &nightView{When: q.nightName(day), From: q.show.time(s.From), To: q.show.time(s.To)}
+	n := &nightView{When: q.nightName(day), From: q.show.time(s.From), To: q.show.time(s.To), Date: q.show.longDate(q.date(day))}
 	sum, asleep := map[string]float64{}, 0.0
 	total := 0.0
 	for name, m := range s.Stages {
@@ -919,6 +922,7 @@ type workoutView struct {
 	Zones                    []zone
 	MaxHR                    int
 	HasPulse                 bool
+	Share                    *offer
 }
 
 type zone struct{ Name, Range, Time, Width string }
@@ -940,6 +944,7 @@ func (a *app) workoutPage(w http.ResponseWriter, r *http.Request, v visitor) err
 		return a.render(w, http.StatusNotFound, view{Title: "Not found", Page: "error", Visitor: &v, Error: "There is no such workout."})
 	}
 	d := found.view(v.show)
+	offerShare("workout", url.Values{"id": {r.PathValue("id")}}, &d)
 	d.Day = "/?day=" + found.From.Format(time.DateOnly)
 	return a.render(w, http.StatusOK, view{Title: d.Name, Page: "workout", Visitor: &v, Data: d})
 }
@@ -1107,6 +1112,8 @@ func bodyPage(q query, form url.Values) (any, error) {
 	return d, nil
 }
 
+const soFar = "Today so far"
+
 // card is a small view of one metric: the latest value and how it compares.
 type card struct {
 	Name, Icon, Hue, Address string
@@ -1115,6 +1122,8 @@ type card struct {
 	Direction                string // "up" or "down" outside of the normal range
 	Spark                    *chart
 	Night                    *nightView
+	Date                     string // for a shared picture
+	Share                    *offer
 
 	values []float64
 	m      metric
@@ -1150,7 +1159,7 @@ func (l loaded) card(name string, day int) card {
 	m := l.show.metric(name)
 	f := l.daily[name][day]
 	c := card{Name: m.Name, Icon: m.Icon, Hue: m.Page, Address: "/" + m.Page, Value: m.plain(f.Value), Unit: m.Unit, m: m.raw()}
-	c.When = capital(l.dayName(day))
+	c.When, c.Date = capital(l.dayName(day)), l.show.longDate(l.date(day))
 	c.values = l.values(name)
 	u, ok := l.normal[name][day]
 	if !ok && day == 0 && !l.past {
@@ -1177,7 +1186,7 @@ func (l loaded) card(name string, day int) card {
 		}
 	}
 	if l.unfinished(m, day) {
-		c.When = "Today so far"
+		c.When = soFar
 	} else if day == 0 && l.Days == 0 {
 		c.When = "" // the page of a day says which one it is
 	}

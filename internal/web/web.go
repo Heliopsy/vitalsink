@@ -49,6 +49,7 @@ type app struct {
 	mux       *http.ServeMux
 	guesses   throttle
 	downloads downloads
+	pictures  pictures
 	zones     zoneList
 	hashing   chan struct{} // limits how many passwords are checked at once
 	unlikely  string        // the hash compared for names that do not exist
@@ -102,7 +103,7 @@ func Routes(mux *http.ServeMux, pool *pgxpool.Pool, cfg config.Config, in *inges
 	a.compareRoutes()
 	a.settingRoutes()
 	a.peopleRoutes()
-	return nil
+	return a.shareRoutes()
 }
 
 func (a *app) load() error {

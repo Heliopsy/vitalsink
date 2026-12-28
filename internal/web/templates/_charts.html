@@ -1,4 +1,5 @@
 {{define "health-head"}}<link rel="stylesheet" href="{{asset "charts.css"}}">
+<link rel="stylesheet" href="{{asset "share.css"}}">
 <script src="{{asset "charts.js"}}" defer></script>{{end}}
 
 {{/* The name of the page and what matters on it. Without a sentence the name is large. */}}
@@ -15,7 +16,7 @@
 {{define "chart"}}<section class="chart c-{{.Hue}} k-{{.Kind}}">
 <header><h2>{{.Title}}</h2>
 {{with .Headline}}<p class="figure"><span class="value">{{.Value}}{{with .Unit}} <span class="unit">{{.}}</span>{{end}}</span> <span class="hint">{{.Text}}</span></p>{{end}}</header>
-<div class="picture">
+{{template "share" .Share}}<div class="picture">
 <div class="plot" data-slots="{{.Slots}}" data-label="{{.Title}}" role="img" aria-label="Chart: {{.Title}}. The values are in the table that follows.">
 <svg width="100%" height="{{.Full}}" aria-hidden="true">
 {{range $i, $g := .Grid}}<line class="grid-line" x1="0" x2="100%" y1="{{.Y}}" y2="{{.Y}}"/>{{end}}

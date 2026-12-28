@@ -81,6 +81,7 @@ After the first phone works.
 - [x] 8.26 Ask both phone apps for every type they can send, and keep those without a metric
 - [x] 8.27 Prove that the download holds all originals of every adapter and kind
 - [ ] 8.26 Let people choose a nickname, and share cards as pictures
+- [x] 8.26 Let people choose a nickname, and share cards as pictures
 
 ## 9. Insights
 

@@ -1,0 +1,54 @@
+/* The button on a card. It is in the same corner everywhere. */
+.share { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: 50%; color: var(--soft); }
+.share:hover { color: var(--text); background: color-mix(in srgb, var(--soft) 14%, transparent); }
+.share .icon { width: 1.15rem; height: 1.15rem; }
+.with-share, .night { position: relative; }
+.with-share { display: grid; min-width: 0; }
+:is(.with-share, .night, .chart) > .share { position: absolute; top: .6rem; right: .6rem; }
+.with-share .tile h2 { padding-right: 1.6rem; }
+.chart > .share { top: .75rem; right: .8rem; }
+.hero > .chart > .share { top: -.6rem; right: -.7rem; }
+.chart:has(> .share) > header { padding-right: 6rem; }
+.chart:has(> .share) > .values summary { right: 3.7rem; }
+.hero > .chart:has(> .share) > .values summary { right: 2.2rem; }
+.days .share-all { gap: .4rem; }
+.share-all .icon { width: 1rem; height: 1rem; }
+
+.offers { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--gap); grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); }
+.offers li { display: grid; }
+.offers .tile { padding: 1.35rem 1.5rem; }
+
+.sharing { display: grid; gap: var(--gap); align-items: start; }
+.preview { display: grid; justify-items: center; }
+.preview img { display: block; width: 100%; max-width: 32rem; height: auto; border-radius: 1.4rem; box-shadow: 0 .8rem 2.4rem #0b102030; }
+.preview.tall img { width: auto; max-width: 100%; max-height: 36rem; }
+.preview[aria-busy] img { opacity: .55; }
+.options { gap: 1.25rem; }
+.options fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+.options legend { padding: 0 0 .45rem; font-weight: 650; }
+.pick-one > div { display: flex; padding: .25rem; border-radius: 2rem; background: var(--well); }
+.pick-one label { flex: 1; position: relative; display: block; }
+.pick-one input { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; margin: 0; opacity: 0; cursor: pointer; }
+.pick-one span { display: grid; place-items: center; min-height: 2.5rem; padding: 0 .8rem; border-radius: 2rem; color: var(--soft); font-size: .9rem; font-weight: 500; }
+.pick-one :checked + span { background: light-dark(var(--card), #3b4252); color: var(--text); box-shadow: var(--shade); font-weight: 600; }
+.pick-one :focus-visible + span { outline: 2px solid var(--text); outline-offset: 2px; box-shadow: 0 0 0 5px var(--gold); }
+.tick { display: flex; gap: .8rem; align-items: flex-start; padding: .45rem 0; cursor: pointer; font-weight: 500; }
+.tick input { flex: none; margin: .1rem 0 0; padding: 0; }
+.tick .hint { display: block; font-weight: 400; }
+.tick:has(:disabled) { cursor: default; }
+.options button[hidden], #message:empty { display: none; }
+@media (max-width: 39.99rem) {
+  /* Beside the figure, because the name needs the whole width of a small card. */
+  .with-share > .share { top: 3.1rem; right: .3rem; }
+  .with-share .tile h2 { padding-right: 0; }
+  .share-all span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .chart > .share { top: .55rem; right: .5rem; }
+  .chart:has(> .share) > .values summary { right: 3.2rem; }
+  .options .row button { flex: 1 1 100%; }
+  .preview.tall img { max-height: 28rem; }
+}
+@media (min-width: 52rem) {
+  .sharing { grid-template-columns: minmax(0, 1.15fr) minmax(20rem, 1fr); gap: 2rem; }
+  .options { padding: 1.75rem; }
+}
+@media (forced-colors: active) { .pick-one :checked + span { outline: 2px solid; } }
