@@ -107,7 +107,7 @@ func TestSSO(t *testing.T) {
 	if r := b.get("/login"); !strings.Contains(r.Body, `href="/login/sso"`) || !strings.Contains(r.Body, "Sign in with Example ID") {
 		t.Error("no button")
 	}
-	for name, groups := range map[string][]string{"anna": {"family-anna", "something else"}, "ben": {"family-ben@idm.example.com"}} {
+	for name, groups := range map[string][]string{"anna": {"family-anna", "parents", "something else"}, "ben": {"family-ben@idm.example.com"}} {
 		p.claims = map[string]any{"groups": groups}
 		b := s.browser(t)
 		back := p.approve(b.get("/login/sso"))
@@ -174,7 +174,6 @@ func TestSSORefuses(t *testing.T) {
 		{"groups in another form", map[string]any{"groups": map[string]any{"family-anna": true}}, nil, 401, ssoFailed},
 		{"unmapped", map[string]any{"groups": []string{"hidden-group", "Family-Anna", "*", "anna"}}, nil, 403, ssoNobody},
 		{"two people", map[string]any{"groups": []string{"family-anna", "family-ben@idm.example.com"}}, nil, 403, ssoSeveral},
-		{"two groups of one person", map[string]any{"groups": []string{"family-anna", "parents"}}, nil, 403, ssoSeveral},
 		{"mapped to nobody", map[string]any{"groups": []string{"gone"}}, nil, 403, ssoNobody},
 		{"wrong state", nil, func(b string) string { return strings.Replace(b, "state=", "state=x", 1) }, 400, ssoFailed},
 		{"no state", nil, func(b string) string { return strings.Replace(b, "state=", "s=", 1) }, 400, ssoFailed},

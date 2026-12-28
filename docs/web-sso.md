@@ -8,7 +8,7 @@ Tested with synthetic people on Kanidm 1.12.4 and Authentik 2026.11.1, with a pr
 
 You list which group is which person. The sign-in page then has a second button.
 
-- Exactly one group of the account must be in the list. With none, or more than one, the sign-in is refused.
+- The groups of the account must lead to exactly one person. With none, or with groups of two people, the sign-in is refused.
 - Passwords keep working, also while the provider is down.
 - The provider makes nobody an administrator. That stays the local setting `just admin web admin <person> on|off`. But whoever controls the provider can sign in as every person in the list, so also as an administrator in it. To rule that out, leave administrators out of the list.
 - A session ends after one day instead of 30, because groups are read only at sign-in.

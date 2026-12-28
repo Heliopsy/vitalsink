@@ -79,7 +79,7 @@ Pages SHALL work on small screens, with a keyboard, and in light and dark mode. 
 The app SHALL support the same optional identity provider as the dashboards, with groups mapped to people. The provider SHALL NOT make anybody an administrator. Because groups are read at sign-in only, a session that came from the provider SHALL end after one day.
 
 #### Scenario: Unmapped user
-- **WHEN** a valid user has no mapped group, or more than one
+- **WHEN** a valid user has no mapped group, or groups of more than one person
 - **THEN** sign-in is refused
 
 #### Scenario: Provider offline

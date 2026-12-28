@@ -32,7 +32,7 @@ const (
 	ssoOffline = "The sign-in service cannot be reached. Use your password, or try again later."
 	ssoFailed  = "This sign-in did not work. Please start again, or use your password."
 	ssoNobody  = "The account you signed in with is not linked to a person here. Ask the person who runs this server."
-	ssoSeveral = "The account you signed in with has more than one group that is linked to a person here. It must be exactly one. Ask the person who runs this server."
+	ssoSeveral = "The account you signed in with is linked to more than one person here. Ask the person who runs this server."
 )
 
 // sso is sign-in with an OpenID Connect provider. Nil means off.
@@ -158,7 +158,7 @@ func (a *app) ssoFinish(w http.ResponseWriter, r *http.Request) error {
 		return a.ssoRefused(w, http.StatusForbidden, ssoNobody, fmt.Sprintf("none of %d groups is linked to a person", len(groups)), nil)
 	}
 	if matches > 1 {
-		return a.ssoRefused(w, http.StatusForbidden, ssoSeveral, fmt.Sprintf("%d groups are linked to a person", matches), nil)
+		return a.ssoRefused(w, http.StatusForbidden, ssoSeveral, fmt.Sprintf("the groups are linked to %d people", matches), nil)
 	}
 	var tenant string
 	err = a.pool.QueryRow(r.Context(), "SELECT person_id::text FROM web_person($1)", person).Scan(&tenant)
@@ -248,13 +248,13 @@ func (s *sso) groups(r *http.Request, code, nonce, verifier string) (groups []st
 	return claims.Groups, "", nil
 }
 
-// person returns who the groups are linked to and how many of the groups are linked.
+// person returns who the groups are linked to and how many people that would be.
 func (s *sso) person(groups []string) (string, int) {
-	found := map[string]string{}
+	found := map[string]bool{}
 	var person string
 	for _, g := range groups {
 		if p, ok := s.people[g]; ok {
-			found[g], person = p, p
+			found[p], person = true, p
 		}
 	}
 	return person, len(found)
