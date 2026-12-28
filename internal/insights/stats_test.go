@@ -42,7 +42,7 @@ func TestStatistics(t *testing.T) {
 // look like a link between two series that have nothing to do with each other.
 // spec: insights/Links between metrics
 func TestUnrelatedSeriesRarelyLink(t *testing.T) {
-	r := rand.New(rand.NewPCG(1, 2))
+	r := rand.New(rand.NewPCG(1, 2)) //nolint:gosec // must be repeatable, not secret
 	for _, c := range []struct {
 		name         string
 		memory, week float64

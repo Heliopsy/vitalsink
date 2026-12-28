@@ -172,7 +172,7 @@ func cycle(n int) []float64 {
 }
 
 func noise(seed uint64, n int, mean, spread float64) []float64 {
-	r := rand.New(rand.NewPCG(seed, 0))
+	r := rand.New(rand.NewPCG(seed, 0)) //nolint:gosec // must be repeatable, not secret
 	v := make([]float64, n)
 	for i := range v {
 		v[i] = mean + spread*r.NormFloat64()
@@ -308,7 +308,7 @@ func TestWorkouts(t *testing.T) {
 	p.daily(watch, "steps", yesterday, noise(1, 60, 8000, 100))
 	// With a maximum of 200: below, zones 1 to 5 and the edges between them.
 	run1 := p.session(watch, "workout", utc("2026-06-09 16:00"), time.Hour, curve(99, 100, 120, 140, 160, 180))
-	// The phone knows the same run, has the better rank by id, but no heart rate.
+	// The phone knows the same run and comes first, but has no heart rate.
 	p.session(phone, "workout", utc("2026-06-09 16:02"), time.Hour, `{"totals":{"avg_hr":150}}`)
 	// 22:30 UTC on Sunday is Monday in Berlin.
 	run2 := p.session(watch, "workout", utc("2026-06-07 22:30"), 20*time.Minute, curve(150, 150))
@@ -588,4 +588,19 @@ func TestLongHistory(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Logf("%d years, next day: %v", years, time.Since(start).Round(time.Millisecond))
+}
+
+// query returns the rows of a query as the service sees them.
+func (p person) query(sql string) (out [][]any) {
+	p.Helper()
+	err := db.InTenant(p.Context(), p.app, p.id, func(tx pgx.Tx) error {
+		rows, _ := tx.Query(p.Context(), sql)
+		var err error
+		out, err = pgx.CollectRows(rows, func(r pgx.CollectableRow) ([]any, error) { return r.Values() })
+		return err
+	})
+	if err != nil {
+		p.Fatalf("%s: %v", sql, err)
+	}
+	return out
 }

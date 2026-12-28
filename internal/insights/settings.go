@@ -18,10 +18,12 @@ import (
 // DefaultSleepTarget is 7 hours in minutes, the least that sleep societies recommend for adults.
 const DefaultSleepTarget = 420
 
-// The limits of the table insight_setting.
+// The limits of the table insight_setting, in minutes and beats per minute.
 const (
-	MinSleepTarget, MaxSleepTarget = 180, 840
-	MinHeartRate, MaxHeartRate     = 100, 240
+	MinSleepTarget = 180
+	MaxSleepTarget = 840
+	MinHeartRate   = 100
+	MaxHeartRate   = 240
 )
 
 // Settings are the choices of one tenant.

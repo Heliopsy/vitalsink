@@ -94,24 +94,25 @@ func load(ctx context.Context, tx pgx.Tx, now time.Time) (*input, error) {
 }
 
 // sessions returns each workout or sleep once, even if several sources recorded it. A
-// workout with heart rate wins, then the order of the sources that the summaries use, then
-// the longer one, which can be a whole triathlon next to its legs.
+// workout with heart rate wins, then the source that combined_day shows, then the longer one, which can be a whole triathlon next to its legs.
 func sessions(ctx context.Context, tx pgx.Tx, kind string, last int) ([]session, error) {
-	query := `SELECT s.id, s.start_at, s.end_at, ` + dayNumber(`local_day(s.start_at, s.offset_minutes, t.time_zone)`) + ` AS day,
+	day := `local_day(s.start_at, s.offset_minutes, t.time_zone)`
+	query := `SELECT s.id, s.start_at, s.end_at, ` + dayNumber(day) + ` AS day,
 			coalesce(s.activity, ''), h.seconds, NULL::float8[], NULL::float8[]
 		FROM session s JOIN tenant t ON t.id = s.tenant_id
-		LEFT JOIN workout_heart_rate h ON h.tenant_id = s.tenant_id AND h.session_id = s.id` + ranked("workout_duration") + `
-		WHERE s.kind = 'workout' AND s.deleted_at IS NULL AND local_day(s.start_at, s.offset_minutes, t.time_zone) <= ` + toDate("$1") + `
-		ORDER BY coalesce(cardinality(h.seconds), 0) = 0, p.rank NULLS LAST, s.source_id, s.end_at - s.start_at DESC, s.id`
+		LEFT JOIN workout_heart_rate h ON h.tenant_id = s.tenant_id AND h.session_id = s.id` + best("workout_duration", day) + `
+		WHERE s.kind = 'workout' AND s.deleted_at IS NULL AND ` + day + ` <= ` + toDate("$1") + `
+		ORDER BY coalesce(cardinality(h.seconds), 0) = 0, best.day IS NULL, s.source_id, s.end_at - s.start_at DESC, s.id`
 	if kind == "sleep" {
 		// Asleep by the same rules as in summary.fromSessions, in local time.
 		local := func(at string) string {
 			return `extract(epoch FROM CASE WHEN s.offset_minutes IS NULL THEN ` + at + ` AT TIME ZONE t.time_zone
 				ELSE ` + at + ` AT TIME ZONE 'UTC' + s.offset_minutes * interval '1 minute' END)::float8 / 60`
 		}
-		query = `SELECT s.id, s.start_at, s.end_at, ` + dayNumber(`local_day(s.end_at, s.offset_minutes, t.time_zone)`) + ` AS day,
+		day = `local_day(s.end_at, s.offset_minutes, t.time_zone)`
+		query = `SELECT s.id, s.start_at, s.end_at, ` + dayNumber(day) + ` AS day,
 			'', NULL::real[], a.starts, a.ends
-		FROM session s JOIN tenant t ON t.id = s.tenant_id` + ranked("sleep_duration") + `
+		FROM session s JOIN tenant t ON t.id = s.tenant_id` + best("sleep_duration", day) + `
 		CROSS JOIN LATERAL (
 			SELECT array_agg(` + local("lower(r)") + ` ORDER BY r) AS starts, array_agg(` + local("upper(r)") + ` ORDER BY r) AS ends
 			FROM (SELECT coalesce(range_agg(tstzrange(start_at, end_at)) FILTER (
@@ -122,8 +123,8 @@ func sessions(ctx context.Context, tx pgx.Tx, kind string, last int) ([]session,
 				FROM session_stage g WHERE g.tenant_id = s.tenant_id AND g.session_id = s.id AND g.deleted_at IS NULL) x,
 				unnest(x.asleep) r
 		) a
-		WHERE s.kind = 'sleep' AND s.deleted_at IS NULL AND local_day(s.end_at, s.offset_minutes, t.time_zone) <= ` + toDate("$1") + `
-		ORDER BY p.rank NULLS LAST, s.source_id, s.end_at - s.start_at DESC, s.id`
+		WHERE s.kind = 'sleep' AND s.deleted_at IS NULL AND ` + day + ` <= ` + toDate("$1") + `
+		ORDER BY best.day IS NULL, s.source_id, s.end_at - s.start_at DESC, s.id`
 	}
 	rows, _ := tx.Query(ctx, query, last)
 	all, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (s session, err error) {
@@ -153,9 +154,11 @@ func sessions(ctx context.Context, tx pgx.Tx, kind string, last int) ([]session,
 	return once, nil
 }
 
-func ranked(metric string) string {
-	return ` LEFT JOIN source_priority p ON p.tenant_id = s.tenant_id AND p.source_id = s.source_id
-			AND p.metric_id = (SELECT id FROM metric WHERE name = '` + metric + `')`
+// best finds the source that combined_day chose for the day of a session, which is the
+// only place that knows the order of sources.
+func best(metric, day string) string {
+	return ` LEFT JOIN (SELECT c.day, c.source_id FROM combined_day c WHERE c.metric = '` + metric + `') best
+			ON best.source_id = s.source_id AND best.day = ` + day
 }
 
 // same is true when two sessions share more than half of the shorter one.

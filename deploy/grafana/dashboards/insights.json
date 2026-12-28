@@ -304,7 +304,7 @@
           "editorMode": "code",
           "format": "table",
           "rawQuery": true,
-          "rawSql": "SELECT to_char(i.day, 'YYYY-MM-DD') AS \"Day\", replace(i.subject, '_', ' ') AS \"Metric\",\n  CASE i.result->>'direction' WHEN 'high' THEN '▲ higher' ELSE '▼ lower' END AS \"Than usual\",\n  rtrim(to_char((i.result->>'value')::float8, 'FM999999990.99'), '.') || ' ' || m.unit AS \"Value\", rtrim(to_char((i.result->>'median')::float8, 'FM999999990.99'), '.') || ' ' || m.unit AS \"Usual\"\nFROM insight i JOIN tenant t ON t.id = i.tenant_id JOIN metric m ON m.name = i.subject\nWHERE i.name = 'unusual_days' AND i.result->>'score' IS NOT NULL AND $__timeFilter(i.day::timestamp AT TIME ZONE t.time_zone)\nORDER BY i.day DESC, i.subject"
+          "rawSql": "SELECT to_char(i.day, 'YYYY-MM-DD') AS \"Day\", replace(i.subject, '_', ' ') AS \"Metric\",\n  CASE i.result->>'direction' WHEN 'high' THEN '▲ higher' ELSE '▼ lower' END AS \"Than usual\",\n  rtrim(to_char((i.result->>'value')::float8, CASE WHEN abs((i.result->>'median')::float8) >= 1000 THEN 'FM999999990' ELSE 'FM999999990.99' END), '.') || ' ' || m.unit AS \"Value\", rtrim(to_char((i.result->>'median')::float8, CASE WHEN abs((i.result->>'median')::float8) >= 1000 THEN 'FM999999990' ELSE 'FM999999990.99' END), '.') || ' ' || m.unit AS \"Usual\"\nFROM insight i JOIN tenant t ON t.id = i.tenant_id JOIN metric m ON m.name = i.subject\nWHERE i.name = 'unusual_days' AND i.result->>'score' IS NOT NULL AND $__timeFilter(i.day::timestamp AT TIME ZONE t.time_zone)\nORDER BY i.day DESC, i.subject"
         }
       ],
       "fieldConfig": {
@@ -348,7 +348,7 @@
           "editorMode": "code",
           "format": "table",
           "rawQuery": true,
-          "rawSql": "SELECT replace(i.subject, '_', ' ') AS \"Metric\",\n  CASE i.result->>'direction' WHEN 'rising' THEN '▲ rising' WHEN 'falling' THEN '▼ falling' ELSE 'no clear trend' END AS \"Trend\",\n  CASE WHEN i.result->>'per_week' IS NULL THEN '-' ELSE rtrim(to_char((i.result->>'per_week')::float8, 'FM999999990.99'), '.') || ' ' || m.unit END AS \"Change per week\",\n  (i.result->>'weeks')::int AS \"Weeks used\"\nFROM insight i JOIN tenant t ON t.id = i.tenant_id JOIN metric m ON m.name = i.subject\nWHERE i.name = 'trend' AND i.result->>'missing_weeks' IS NULL\nORDER BY i.result->>'direction' = 'none', i.subject"
+          "rawSql": "SELECT replace(i.subject, '_', ' ') AS \"Metric\",\n  CASE i.result->>'direction' WHEN 'rising' THEN '▲ rising' WHEN 'falling' THEN '▼ falling' ELSE 'no clear trend' END AS \"Trend\",\n  CASE WHEN i.result->>'per_week' IS NULL THEN '-' ELSE rtrim(to_char((i.result->>'per_week')::float8, CASE WHEN abs((i.result->>'median')::float8) >= 1000 THEN 'FM999999990' ELSE 'FM999999990.99' END), '.') || ' ' || m.unit END AS \"Change per week\",\n  (i.result->>'weeks')::int AS \"Weeks used\"\nFROM insight i JOIN tenant t ON t.id = i.tenant_id JOIN metric m ON m.name = i.subject\nWHERE i.name = 'trend' AND i.result->>'missing_weeks' IS NULL\nORDER BY i.result->>'direction' = 'none', i.subject"
         }
       ],
       "fieldConfig": {
@@ -598,7 +598,7 @@
               "group": "A"
             }
           },
-          "unit": "suffix: min",
+          "unit": "suffix:min",
           "min": 0,
           "noValue": "Nothing here yet. The table \"Still missing\" says what is needed."
         },
@@ -864,7 +864,7 @@
             "barAlignment": 1,
             "axisCenteredZero": false
           },
-          "unit": "suffix: min",
+          "unit": "suffix:min",
           "noValue": "Nothing here yet. The table \"Still missing\" says what is needed."
         },
         "overrides": [

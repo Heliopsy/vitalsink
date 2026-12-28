@@ -103,6 +103,11 @@ func unusualDays(in *input) []part {
 				if !ok {
 					continue
 				}
+				slices.Sort(before)
+				// Long runs twice a week are far from the middle but not unusual.
+				if value >= quantile(before, 0.05) && value <= quantile(before, 0.95) {
+					continue
+				}
 				if z, ok := modifiedZ(value, before); ok && math.Abs(z) > unusualFrom {
 					direction := "high"
 					if z < 0 {
