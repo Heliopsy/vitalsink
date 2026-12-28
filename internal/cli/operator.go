@@ -29,7 +29,7 @@ const operatorUsage = `People and devices:
                                            the phone apps also get a link and a QR code
   device list                              show all devices with their ids
   device revoke <id>                       block a device for good
-  status                                   show tenants, devices, messages and jobs
+  status                                   show tenants, devices, messages, jobs and backups
 `
 
 // operate runs the commands that use the operator role.
@@ -141,7 +141,13 @@ func operate(ctx context.Context, cfg config.Config, args []string, in io.Reader
 			if err := printJobs(ctx, cfg, pool, out); err != nil {
 				return err
 			}
-			return printKept(ctx, pool, out)
+			if err := printKept(ctx, pool, out); err != nil {
+				return err
+			}
+			if err := printf(out, "\n"); err != nil {
+				return err
+			}
+			return printBackup(ctx, pool, out)
 		})
 	case "tenant":
 		return errors.New("usage: vitalsink tenant add|list|delete")
