@@ -59,13 +59,12 @@ After the first phone works.
 - [x] 8.4 Test a full restore. Connect real phones only after this passes
 - [ ] 8.5 Set up private HTTPS and check that nothing else is reachable
 - [ ] 8.6 Record outbound traffic during a sync and confirm that only Garmin and the configured identity provider and backup target are contacted
-- [ ] 8.7 Measure RAM, CPU and disk use with one year of synthetic data for five tenants
-
-- [ ] 8.8 Add sign-in, sessions and the page frame of the web app
-- [ ] 8.9 Add the today page and the heart, sleep, activity and body pages
-- [ ] 8.10 Add devices, Garmin, settings and people
-- [ ] 8.11 Add optional single sign-on to the web app
-- [ ] 8.12 Test the web app in a browser on a small and a large screen, with two people
+- [x] 8.7 Measure RAM, CPU and disk use with one year of synthetic data for five tenants
+- [x] 8.8 Add sign-in, sessions and the page frame of the web app
+- [x] 8.9 Add the today page and the heart, sleep, activity and body pages
+- [x] 8.10 Add devices, Garmin, settings and people
+- [x] 8.11 Add optional single sign-on to the web app
+- [x] 8.12 Test the web app in a browser on a small and a large screen, with two people
 
 ## 9. Insights
 
@@ -87,6 +86,6 @@ After sections 1 to 9 work on River.
 
 ## 11. Finish
 
-- [ ] 11.1 Write setup, restore, key renewal and app update guides
+- [x] 11.1 Write setup, restore, key renewal and app update guides
 - [ ] 11.2 Remove test containers, volumes and images
 - [ ] 11.3 Archive this change

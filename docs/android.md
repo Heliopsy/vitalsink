@@ -47,6 +47,8 @@ scripts/build-android-app.sh --accept-android-licenses
 
 The result is `bin/healthlog-sync.apk`, signed with a key in `secrets/android/` that is created on the first run. The key is never in the container that has network access.
 
+The script builds one reviewed version. After an update of vitalsink that names a newer one, run it again and install the new file over the old app.
+
 **Keep a copy of `secrets/android/`.** Android installs an update only if it has the same key. Without it you must uninstall the app and pair again. Nothing is lost on the server.
 
 The containers are removed. To free the space of the image too, use `podman rmi` with the name in the script.
