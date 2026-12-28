@@ -1,16 +1,25 @@
+/* Warm paper and ink, warm near-black at night. Every pair used for text has at least 4.5:1. */
 :root {
   color-scheme: light dark;
-  --ground: light-dark(#f6f7f6, #111413);
-  --card: light-dark(#ffffff, #1a1e1d);
-  --line: light-dark(#dde2e0, #2e3533);
-  --text: light-dark(#16201d, #e8eeec);
-  --soft: light-dark(#55625e, #9dabA6);
-  --accent: light-dark(#0f766e, #4fc3b5);
-  --on-accent: light-dark(#ffffff, #0b1f1c);
-  --good: light-dark(#1b7a3d, #6fcf8c);
-  --warn: light-dark(#8a5300, #f0b35a);
-  --bad: light-dark(#b3261e, #ff8f86);
-  --shade: light-dark(0 1px 2px #0c1f1a0a, 0 0 #0000);
+  --ground: light-dark(#f6f2ea, #16130f);
+  --card: light-dark(#fffdf9, #201c17);
+  --line: light-dark(#dfd8ca, #3a342b);
+  --text: light-dark(#221d16, #f2ebdf);
+  --soft: light-dark(#665d50, #b3a897);
+  /* Ink: buttons, links and the chosen page. */
+  --accent: light-dark(#2b251d, #f2ebdf);
+  --on-accent: light-dark(#fffdf9, #1c1813);
+  /* The sun: the mark, selection and focus. Too pale for text or a lone line on paper. */
+  --gold: #ffcc3a;
+  --good: light-dark(#2f6b3a, #8bcb90);
+  --warn: light-dark(#84500a, #eeb45f);
+  --bad: light-dark(#a82a20, #ff9a8d);
+  /* The four areas, as text and as marks. */
+  --heart: light-dark(#b8264c, #ff8a9f);
+  --sleep: light-dark(#6547b5, #b9a3f7);
+  --activity: light-dark(#a84808, #f89c56);
+  --body: light-dark(#13695a, #62c7ae);
+  --shade: light-dark(0 1px 2px #3d2f140a, 0 0 #0000);
   --gap: 1rem;
 }
 * { box-sizing: border-box; }
