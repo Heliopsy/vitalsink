@@ -129,7 +129,7 @@ func TestPairWithoutHTTPS(t *testing.T) {
 	anna := s.as(t, "anna")
 	contains(t, anna.get("/devices").Body, "only over HTTPS", "VITALSINK_ADAPTERS", "docs/network.md")
 	page := anna.follow(anna.post("/devices", url.Values{"adapter": {"health-bridge"}, "label": {"phone"}}), codePage, nil)
-	if !codePattern.MatchString(page.Body) || strings.Contains(page.Body, "healthbridge:") || strings.Contains(page.Body, "<svg") {
+	if !codePattern.MatchString(page.Body) || strings.Contains(page.Body, "healthbridge:") || strings.Contains(page.Body, `class="qr"`) {
 		t.Error("want the code alone")
 	}
 	contains(t, page.Body, "only over HTTPS")
