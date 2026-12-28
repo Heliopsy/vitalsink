@@ -10,6 +10,8 @@ VITALSINK_ADAPTERS=generic
 
 ## First upload
 
+The [web app](web-app.md) has ready commands for Linux, macOS and Windows, under **Devices**, **Connect something**, **Your own script**. By hand:
+
 Create a pairing code and exchange it for a token. The code works once, the token until you revoke the device:
 
 ```sh

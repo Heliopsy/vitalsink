@@ -1,40 +1,36 @@
-{{define "head"}}<link rel="stylesheet" href="{{asset "settings.css"}}">{{end}}
+{{define "head"}}<link rel="stylesheet" href="{{asset "connect.css"}}"><script src="{{asset "connect.js"}}" defer></script>{{end}}
 {{define "content"}}{{with .Data}}
-{{if not .Shown}}<h1>This code was already shown</h1>
-<section class="card">
+{{if not .Shown}}<header class="opening"><p class="back"><a href="/devices">Devices</a></p>
+<h1>Your code</h1>
+<p class="lead">This code was already shown.</p>
 <p>A code is shown only once. If you did not use it, get a new one. The old one then stops working.</p>
-<div><a class="button" href="/devices">Get a new code</a></div>
-</section>
-{{else}}<h1>Pair {{.Label}}</h1>
-<div class="pairing">
-<section class="card" aria-labelledby="code">
-<h2 id="code">Your code</h2>
-<p class="code">{{.Code}}</p>
-<p class="hint">It works once, for {{.Minutes}} minutes, and is not shown again. Give it to nobody: a device with it sends data as you.</p>
+<p class="acts"><a class="button" href="/devices/connect">Get a new code</a> <a href="/devices/check">I used it. Does it arrive?</a></p>
+</header>
+{{else}}<header class="opening"><p class="back"><a href="/devices/connect/{{.Choice.Path}}">Back to the steps</a></p>
+<h1>Pair {{.Label}}</h1>
+<p class="lead">{{if .QR}}Scan this with your phone, or open it there.{{else}}Type this code into {{.Client.App}}.{{end}}</p>
+</header>
+<div class="guide pairing">
+<section class="pass" aria-label="Your code">
 {{with .QR}}<svg class="qr" viewBox="0 0 {{.Size}} {{.Size}}" role="img" aria-label="QR code with the pairing link" shape-rendering="crispEdges"><rect width="{{.Size}}" height="{{.Size}}" fill="#fff"/><path fill="#000" d="{{.Path}}"/></svg>{{end}}
-{{with .Link}}<div><a class="button" href="{{.}}">Open in the app on this phone</a></div>{{end}}
+{{with .Link}}<p class="go"><a class="button" href="{{.}}">Open in the app</a></p>{{end}}
+{{if .QR}}<p class="hint">Or type the code:</p>{{end}}
+<p class="code" data-clip>{{.Code}}</p>
+{{if .Client.Phone}}<p class="hint">Server address: <span class="address">{{if .Secure}}{{.Address}}{{else}}the HTTPS address of this server{{end}}</span></p>{{end}}
+<p class="hint">It works once, for {{.Minutes}} minutes, and is not shown again. Give it to nobody: a device with it sends data as you.</p>
 </section>
-<section class="card" aria-labelledby="steps">
-<h2 id="steps">What to do</h2>
-{{if eq .Adapter "generic"}}<p>Exchange the code for a token. The token works until you block the device.</p>
-<pre class="scroll" tabindex="0">curl {{.Address}}/v1/generic/pair \
-  -d '{"code": "{{.Code}}"}'</pre>
-<p>The upload format is described in <code>docs/generic-format.md</code>.</p>
-{{else}}
-{{if not .Link}}<p class="caution">{{if .Secure}}The app does not accept the address of this page, so there is no link.{{else}}Phones connect only over HTTPS, and this page is open without it. So there is no link and no QR code. You can still type the code in the app, together with the private HTTPS address of this server. See <code>docs/network.md</code>.{{end}}</p>{{end}}
-<ol>
-{{if eq .Adapter "healthlog-sync"}}
-<li>Install <b>HealthLog Sync</b> on the phone. The person who runs this server gives you the file, see <code>docs/android.md</code>.</li>
-<li>{{if .Link}}Scan the QR code with the phone's camera and open it in the app. Or, on the phone itself, tap the button.{{else}}Open the app and enter the HTTPS address and the code.{{end}}</li>
-<li>Choose what to send. Health Connect then asks: allow all types, <b>background access</b> and <b>past data</b>. Without past data you get only 30 days.</li>
-<li>Keep the phone on Wi-Fi and power. The first import can take hours.</li>
-{{else}}
-<li>Install <b>Health Bridge</b> from the App Store. It needs iOS 18 or later.</li>
-<li>{{if .Link}}Scan the QR code with the iPhone camera and open it in Health Bridge. Or, on the iPhone itself, tap the button.{{else}}Open the app and enter the HTTPS address and the code.{{end}}</li>
-<li>Choose what to share.</li>
-<li>Tap <b>Sync Now</b>, then switch on <b>Automatic Sync</b>.</li>
-{{end}}</ol>{{end}}
-<p><a href="/devices">Back to devices</a>, where the device appears once it is paired.</p>
-</section>
+<div class="main">
+<div class="status"><section class="live" aria-live="polite" data-watch="{{.CheckAddress}}">{{template "arrival" .State}}</section>
+<p><a href="{{.CheckAddress}}">Check whether it is paired and sends</a></p></div>
+<ol class="todo">
+<li class="do"><h3>Pair</h3>
+{{if .Client.Phone}}{{if not .Link}}<p class="warning">{{if .Secure}}The app does not accept the address of this page, so there is no link.{{else}}Phones connect only over HTTPS, and this page is open without it. So there is no link and no QR code. You can still type the code in the app, together with the HTTPS address of this server. See <code>docs/network.md</code>.{{end}}</p>{{end}}
+<ul>{{if .Link}}{{range .Client.Link}}<li>{{.}}</li>{{end}}{{else}}{{range .Client.Typed}}<li>{{.}}</li>{{end}}{{end}}</ul>
+{{else}}<p>Run this and type the code when it asks. The script exchanges it for a token and stores that in a file that only you can read.</p>
+{{template "commands" .Pair}}{{end}}</li>
+{{template "steps" .After}}
+</ol>
+<p class="hint">You can read these steps again <a href="/devices/connect/{{.Choice.Path}}">here</a>. Only the code is gone.</p>
+</div>
 </div>{{end}}
 {{end}}{{end}}

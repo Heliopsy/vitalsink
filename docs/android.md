@@ -67,7 +67,7 @@ The app refuses plain HTTP and certificates from a private authority, so the pho
 
 ## 3. Pair
 
-The [web app](web-app.md) does this under **Devices**, with a QR code to scan. Or on the server:
+The [web app](web-app.md) leads through this and all later steps, under **Devices**, **Connect something**, with a QR code to scan. Or on the server:
 
 ```sh
 just admin pair anna healthlog-sync "Anna's phone" --url https://health.example.org

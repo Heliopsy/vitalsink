@@ -40,6 +40,7 @@ type app struct {
 	cfg      config.Config
 	pages    map[string]*template.Template
 	assets   map[string]string // file name to address with its hash
+	scripts  map[string]string // the commands shown to connect something
 	mux      *http.ServeMux
 	guesses  throttle
 	hashing  chan struct{} // limits how many passwords are checked at once
@@ -66,6 +67,9 @@ func Routes(mux *http.ServeMux, pool *pgxpool.Pool, cfg config.Config) error {
 		return err
 	}
 	if err := a.load(); err != nil {
+		return err
+	}
+	if a.scripts, err = loadCommands(); err != nil {
 		return err
 	}
 	static, err := fs.Sub(files, "static")

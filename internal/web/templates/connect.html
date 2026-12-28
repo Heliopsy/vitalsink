@@ -1,0 +1,19 @@
+{{define "head"}}<link rel="stylesheet" href="{{asset "connect.css"}}">{{end}}
+{{define "content"}}{{with .Data}}
+{{with .Thing}}<header class="opening"><p class="back"><a href="/devices/connect">What do you have?</a></p>
+<h1>{{.Title}}</h1>
+<p class="lead">{{.Ask}}</p></header>
+<ul class="ways">{{$slug := .Slug}}{{range .Ways}}
+<li><a href="/devices/connect/{{$slug}}/{{.Slug}}"><strong>{{.Title}}</strong><span>{{.Text}}</span></a></li>{{end}}</ul>
+{{else}}<header class="opening"><p class="back"><a href="/devices">Devices</a></p>
+<h1>Connect something</h1>
+<p class="lead">What do you have?</p></header>
+{{range .Groups}}<section class="shelf" aria-label="{{.Title}}"><h2>{{.Title}}</h2>
+<ul>{{range .Things}}
+<li><a href="/devices/connect/{{.Slug}}">{{template "thing-icon" .Icon}}<span><strong>{{.Title}}</strong><span class="hint">{{.Text}}</span></span></a></li>{{end}}</ul>
+</section>{{end}}
+<section class="shelf"><h2>Not possible yet</h2>
+<div class="prose"><p>vitalsink cannot sign in to an account at Oura, WHOOP, Polar, Withings, Strava or Ultrahuman.</p>
+<p>Oura, WHOOP, Polar and Withings can hand their data to your phone, and it comes from there: see <a href="/devices/connect/other-watch">Other watch or ring</a>. The Strava app hands over only a part of an activity, such as time, distance and calories.</p></div>
+</section>{{end}}
+{{end}}{{end}}
