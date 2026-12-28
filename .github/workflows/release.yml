@@ -1,0 +1,60 @@
+name: Release
+# Publishes the image of a version. Start it with a tag: git tag v0.1.0 && git push origin v0.1.0
+on:
+  push:
+    tags: ["v[0-9]+.[0-9]+.[0-9]+"]
+permissions:
+  contents: read
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write # the release page
+      packages: write
+      id-token: write # signs as this workflow, so there is no key to keep
+      attestations: write
+    env:
+      IMAGE: ghcr.io/heliopsy/vitalsink
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Refuse a commit that is not on main or did not pass CI
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main
+          passed="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$GITHUB_SHA&event=push&status=success" -q .total_count)"
+          [ "$passed" -gt 0 ] || { echo "CI has not passed for this commit"; exit 1; }
+      - name: Build
+        run: |
+          podman build --platform linux/amd64,linux/arm64 --manifest vitalsink \
+            --label "org.opencontainers.image.version=${GITHUB_REF_NAME#v}" --label "org.opencontainers.image.revision=$GITHUB_SHA" -f Containerfile .
+          podman run --rm --read-only --cap-drop all vitalsink
+      # Not "podman login": the step that signs reads the file that this one writes.
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - name: Push
+        id: push
+        run: |
+          podman manifest push --all --digestfile digest vitalsink "docker://$IMAGE:${GITHUB_REF_NAME#v}"
+          podman manifest push --all vitalsink "docker://$IMAGE:latest"
+          echo "digest=$(cat digest)" >> "$GITHUB_OUTPUT"
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-name: ${{ env.IMAGE }}
+          subject-digest: ${{ steps.push.outputs.digest }}
+          push-to-registry: true
+      - name: Release page
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DIGEST: ${{ steps.push.outputs.digest }}
+        run: |
+          printf 'Image for amd64 and arm64: `%s:%s`\n\nDigest: `%s`\n\nHow to use it: [Install](https://github.com/%s/blob/%s/docs/install.md)\n' \
+            "$IMAGE" "${GITHUB_REF_NAME#v}" "$DIGEST" "$GITHUB_REPOSITORY" "$GITHUB_REF_NAME" > notes
+          gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes --notes-file notes

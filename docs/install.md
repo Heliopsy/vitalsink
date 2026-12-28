@@ -50,6 +50,23 @@ Next steps:
 3. Add people and devices with `just admin`, see [Operating](operating.md).
 4. Give people access to their charts with `just admin dashboards password <name>`, see [Dashboards](dashboards.md).
 
+## Use the ready image
+
+`just up` builds the image itself. To download the one of a version instead, use the files of the same version and name the image in `.env`, before `just up`:
+
+```sh
+git checkout v0.1.0
+echo 'VITALSINK_IMAGE=ghcr.io/heliopsy/vitalsink:0.1.0' >> .env
+```
+
+It is made for amd64 and arm64. GitHub builds it from the tag and signs where it comes from:
+
+```sh
+gh attestation verify oci://ghcr.io/heliopsy/vitalsink:0.1.0 --repo Heliopsy/vitalsink
+```
+
+For an update, change both to the new version. The arm64 image was built but not yet tried on such a machine.
+
 ## Update
 
 ```sh

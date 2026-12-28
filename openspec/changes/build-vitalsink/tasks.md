@@ -72,6 +72,7 @@ After the first phone works.
 - [x] 8.17 Let each person choose their time zone, dates, clock, week start and units
 - [x] 8.18 Let each person download all their data as an archive
 - [x] 8.19 Show each person what arrived and what failed, and let them try again
+- [ ] 8.20 Publish a public image for amd64 and arm64 with each version
 
 ## 9. Insights
 

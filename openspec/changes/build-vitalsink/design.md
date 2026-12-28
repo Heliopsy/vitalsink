@@ -127,6 +127,12 @@ Added after the first plan, because Grafana shows charts but cannot pair a phone
 - One failed message is read again while the person waits. All of them go back to the state of a new message, and the job that already reads messages left waiting does the work.
 - Starting a job early is a request to the job engine, which knows how to avoid a second run. Deleting old data cannot be started: its time is the last chance to take a wrong setting back.
 
+### 20. Published image
+
+- GitHub builds it from a tag and signs its origin as that workflow, so there is no signing key to keep or lose.
+- The compiler runs on the machine that builds and writes the program for the other processor. Nothing is emulated.
+- The version tag of an image is never moved. `latest` follows the newest version, and nothing in this repository uses it.
+
 ## Risks / Trade-offs
 
 - **An app changes its format** → recorded sample messages in tests, unknown fields kept in the archive, app version pinned on Android.

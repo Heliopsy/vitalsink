@@ -7,6 +7,11 @@ Your health data from every device, on your own server.
 
 vitalsink is a self-hosted service for one household. It collects data from Garmin, Samsung Health, Apple Health and other sources, keeps every original, and shows one clean set of readings, sleep and workouts in your browser.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/today-dark.webp">
+  <img src="docs/images/today-light.webp" alt="The page Today: last night's sleep with its stages, resting pulse, heart rate variability, steps and weight, each with what is usual for this person">
+</picture>
+
 > **Early.** Everything below is built and tested with synthetic data. No real watch, phone or Garmin account has been connected yet, so expect surprises.
 
 | Part | More |
@@ -21,6 +26,18 @@ vitalsink is a self-hosted service for one household. It collects data from Garm
 | Encrypted nightly backups, with a tested restore | [Backups](docs/backup.md) |
 | Optional: sign-in with Kanidm, Authentik and others | [Web app](docs/web-sso.md), [Grafana](docs/single-sign-on.md) |
 | Optional: Temporal instead of the built-in job queue | [Job engine](docs/job-engine.md) |
+
+## Screenshots
+
+All with invented data.
+
+| Sleep | Activity |
+|---|---|
+| ![Sleep stages of one night, time asleep and bed times of 30 days](docs/images/sleep.webp) | ![Calendar with the training days of the last 30 days](docs/images/activity.webp) |
+
+| Connect a device | On a phone | In the dark |
+|---|---|---|
+| ![Choice of phones, watches and other things to connect](docs/images/connect.webp) | ![Today on a phone](docs/images/phone-light.webp) | ![Sleep on a phone in dark mode](docs/images/phone-dark.webp) |
 
 ## How it fits together
 
@@ -43,6 +60,8 @@ just admin web password anna
 ```
 
 Then open `http://127.0.0.1:8080` and sign in as `anna`. To look around with invented data first, see [Demo data](docs/development.md#demo-data).
+
+There is also a [ready image](docs/install.md#use-the-ready-image) for amd64 and arm64: `ghcr.io/heliopsy/vitalsink`.
 
 ## Privacy
 

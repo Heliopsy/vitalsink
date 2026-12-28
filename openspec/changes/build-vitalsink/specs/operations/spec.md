@@ -10,6 +10,17 @@ The system SHALL run with rootless Podman using three long-running containers wi
 - **WHEN** the operator follows the setup guide
 - **THEN** all containers become healthy without root
 
+### Requirement: Published image
+The system SHALL publish a public image for amd64 and arm64 with every version, built from a tagged commit that passed all checks, with signed proof of its origin and the licences of what it contains.
+
+#### Scenario: Ready image
+- **WHEN** the operator names a published version in the settings
+- **THEN** the service starts from that image and nothing is built
+
+#### Scenario: Untested commit
+- **WHEN** a tag points to a commit that did not pass the checks or is not on the main branch
+- **THEN** no image is published
+
 ### Requirement: Selectable job engine
 The operator SHALL be able to choose River or Temporal for background jobs. River SHALL be the default and need no extra service.
 
