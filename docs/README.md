@@ -5,6 +5,8 @@
 | Page | Content |
 |---|---|
 | [Install](install.md) | Start it with Podman |
+| [Private network](network.md) | HTTPS for phones, checks of ports and outbound traffic |
+| [Backups](backup.md) | Nightly backup, copy, restore, what to keep |
 | [Android phone](android.md) | Build the app, pair it, what it sends |
 | [Architecture](architecture.md) | Parts and how data flows |
 | [Data model](data-model.md) | Tables, corrections, summaries |
