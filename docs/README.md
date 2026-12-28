@@ -15,5 +15,6 @@
 | [Garmin](garmin.md) | Enter and renew a key, what arrives, what is missing |
 | [Security](security.md) | Isolation, secrets, sign-in, outbound traffic |
 | [Operating](operating.md) | Commands for tenants, devices, summaries and source order |
+| [Job engine](job-engine.md) | River or Temporal for background jobs |
 | [Development](development.md) | Tools, workflow, versions |
 | [Decisions](adr/README.md) | Why things are the way they are |

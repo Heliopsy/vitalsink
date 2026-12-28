@@ -24,9 +24,12 @@ The service cannot change or delete frozen summaries, or reopen a deleted day.
 
 ## Outbound traffic
 
-While running: `https://personal.connectapi.garmin.com`, only for tenants with a [Garmin key](garmin.md). The address is fixed in the code and redirects are not followed. Installing downloads images and Go modules.
+While running, vitalsink contacts only:
 
-Planned: whatever the operator configures: an identity provider, a backup target, Temporal. Nothing else.
+- `https://personal.connectapi.garmin.com`, for tenants with a [Garmin key](garmin.md). The address is fixed in the code and redirects are not followed.
+- A [Temporal server](job-engine.md), if the operator selected one.
+
+Installing downloads images and Go modules.
 
 ## Known limits
 

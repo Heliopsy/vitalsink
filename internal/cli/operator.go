@@ -15,6 +15,7 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/thereisnotime/vitalsink/internal/config"
 	"github.com/thereisnotime/vitalsink/internal/identity"
 	"github.com/thereisnotime/vitalsink/internal/jobs"
 )
@@ -32,8 +33,8 @@ const operatorUsage = `People and devices:
 `
 
 // operate runs the commands that use the operator role.
-func operate(ctx context.Context, url string, args []string, in io.Reader, out io.Writer) error {
-	name := args[0]
+func operate(ctx context.Context, cfg config.Config, args []string, in io.Reader, out io.Writer) error {
+	url, name := cfg.AdminURL, args[0]
 	args = args[1:]
 	if (name == "tenant" || name == "device") && len(args) > 0 {
 		name += " " + args[0]
@@ -137,7 +138,7 @@ func operate(ctx context.Context, url string, args []string, in io.Reader, out i
 			if err := printf(out, "\n"); err != nil {
 				return err
 			}
-			if err := printJobs(ctx, pool, out); err != nil {
+			if err := printJobs(ctx, cfg, pool, out); err != nil {
 				return err
 			}
 			return printKept(ctx, pool, out)
@@ -224,10 +225,14 @@ func printDevices(ctx context.Context, pool *pgxpool.Pool, out io.Writer) error 
 	return printTable(out, rows)
 }
 
-func printJobs(ctx context.Context, pool *pgxpool.Pool, out io.Writer) error {
-	list, err := jobs.NewRiver(pool).Status(ctx)
+func printJobs(ctx context.Context, cfg config.Config, pool *pgxpool.Pool, out io.Writer) error {
+	engine, err := jobs.New(pool, cfg)
 	if err != nil {
 		return err
+	}
+	list, waiting := engine.Status(ctx)
+	if waiting != nil && !errors.Is(waiting, jobs.ErrWaiting) {
+		return waiting
 	}
 	rows := [][]string{{"JOB", "LAST SUCCESS", "LAST ERROR", "WAITING"}}
 	for _, j := range list {
@@ -237,7 +242,10 @@ func printJobs(ctx context.Context, pool *pgxpool.Pool, out io.Writer) error {
 		}
 		rows = append(rows, []string{j.Name, moment(j.LastSuccessAt), moment(j.LastErrorAt), waiting})
 	}
-	return printTable(out, rows)
+	if err := printTable(out, rows); err != nil || waiting == nil {
+		return err
+	}
+	return printf(out, "%s\n", strings.ReplaceAll(waiting.Error(), "\n", " "))
 }
 
 func moment(t *time.Time) string {

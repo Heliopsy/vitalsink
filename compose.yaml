@@ -5,6 +5,12 @@ x-hardening: &hardening
   cap_drop: [ALL]
   security_opt: [no-new-privileges]
 
+# River unless .env selects Temporal, see docs/job-engine.md. The status command needs it too.
+x-jobs: &jobs
+  VITALSINK_JOB_ENGINE: ${VITALSINK_JOB_ENGINE:-}
+  VITALSINK_TEMPORAL_ADDRESS: ${VITALSINK_TEMPORAL_ADDRESS:-}
+  VITALSINK_TEMPORAL_NAMESPACE: ${VITALSINK_TEMPORAL_NAMESPACE:-}
+
 services:
   postgres:
     <<: *hardening
@@ -49,6 +55,7 @@ services:
     command: [serve]
     restart: always
     environment:
+      <<: *jobs
       VITALSINK_LISTEN: 0.0.0.0:8080
       VITALSINK_DATABASE_URL_FILE: /run/secrets/app_url
       VITALSINK_ADAPTERS: ${VITALSINK_ADAPTERS:-}
@@ -71,6 +78,7 @@ services:
     # The output can hold a pairing code. Podman would copy it to the system log.
     logging: {driver: none}
     environment:
+      <<: *jobs
       VITALSINK_ADMIN_URL_FILE: /run/secrets/admin_url
       # Only "replay" uses it, because the operator role cannot write readings.
       VITALSINK_DATABASE_URL_FILE: /run/secrets/app_url

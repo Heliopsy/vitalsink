@@ -96,7 +96,7 @@ The database reuses the freed space, but the files do not get smaller.
 
 ## Background jobs
 
-Jobs run inside the service, on a queue in PostgreSQL. Garmin has its own two, see [Garmin](garmin.md#what-happens). The others:
+Jobs run inside the service, on a queue in PostgreSQL, or on [Temporal](job-engine.md) if you selected it. Garmin has its own two, see [Garmin](garmin.md#what-happens). The others:
 
 | Job | Interval | Work |
 |---|---|---|

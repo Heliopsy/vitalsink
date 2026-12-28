@@ -33,6 +33,10 @@ func Run(ctx context.Context, cfg config.Config) error {
 	if err := checkRole(ctx, pool); err != nil {
 		return err
 	}
+	engine, err := jobs.New(pool, cfg)
+	if err != nil {
+		return err
+	}
 	in := &ingest.Ingester{Pool: pool, Parsers: adapters.Parsers}
 	var box *garmin.Box
 	if cfg.GarminSecret != "" {
@@ -49,7 +53,6 @@ func Run(ctx context.Context, cfg config.Config) error {
 	if err != nil {
 		return err
 	}
-	engine := jobs.NewRiver(pool)
 	// Every background job, one line each.
 	list := []jobs.Job{
 		{Name: "summaries", Every: 5 * time.Minute, Run: func(ctx context.Context) error { return summary.Rebuild(ctx, pool) }},

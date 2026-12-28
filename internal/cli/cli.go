@@ -49,7 +49,7 @@ func Run(ctx context.Context, args []string, in io.Reader, out io.Writer) error 
 		}
 		return db.Migrate(ctx, cfg.MigrateURL)
 	case "tenant", "pair", "device", "status":
-		return operate(ctx, cfg.AdminURL, args, in, out)
+		return operate(ctx, cfg, args, in, out)
 	case "replay":
 		return replay(ctx, cfg, args[1:], out)
 	case "summary", "priority":
