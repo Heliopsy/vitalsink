@@ -28,8 +28,8 @@
 <form method="post" action="/people" class="steps">
 <div class="step"><label class="field">Name for signing in <input name="name" value="{{.NewName}}" maxlength="63" pattern="[a-z0-9][a-z0-9_\-]*" autocomplete="off" autocapitalize="none" spellcheck="false" required aria-describedby="name-hint"></label>
 <p class="hint" id="name-hint">Small letters, digits, - and _. It cannot be changed later.</p></div>
-<div class="step"><label class="field">Time zone <input name="zone" value="{{.NewZone}}" autocomplete="off" spellcheck="false" required aria-describedby="zone-hint"></label>
-<p class="hint" id="zone-hint">Where the person lives, like Europe/Berlin. It decides when a day begins.</p></div>
+<div class="step"><label class="field">Time zone <select name="zone" required aria-describedby="zone-hint"{{if .Suggest}} data-browser-zone{{end}}>{{range .Zones}}<optgroup label="{{.Name}}">{{range .Zones}}<option value="{{.Value}}"{{if .On}} selected{{end}}>{{.Text}}</option>{{end}}</optgroup>{{end}}</select></label>
+<p class="hint" id="zone-hint">Where the person lives. It decides when a day begins, and they can change it later.</p></div>
 <div class="step"><button>Add this person</button></div>
 </form>
 </section>

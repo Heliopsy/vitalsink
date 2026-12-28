@@ -17,9 +17,10 @@
 | `workout_heart_rate` | Seconds per heart rate of each workout, read once from its curve |
 | `dirty_period` | Days per source and metric that need new summaries, one mark per storing transaction |
 | `metric_setting`, `source_priority` | Settings per tenant |
+| `region_setting` | How a person reads dates, times, weeks and units in the web app. No row means the defaults. Stored values stay metric |
 | `combined_day`, `combined_hour` | Views that show one source |
 | `retention` | How many days a tenant keeps originals and readings. No row means forever |
-| `expired_day` | Days per source and metric whose readings were deleted |
+| `expired_day` | Days per source and metric whose readings were deleted. With `has_readings`, a day that a new time zone would have mixed with one of these |
 | `expired_record` | Newest version of a deleted record, if an older one is still hidden on another day |
 | `kept_day` | Days that are old enough but could not be deleted in the last run |
 | `job_state` | Last success and last error of each background job |
@@ -98,6 +99,15 @@ Points are not evenly spaced: some watches record only changes, and pauses leave
 - `vitalsink summary set` chooses hourly, daily, both or none and marks all days with data, so the next rebuild applies it to the past. Sleep and workouts need daily.
 - A day in `expired_day` is never calculated again, and its summaries are frozen.
 
+### A new time zone
+
+`summary.SetTimeZone` changes `tenant.time_zone`. The service has no right to do it any other way. It holds the locks of ingest and of the summaries and does all of this in one transaction:
+
+- Marks every day with figures, and two days before and after it, for the next rebuild. Readings and sessions with `offset_minutes` land on the same day again. Hours follow the new zone for all.
+- Closes a day that would reach into a day whose readings were deleted. Calculated from what is left, its figures would be too low. So they are brought up to date in the old zone, frozen, and the day is added to `expired_day` with `has_readings`. Only days with readings without a local time are affected.
+
+Insights notice changed figures by themselves.
+
 ## Retention
 
 Only parsed originals and readings are ever deleted, and only for tenants with a row in `retention`. Sessions, summaries, deletion records and insights always stay.
@@ -116,7 +126,8 @@ Then it adds the day to `expired_day`, freezes the summaries and deletes the rea
 Limits:
 
 - A correction or deletion for such a day does not change its figures. If a correction moves a reading to another day, both days count it.
-- After a change of the time zone, readings next to a deleted day can fall into it. They stay and are reported.
+- After a change of the time zone, readings next to a deleted day can fall into it. They stay and are reported. Around a deleted or closed day, some hours can be missing from the daily figures or count on two days.
+- A closed day stays closed, also after changing back. Its readings are not deleted by retention.
 - If an older version of a record arrives for the first time after its newest version was deleted, and it belongs to another day, it counts as new.
 
 ## Combined views

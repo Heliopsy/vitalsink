@@ -5,6 +5,7 @@
 <p class="lead">{{if or .BackupWarning .Jobs}}<a href="#server">The server needs a look.</a>{{else if or .Originals .Readings}}Old data is deleted, as you chose.{{else}}Your data is kept forever.{{end}}</p></header>
 <div class="book">
 <nav class="contents" aria-label="On this page"><ul>
+<li><a href="#region">Region and format</a></li>
 <li><a href="#sources">Which source counts</a></li>
 <li><a href="#insights">Insights</a></li>
 <li><a href="#keep">Keep or delete data</a></li>
@@ -12,6 +13,22 @@
 <li><a href="#server">State of the server</a></li>
 </ul></nav>
 <div class="chapters">
+<section class="chapter" aria-labelledby="region">
+<h2 id="region">Region and format</h2>
+<p>This changes only your own pages.</p>
+{{with .Region}}<form method="post" action="/settings/region" class="stack">
+<div class="pair">{{range .Fields}}<label class="field">{{.Title}} <select name="{{.Name}}">{{range .Options}}<option value="{{.Value}}"{{if .On}} selected{{end}}>{{.Text}}</option>{{end}}</select></label>
+{{end}}</div>
+<div class="zone"><label class="field">Time zone <select name="zone" aria-describedby="zone-hint">{{range .Zones}}<optgroup label="{{.Name}}">{{range .Zones}}<option value="{{.Value}}"{{if .On}} selected{{end}}>{{.Text}}</option>{{end}}</optgroup>{{end}}</select></label>
+<div class="hint" id="zone-hint"><p>It decides when a day begins. If you change it:</p>
+<ul><li>All past days and insights are calculated again. That takes some minutes, and until then old and new days stand side by side.</li>
+<li>Readings around midnight can move to the day before or after.</li>
+<li>Readings that brought their own local time, such as those from Garmin, keep their day.</li>
+{{if .Deleted}}<li>Days next to readings that were already deleted keep the figures they have.</li>{{end}}</ul></div></div>
+<div><button>Save region and format</button></div>
+</form>{{end}}
+</section>
+
 <section class="chapter" aria-labelledby="sources">
 <h2 id="sources">Which source counts</h2>
 {{if .Metrics}}<p>These values come from more than one source. For each day, the first one in the list that has data is shown. Nothing is added up twice, and nothing is deleted.</p>

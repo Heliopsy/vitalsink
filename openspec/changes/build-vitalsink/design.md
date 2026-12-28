@@ -107,6 +107,12 @@ Added after the first plan, because Grafana shows charts but cannot pair a phone
 - One typeface, Inter, so that every device shows the same. It is part of the program (70 KB, Latin, Greek and Cyrillic, SIL Open Font License) and never comes from another host.
 - No libraries and no service worker. A service worker would keep health data on the phone.
 
+### 17. Region and format
+
+- Every page writes dates, times and values through one type that belongs to the visitor. Stored values, exports and Grafana stay metric.
+- The time zone stays with the tenant, because it decides what a day is. A change marks all days with figures and lets the normal rebuild do the work, instead of moving figures.
+- A day that would mix with one whose readings were deleted is closed with the figures it has. Showing one day in the old zone is better than a day that lacks some hours and does not say so.
+
 ## Risks / Trade-offs
 
 - **An app changes its format** → recorded sample messages in tests, unknown fields kept in the archive, app version pinned on Android.

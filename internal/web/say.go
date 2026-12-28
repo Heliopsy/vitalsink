@@ -58,7 +58,7 @@ func sayTarget(difference *float64) string {
 	return "You slept " + duration(*difference) + " a night more than your target in the last 7 nights."
 }
 
-var glued = strings.NewReplacer(" h ", "\u00a0h\u00a0", " min", "\u00a0min", " km", "\u00a0km", " kg", "\u00a0kg", " bpm", "\u00a0bpm")
+var glued = strings.NewReplacer(" h ", "\u00a0h\u00a0", " min", "\u00a0min", " km", "\u00a0km", " mi ", "\u00a0mi ", " kg", "\u00a0kg", " lb", "\u00a0lb", " bpm", "\u00a0bpm")
 
 // glue keeps a number and its unit on one line.
 func glue(s string) string { return glued.Replace(s) }
@@ -151,8 +151,7 @@ func saySteps(d days, trained int) string {
 }
 
 // sayWeight prefers the tested trend of 12 weeks to the ups and downs of single days.
-func sayWeight(latest float64, normal map[int]usual, trend float64) string {
-	m := metrics["weight"]
+func sayWeight(m metric, latest float64, normal map[int]usual, trend float64) string {
 	if trend != 0 {
 		word := "falling"
 		if trend > 0 {
@@ -172,16 +171,17 @@ func sayWeight(latest float64, normal map[int]usual, trend float64) string {
 		if latest < u.Median {
 			word = " lower"
 		}
-		return "Your weight is " + number(math.Abs(latest-u.Median), 1) + " kg" + word + " than usual in the last 30 days."
+		return "Your weight is " + number(m.size(math.Abs(latest-u.Median)), 1) + m.ending() + word + " than usual in the last 30 days."
 	}
 	return ""
 }
 
 // say describes the workout by its length and where most of its time was spent.
-func (w workout) say() string {
+func (w workout) say(show region) string {
 	text := "You trained for " + duration(w.minutes())
 	if m := w.Totals["distance_m"]; m > 0 {
-		text = "You covered " + kilometres(m) + " in " + duration(w.minutes())
+		value, unit := show.distance(m)
+		text = "You covered " + value + " " + unit + " in " + duration(w.minutes())
 	}
 	if len(w.Zones) == 5 {
 		// Below zone 1 is no zone, so "most" is of the whole workout.

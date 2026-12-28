@@ -385,9 +385,9 @@ type garminState struct {
 
 func (v visitor) garminState(a garmin.Account, now time.Time) *garminState {
 	s := &garminState{Connected: true, LastData: v.clock(a.LastSuccessAt),
-		KeyEnds: a.KeyExpiresAt.UTC().Format(dayFormat), History: "complete"}
+		KeyEnds: v.show.date(a.KeyExpiresAt.UTC()), History: "complete"}
 	if !a.ImportDone {
-		s.History = "going on, back to " + a.ImportedFrom.Format(dayFormat) + " so far"
+		s.History = "going on, back to " + v.show.date(a.ImportedFrom) + " so far"
 	}
 	if a.LastSuccessAt != nil {
 		s.Since = ago(now.Sub(*a.LastSuccessAt))
@@ -423,17 +423,13 @@ func garminProblem(code string) string {
 	}
 }
 
-const (
-	dayFormat   = "2 Jan 2006"
-	clockFormat = "2 Jan 2006, 15:04"
-)
-
 // clock is a time where the person lives, empty for never.
 func (v visitor) clock(t *time.Time) string {
 	if t == nil {
 		return ""
 	}
-	return t.In(v.location()).Format(clockFormat)
+	l := t.In(v.location())
+	return v.show.date(l) + ", " + v.show.time(l)
 }
 
 func dayCount(n int) string {

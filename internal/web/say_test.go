@@ -62,10 +62,10 @@ func TestSentences(t *testing.T) {
 		{saySteps(both(filled(-7, -1, 8100), filled(-14, -8, 8000)), 0), "You walked about as much as the week before."},
 		{saySteps(filled(-7, -1, 8100), 2), "You trained on 2 of the last 7 days."},
 		{saySteps(filled(-7, -1, 8100), 0), ""},
-		{sayWeight(76.4, weight, -0.21), "Your weight has been falling by about 0.21 kg a week."},
-		{sayWeight(76.8, weight, 0), "Your weight is about the same as in the last 30 days."},
-		{sayWeight(78.4, weight, 0), "Your weight is 1.4 kg higher than usual in the last 30 days."},
-		{sayWeight(78.4, nil, 0), ""},
+		{sayWeight(metrics["weight"], 76.4, weight, -0.21), "Your weight has been falling by about 0.21 kg a week."},
+		{sayWeight(metrics["weight"], 76.8, weight, 0), "Your weight is about the same as in the last 30 days."},
+		{sayWeight(metrics["weight"], 78.4, weight, 0), "Your weight is 1.4 kg higher than usual in the last 30 days."},
+		{sayWeight(metrics["weight"], 78.4, nil, 0), ""},
 	} {
 		if x.got != x.want {
 			t.Errorf("got %q, want %q", x.got, x.want)
@@ -77,15 +77,15 @@ func TestSentences(t *testing.T) {
 	}
 	start := time.Date(2026, 5, 1, 18, 0, 0, 0, time.UTC)
 	w := workout{session: session{Start: start, End: start.Add(42 * time.Minute), Totals: map[string]float64{"distance_m": 7310}}}
-	if got := w.say(); got != "You covered 7.31 km in 42 min." {
+	if got := w.say(region{}); got != "You covered 7.31 km in 42 min." {
 		t.Error(got)
 	}
-	if w.Zones = []float64{2, 4, 6, 28, 2}; w.say() != "You covered 7.31 km in 42 min, most of it in pulse zone 4." {
-		t.Error(w.say())
+	if w.Zones = []float64{2, 4, 6, 28, 2}; w.say(region{}) != "You covered 7.31 km in 42 min, most of it in pulse zone 4." {
+		t.Error(w.say(region{}))
 	}
 	w.Totals = nil
-	if w.Zones = []float64{10, 11, 12, 9, 0}; w.say() != "You trained for 42 min." {
-		t.Error(w.say())
+	if w.Zones = []float64{10, 11, 12, 9, 0}; w.say(region{}) != "You trained for 42 min." {
+		t.Error(w.say(region{}))
 	}
 }
 

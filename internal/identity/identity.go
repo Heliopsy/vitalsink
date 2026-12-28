@@ -52,13 +52,22 @@ func CreateTenant(ctx context.Context, pool db.DB, name, timeZone string) error 
 	return NameError(err, name)
 }
 
+// The excluded names depend on the host.
+const timeZones = `name FROM pg_timezone_names WHERE name !~ '^(posix|right)/' AND name NOT IN ('localtime', 'posixrules', 'Factory')`
+
+// TimeZones lists the names that CheckTimeZone accepts.
+func TimeZones(ctx context.Context, pool db.DB) ([]string, error) {
+	rows, err := pool.Query(ctx, "SELECT "+timeZones+` ORDER BY name COLLATE "C"`)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, pgx.RowTo[string])
+}
+
 // CheckTimeZone asks PostgreSQL, which calculates local days, so its list decides.
 func CheckTimeZone(ctx context.Context, pool db.DB, timeZone string) error {
 	var known bool
-	// The excluded names depend on the host.
-	err := pool.QueryRow(ctx, `SELECT EXISTS (SELECT FROM pg_timezone_names
-		WHERE name = $1 AND name !~ '^(posix|right)/' AND name NOT IN ('localtime', 'posixrules', 'Factory'))`,
-		timeZone).Scan(&known)
+	err := pool.QueryRow(ctx, "SELECT EXISTS (SELECT "+timeZones+" AND name = $1)", timeZone).Scan(&known)
 	if err == nil && !known {
 		err = fmt.Errorf("unknown time zone %q, use a name like Europe/Berlin", timeZone)
 	}

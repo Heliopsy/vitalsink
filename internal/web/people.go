@@ -17,7 +17,7 @@ const passwordPage = "/people/password"
 // peopleRoutes adds what only administrators may do. The database checks that, not the pages.
 func (a *app) peopleRoutes() {
 	a.page("GET /people", func(w http.ResponseWriter, r *http.Request, v visitor) error {
-		return a.peoplePage(w, r, v, http.StatusOK, peoplePage{NewZone: v.TimeZone}, "")
+		return a.peoplePage(w, r, v, http.StatusOK, peoplePage{NewZone: v.TimeZone, Suggest: true}, "")
 	})
 	a.page("POST /people", a.addPerson)
 	a.page("POST "+passwordPage, a.setPassword)
@@ -31,6 +31,8 @@ type person struct {
 
 type peoplePage struct {
 	NewName, NewZone string // what the form holds
+	Zones            []zoneGroup
+	Suggest          bool // the zone of the browser is better than ours
 	People           []person
 }
 
@@ -39,10 +41,14 @@ func (a *app) peoplePage(w http.ResponseWriter, r *http.Request, v visitor, stat
 	if err != nil {
 		return err
 	}
+	if p.Zones, err = a.zones.choices(r.Context(), a.pool, p.NewZone); err != nil {
+		rows.Close()
+		return err
+	}
 	var o person
 	var since time.Time
 	_, err = pgx.ForEachRow(rows, []any{&o.Name, &o.TimeZone, &o.Admin, &o.Password, &since}, func() error {
-		o.Self, o.Since = o.Name == v.Name, since.In(v.location()).Format(dayFormat)
+		o.Self, o.Since = o.Name == v.Name, v.show.date(since.In(v.location()))
 		p.People = append(p.People, o)
 		return nil
 	})

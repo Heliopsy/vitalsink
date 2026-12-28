@@ -15,6 +15,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/heliopsy/vitalsink/internal/identity"
 	"github.com/heliopsy/vitalsink/internal/insights"
 	"github.com/heliopsy/vitalsink/internal/retention"
 	"github.com/heliopsy/vitalsink/internal/summary"
@@ -28,6 +29,7 @@ func (a *app) settingRoutes() {
 	a.page("GET /settings", func(w http.ResponseWriter, r *http.Request, v visitor) error {
 		return a.settingsPage(w, r, v, http.StatusOK, "")
 	})
+	a.page("POST /settings/region", a.changeRegion)
 	a.page("POST /settings/password", a.changePassword)
 	a.page("POST /settings/sources", a.moveSource)
 	a.page("POST /settings/insights", a.changeInsights)
@@ -76,6 +78,7 @@ type jobProblem struct{ Title, Since, Worked string }
 
 type settingsPage struct {
 	Tried                    string // the address of the form with a mistake, which then stays open
+	Region                   regionForm
 	HasPassword              bool
 	MinPassword, MaxPassword int
 
@@ -93,6 +96,8 @@ type settingsPage struct {
 }
 
 var settingNotices = map[string]string{
+	"region":    "Your region and format are saved.",
+	"zone":      "Your time zone is changed. Past days are calculated again, which takes some minutes.",
 	"password":  "Your password is changed. Everywhere else you are signed out.",
 	"sources":   "The order of sources is changed.",
 	"insights":  "Your insight settings are saved. New results follow within a few minutes.",
@@ -107,8 +112,14 @@ func (a *app) settingsPage(w http.ResponseWriter, r *http.Request, v visitor, st
 	if problem != "" {
 		p.Tried = r.URL.Path
 	}
-	err := a.in(ctx, v, func(tx pgx.Tx) error {
-		err := tx.QueryRow(ctx, "SELECT EXISTS (SELECT FROM web_login WHERE password IS NOT NULL)").Scan(&p.HasPassword)
+	zones, err := a.zones.choices(ctx, a.pool, v.TimeZone)
+	if err != nil {
+		return err
+	}
+	p.Region = v.show.form(zones)
+	err = a.in(ctx, v, func(tx pgx.Tx) error {
+		err := tx.QueryRow(ctx, "SELECT EXISTS (SELECT FROM web_login WHERE password IS NOT NULL), EXISTS (SELECT FROM expired_day)").
+			Scan(&p.HasPassword, &p.Region.Deleted)
 		if err != nil {
 			return err
 		}
@@ -199,6 +210,51 @@ func kept(n *int) string {
 		return "forever"
 	}
 	return "for " + dayCount(*n)
+}
+
+func (a *app) changeRegion(w http.ResponseWriter, r *http.Request, v visitor) error {
+	ctx := r.Context()
+	refuse := func(text string) error { return a.settingsPage(w, r, v, http.StatusUnprocessableEntity, text) }
+	for _, f := range v.show.form(nil).Fields {
+		if !slices.ContainsFunc(f.Options, func(o option) bool { return o.Value == r.PostFormValue(f.Name) }) {
+			return refuse("Choose from the lists. Nothing was changed.")
+		}
+	}
+	zone := r.PostFormValue("zone")
+	if zone != v.TimeZone {
+		err := identity.CheckTimeZone(ctx, a.pool, zone)
+		if text, ok := problem(err); ok {
+			return refuse(text)
+		}
+		if err != nil {
+			return err
+		}
+		// The pages calculate with the list of Go.
+		if _, err := time.LoadLocation(zone); err != nil {
+			return refuse("This time zone does not work here. Choose another one.")
+		}
+	}
+	signedIn := true
+	err := a.in(ctx, v, func(tx pgx.Tx) (err error) {
+		_, err = tx.Exec(ctx, `INSERT INTO region_setting (tenant_id, date_style, clock, week_start, units) VALUES ($1, $2, $3::text::smallint, $4::text::smallint, $5)
+			ON CONFLICT (tenant_id) DO UPDATE SET date_style = excluded.date_style, clock = excluded.clock, week_start = excluded.week_start, units = excluded.units`,
+			v.TenantID, r.PostFormValue("dates"), r.PostFormValue("clock"), r.PostFormValue("week"), r.PostFormValue("units"))
+		if err == nil && zone != v.TimeZone {
+			signedIn, err = summary.SetTimeZone(ctx, tx, v.TenantID, v.session, zone)
+		}
+		return err
+	})
+	switch {
+	case err != nil:
+		return err
+	case !signedIn: // the session ended just now
+		http.Redirect(w, r, "/login", http.StatusSeeOther)
+	case zone != v.TimeZone:
+		http.Redirect(w, r, "/settings?done=zone", http.StatusSeeOther)
+	default:
+		http.Redirect(w, r, "/settings?done=region", http.StatusSeeOther)
+	}
+	return nil
 }
 
 func (a *app) changePassword(w http.ResponseWriter, r *http.Request, v visitor) error {
@@ -465,7 +521,7 @@ func (a *app) retentionPage(w http.ResponseWriter, r *http.Request, v visitor, s
 				o.Count = number(float64(x.Count), 0)
 			}
 			if x.From != nil && x.To != nil {
-				o.From, o.To = x.From.Format(dayFormat), x.To.Format(dayFormat)
+				o.From, o.To = v.show.date(*x.From), v.show.date(*x.To)
 			}
 			return o
 		}

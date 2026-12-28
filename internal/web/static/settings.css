@@ -60,6 +60,10 @@ details[open]:not(.menu) > summary { margin-bottom: .5rem; }
 .pair { display: grid; gap: 1.25rem 2.5rem; }
 .pair > div { display: grid; gap: .4rem; align-content: start; }
 
+.zone { display: grid; gap: .6rem; }
+.zone .hint > * { margin: 0; }
+.zone .hint ul { margin-top: .4rem; padding-left: 1.2rem; display: grid; gap: .3rem; }
+
 .facts { margin: 0; display: grid; gap: 1rem 2.5rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); }
 dt { color: var(--soft); font-size: .9rem; }
 dd { margin: 0; font-weight: 650; }

@@ -12,6 +12,12 @@ addEventListener("pageshow", () => {
   for (const b of document.querySelectorAll("button[aria-busy]")) b.removeAttribute("aria-busy");
 });
 
+// A new person most likely lives where this browser is.
+for (const s of document.querySelectorAll("select[data-browser-zone]")) {
+  const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  if ([...s.options].some((o) => o.value === zone)) s.value = zone;
+}
+
 // The menu of the person closes like any other menu.
 document.addEventListener("click", (e) => {
   for (const m of document.querySelectorAll("details.menu[open]")) if (!m.contains(e.target)) m.open = false;
