@@ -39,8 +39,14 @@ func (l loaded) calendar(list []session) *calendar {
 		minutes[s.Day] += s.minutes()
 	}
 	c := &calendar{Large: l.Days <= 30, Headline: headline{plural(len(minutes), "day"), "", "with training, " + duration(total) + " in all"}}
-	month := -1
-	for day := 1 - l.Days; day <= 0; day++ {
+	month, first := -1, 1-l.Days
+	if !c.Large { // months from before the first data would only be empty
+		for first < 0 && minutes[first] == 0 && !l.known(first) {
+			first++
+		}
+		first = max(1-l.Days, first+1-l.date(first).Day())
+	}
+	for day := first; day <= 0; day++ {
 		d := l.date(day)
 		if len(c.Groups) == 0 || !c.Large && int(d.Month()) != month {
 			month = int(d.Month())

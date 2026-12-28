@@ -1,6 +1,6 @@
 {{define "head"}}{{template "health-head"}}{{end}}
 {{define "content"}}{{with .Data}}<p class="back"><a href="/activity">All activity</a></p>
-<header class="lead c-activity"><h1>{{template "icon" .Icon}}{{.Name}}</h1>{{with .Say}}<p class="say">{{.}}</p>{{end}}
+<header class="opening c-activity"><h1>{{template "icon" .Icon}}{{.Name}}</h1>{{with .Say}}<p class="say">{{.}}</p>{{end}}
 <p class="hint"><a href="{{.Day}}">{{.When}}</a></p></header>
 <dl class="facts">{{range .Figures}}<div><dt>{{.Text}}</dt><dd>{{.Value}}{{with .Unit}} <span class="unit">{{.}}</span>{{end}}</dd></div>{{end}}</dl>
 {{with .Main}}<div class="card hero">{{template "chart" .}}</div>{{end}}

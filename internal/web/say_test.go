@@ -105,8 +105,8 @@ func TestCompareWeeks(t *testing.T) {
 		{"steps", in(7, 9000), in(3, 8000), "Not compared", false},
 		{"steps", in(7, 9000), nil, "Not compared", false},
 		{"sleep_duration", in(7, 400), in(7, 430), "30 min less a night", true},
-		{"sleep_duration", in(7, 430.2), in(7, 430), "The same a night", true},
-		{"workout_duration", in(7, 0), in(7, 0), "The same a day", true},
+		{"sleep_duration", in(7, 430.2), in(7, 430), "About the same", true},
+		{"workout_duration", in(7, 0), in(7, 0), "About the same", true},
 	} {
 		r, ok := compareWeeks("x", metrics[x.m], x.now, x.before)
 		if !ok || r.Text != x.want || r.Compared != x.compared || len(r.Bars) != 2 {
@@ -171,5 +171,17 @@ func TestMarksInCharts(t *testing.T) {
 		if g.Text == "-0" || g.Text == "−0" || len(c.Grid) > 4 {
 			t.Errorf("scale %+v", c.Grid)
 		}
+	}
+}
+
+// Months from before the first data are left out of the calendar.
+func TestCalendarStartsWithData(t *testing.T) {
+	var l loaded
+	l.today, l.Days = time.Date(2026, 12, 28, 0, 0, 0, 0, time.UTC), 365
+	l.daily = map[string]days{"steps": {-40: figure{Value: 1}}}
+	start := l.date(-3)
+	c := l.calendar([]session{{Day: -3, Start: start, End: start.Add(time.Hour)}})
+	if len(c.Groups) != 2 || c.Groups[0].Name != "November 2026" || len(c.Groups[0].Days) != 30 || len(c.Groups[1].Days) != 28 {
+		t.Errorf("%+v", c.Groups)
 	}
 }

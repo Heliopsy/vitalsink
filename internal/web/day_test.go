@@ -217,7 +217,7 @@ func TestWeekWithFewDays(t *testing.T) {
 		INSERT INTO summary (tenant_id, source_id, metric_id, day, sum, count)
 		SELECT $person, s.id, m.id, (now() AT TIME ZONE 'Europe/Berlin')::date - n, 5000, 1 FROM source s, metric m, generate_series(1, 10) n WHERE m.name = 'steps'`)
 	body := text(ben.shows("/", "7 of 7 days", "3 of 7 days", "Not compared", "needs 4 days with data in both weeks"))
-	if strings.Contains(body, "The same a day") {
+	if strings.Contains(body, "About the same") {
 		t.Error("a week with 3 days is compared")
 	}
 	// spec: web-app/Values that move together
@@ -227,7 +227,7 @@ func TestWeekWithFewDays(t *testing.T) {
 	}
 	s.run(t, "ben", `INSERT INTO summary (tenant_id, source_id, metric_id, day, sum, count)
 		SELECT $person, s.id, m.id, (now() AT TIME ZONE 'Europe/Berlin')::date - 11, 5000, 1 FROM source s, metric m WHERE m.name = 'steps'`)
-	ben.shows("/", "4 of 7 days", "The same a day")
+	ben.shows("/", "4 of 7 days", "About the same")
 }
 
 // The stored insight of the app role, not only the page.

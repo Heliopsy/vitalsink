@@ -336,7 +336,7 @@ func compareWeeks(name string, m metric, now, before []figure) (weekRow, bool) {
 	a, b := m.plain(mean(now)), m.plain(mean(before))
 	switch {
 	case a == b:
-		r.Text = "The same" + each
+		r.Text = "About the same"
 	case mean(now) > mean(before):
 		r.Text = m.gap(mean(now), mean(before)) + " more" + each
 	case m.minutes():

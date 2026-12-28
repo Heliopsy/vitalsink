@@ -2,7 +2,7 @@
 <script src="{{asset "charts.js"}}" defer></script>{{end}}
 
 {{/* The name of the page and what matters on it. Without a sentence the name is large. */}}
-{{define "lead"}}<header class="lead c-{{.Page}}"><h1>{{template "icon" .Page}}{{.Title}}</h1>{{with .Data.Say}}<p class="say">{{.}}</p>{{end}}</header>{{end}}
+{{define "lead"}}<header class="opening c-{{.Page}}"><h1>{{template "icon" .Page}}{{.Title}}</h1>{{with .Data.Say}}<p class="say">{{.}}</p>{{end}}</header>{{end}}
 
 {{define "marks"}}
 {{- range .Shaded}}<rect class="nodata {{.Class}}" x="{{.X}}" width="{{.Width}}" y="0" height="{{$.Height}}"/>{{end}}
