@@ -13,6 +13,8 @@ Checked in source code and documentation on 2026-12-27. Not tested with real acc
 
 Use one app per phone.
 
+Scripts and other tools can upload with the [generic format](generic-format.md), tested with synthetic messages only.
+
 ## Later
 
 | Source | Plan |

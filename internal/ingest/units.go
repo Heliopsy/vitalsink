@@ -1,5 +1,10 @@
 package ingest
 
+import (
+	"maps"
+	"slices"
+)
+
 // scale converts with (value - minus) * mul / div. Dividing by a round number is exact
 // where multiplying by its inverse is not.
 type scale struct{ minus, mul, div float64 }
@@ -30,6 +35,9 @@ var units = map[string]map[string]scale{
 	"kcal": {"kcal": same, "kJ": {0, 1, 4.184}, "J": {0, 1, 4184}},
 	"mL":   {"mL": same, "L": {0, 1000, 1}, "fl_oz_us": {0, 29.5735295625, 1}},
 }
+
+// UnitsFor lists the units that can be converted into a unit of the metric table.
+func UnitsFor(unit string) []string { return slices.Sorted(maps.Keys(units[unit])) }
 
 const temperatureChange = "skin_temperature_change"
 
