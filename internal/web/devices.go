@@ -391,6 +391,7 @@ func (a *app) disconnectGarmin(w http.ResponseWriter, r *http.Request, v visitor
 type garminState struct {
 	Connected                  bool
 	KeyEnds, LastData, History string
+	Refused                    string // kinds of data that Garmin does not give
 	Since, Size                string
 	Warnings                   []string
 	Due                        bool // a fetch waits or runs
@@ -403,6 +404,10 @@ func (v visitor) garminState(a garmin.Account, now time.Time) *garminState {
 	if !a.ImportDone {
 		s.History = "going on, back to " + v.show.date(a.ImportedFrom) + " so far"
 	}
+	if a.ImportDone && !a.MoreDone {
+		s.History = "complete for what the pages show most, the rest is still being fetched"
+	}
+	s.Refused = strings.Join(a.Refused, ", ")
 	if a.LastSuccessAt != nil {
 		s.Since = ago(now.Sub(*a.LastSuccessAt))
 	}

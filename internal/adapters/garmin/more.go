@@ -7,7 +7,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
-	"net/url"
+	"strconv"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -26,21 +26,6 @@ const (
 	// How long to wait for the hourly sync, which always goes first.
 	holdFor = 10 * time.Minute
 )
-
-// more is a kind of data that the hourly sync does not wait for.
-type more struct {
-	kind  string
-	days  int  // how many days one request can cover
-	shown bool // the pages have it, so its history does not wait for the import
-	path  func(from, to string) (string, url.Values)
-}
-
-// moreKinds are in the order in which they are fetched.
-var moreKinds = []more{
-	{kindVO2Max, 28, true, func(from, to string) (string, url.Values) {
-		return "/metrics-service/metrics/maxmet/daily/" + from + "/" + to, nil
-	}},
-}
 
 // errHeld ends a run because the hourly sync still waits. The next run continues.
 var errHeld = errors.New("the hourly sync goes first")
@@ -134,9 +119,15 @@ func (s *Service) turnOf(ctx context.Context, a account) (left bool, err error) 
 		return false, err
 	}
 	for _, m := range moreKinds {
+		if m.activity {
+			continue // they follow the list of activities
+		}
 		p := state[m.kind]
 		// After each success of the hourly sync, or an hour later if that one fails.
 		due := p.AskedAt == nil || lastSuccess != nil && p.AskedAt.Before(*lastSuccess) || time.Since(*p.AskedAt) > syncEvery
+		if m.once {
+			due = p.To == nil || p.To.Before(a.today)
+		}
 		if p.Wait || !due {
 			continue
 		}
@@ -151,7 +142,19 @@ func (s *Service) turnOf(ctx context.Context, a account) (left bool, err error) 
 	var floor time.Time
 	for _, m := range moreKinds {
 		p := state[m.kind]
-		if p.Wait || p.Done || p.From == nil {
+		if p.Wait || p.Done {
+			continue
+		}
+		if m.activity {
+			if !imported {
+				continue
+			}
+			if left, err := s.ofActivities(ctx, a, m, p); left || err != nil {
+				return left, err
+			}
+			continue
+		}
+		if p.From == nil {
 			continue
 		}
 		if !imported && (!m.shown || p.EmptyDays >= maxEmptyDays) {
@@ -177,29 +180,32 @@ func (s *Service) start(ctx context.Context, a account) (first time.Time, err er
 	return first, err
 }
 
-// lastDays fetches from three days before the last time until today.
+// lastDays fetches, oldest first, from three days before the last time until today.
 func (s *Service) lastDays(ctx context.Context, a account, m more, p progress) error {
 	from := a.today.AddDate(0, 0, -againDays)
 	if p.To != nil {
 		from = p.To.AddDate(0, 0, -againDays)
 	}
+	if m.once {
+		from = a.today
+	}
 	for !from.After(a.today) {
-		to := from.AddDate(0, 0, max(m.days, importDays)-1)
+		to := from.AddDate(0, 0, max(m.days, 1)-1)
 		if to.After(a.today) {
 			to = a.today
 		}
 		seen, err := s.ask(ctx, a, m, p, from, to)
 		if err != nil {
-			return s.postpone(ctx, a, m.kind, err, false)
+			return s.postpone(ctx, a, m.kind, err, p.Seen, false)
 		}
 		p.Seen = p.Seen || seen
 		err = s.inTenant(ctx, a.tenant, func(tx pgx.Tx) error {
-			_, err := tx.Exec(ctx, `INSERT INTO garmin_kind AS k (tenant_id, kind, asked_at, asked_from, asked_to, seen)
-				VALUES ($1, $2, CASE WHEN $6 THEN $7::timestamptz END, $3, $4, $5)
+			_, err := tx.Exec(ctx, `INSERT INTO garmin_kind AS k (tenant_id, kind, asked_at, asked_from, asked_to, seen, done)
+				VALUES ($1, $2, CASE WHEN $6 THEN $7::timestamptz END, $3, $4, $5, $8)
 				ON CONFLICT (tenant_id, kind) DO UPDATE SET asked_at = coalesce(excluded.asked_at, k.asked_at),
 					asked_from = coalesce(k.asked_from, excluded.asked_from), asked_to = excluded.asked_to,
 					seen = k.seen OR excluded.seen, problem = NULL`,
-				a.tenant, m.kind, from, to, seen, to.Equal(a.today), a.started)
+				a.tenant, m.kind, from, to, seen, to.Equal(a.today), a.started, m.once)
 			return err
 		})
 		if err != nil {
@@ -213,17 +219,17 @@ func (s *Service) lastDays(ctx context.Context, a account, m more, p progress) e
 // earlier fetches the next part of the history. floor is zero as long as the import runs.
 func (s *Service) earlier(ctx context.Context, a account, m more, p progress, floor time.Time) error {
 	to := p.From.AddDate(0, 0, -1)
-	from := p.From.AddDate(0, 0, -max(m.days, importDays))
+	from := p.From.AddDate(0, 0, -m.days)
 	if from.Before(floor) {
 		from = floor
 	}
 	if !to.Before(from) {
 		seen, err := s.ask(ctx, a, m, p, from, to)
-		if err != nil && (!temporary(err) || p.Tries+1 < maxImportTries) {
-			return s.postpone(ctx, a, m.kind, err, true)
+		if s.again(err, p) {
+			return s.postpone(ctx, a, m.kind, err, p.Seen, true)
 		}
 		if err != nil {
-			slog.Warn("garmin history left out some days of one kind", "tenant", a.tenant, "kind", m.kind)
+			slog.Warn("garmin did not give one kind of data for some days", "tenant", a.tenant, "kind", m.kind)
 		}
 		p.EmptyDays += int(to.Sub(from).Hours()/24) + 1
 		if seen {
@@ -239,72 +245,153 @@ func (s *Service) earlier(ctx context.Context, a account, m more, p progress, fl
 	})
 }
 
-func temporary(err error) bool {
+// again reports whether a failed step of the history has to wait for another try. A kind that
+// has worked is not stopped for good by a single day that Garmin cannot give.
+func (s *Service) again(err error, p progress) bool {
 	f, ok := errors.AsType[*failure](err)
-	return ok && !f.stop && f.temporary()
+	if err == nil || !ok || f.stop {
+		return err != nil
+	}
+	return p.Tries+1 < maxImportTries || !f.temporary() && !p.Seen
 }
 
 // postpone notes that a kind failed and lets the others go on. A failure that stops all is
 // returned.
-func (s *Service) postpone(ctx context.Context, a account, kind string, cause error, history bool) error {
+func (s *Service) postpone(ctx context.Context, a account, kind string, cause error, seen, history bool) error {
 	f, ok := errors.AsType[*failure](cause)
 	if !ok || f.stop {
 		return cause
 	}
-	at, tries := time.Now().Add(refusedPause), 0
-	if f.temporary() {
-		if at = time.Now().Add(retryAfter); history {
-			tries = 1
-		}
+	wait, tries := retryAfter, 0
+	switch {
+	case history && (seen || f.temporary()):
+		tries = 1
+	case f.temporary():
+	case seen:
+		wait = 24 * time.Hour
+	default:
+		wait = refusedPause
 	}
 	return s.inTenant(ctx, a.tenant, func(tx pgx.Tx) error {
 		_, err := tx.Exec(ctx, `INSERT INTO garmin_kind AS k (tenant_id, kind, next_at, tries, problem) VALUES ($1, $2, $3, $4, $5)
 			ON CONFLICT (tenant_id, kind) DO UPDATE SET next_at = excluded.next_at, tries = k.tries + excluded.tries, problem = excluded.problem`,
-			a.tenant, kind, at, tries, f.code)
+			a.tenant, kind, time.Now().Add(wait), tries, f.code)
 		return err
 	})
 }
 
-// ask fetches one kind for some days, newest first, and stores what is new. It returns
-// whether there was any data.
-func (s *Service) ask(ctx context.Context, a account, m more, p progress, first, last time.Time) (seen bool, err error) {
-	for to := last; !to.Before(first); to = to.AddDate(0, 0, -m.days) {
-		from := to.AddDate(0, 0, 1-m.days)
-		if from.Before(first) {
-			from = first
+// ofActivities asks for what the list of activities does not have, newest first. An activity
+// that changed is asked again. It returns false if nothing is left.
+func (s *Service) ofActivities(ctx context.Context, a account, m more, p progress) (left bool, err error) {
+	type todo struct {
+		ID  string
+		Sum []byte
+	}
+	var list []todo
+	marker := m.kind + "-of" // the state of the activity for which this was asked
+	err = s.inTenant(ctx, a.tenant, func(tx pgx.Tx) error {
+		rows, _ := tx.Query(ctx, `SELECT l.subject, l.sha256 FROM garmin_answer l WHERE l.kind = $1 AND l.subject ~ '^[0-9]{1,18}$' AND NOT EXISTS (
+				SELECT FROM garmin_answer d WHERE d.tenant_id = l.tenant_id AND d.kind = $2 AND d.subject = l.subject AND d.sha256 = l.sha256)
+			ORDER BY l.subject::bigint DESC LIMIT 20`, kindActivity, marker)
+		list, err = pgx.CollectRows(rows, pgx.RowToStructByPos[todo])
+		return err
+	})
+	if err != nil || len(list) == 0 {
+		return false, err
+	}
+	for _, x := range list {
+		seen, err := s.ofActivity(ctx, a, m, x.ID)
+		if s.again(err, p) {
+			return true, s.postpone(ctx, a, m.kind, err, p.Seen, true)
 		}
-		subject := from.Format(time.DateOnly)
-		if m.days > 1 {
-			subject += ".." + to.Format(time.DateOnly)
+		if err != nil {
+			slog.Warn("garmin did not give one kind of data for an activity", "tenant", a.tenant, "kind", m.kind)
 		}
-		path, query := m.path(from.Format(time.DateOnly), to.Format(time.DateOnly))
+		if err := s.remember(ctx, a.tenant, marker, x.ID, x.Sum); err != nil {
+			return false, err
+		}
+		p.Seen, p.Tries = p.Seen || seen, 0
+		err = s.inTenant(ctx, a.tenant, func(tx pgx.Tx) error {
+			_, err := tx.Exec(ctx, `INSERT INTO garmin_kind (tenant_id, kind, asked_at, seen) VALUES ($1, $2, now(), $3)
+				ON CONFLICT (tenant_id, kind) DO UPDATE SET asked_at = now(), seen = excluded.seen, tries = 0, problem = NULL`, a.tenant, m.kind, p.Seen)
+			return err
+		})
+		if err != nil {
+			return false, err
+		}
+	}
+	return true, nil
+}
+
+// ofActivity stores the answers for one activity and its parts. The parts of a multisport
+// activity, such as the swim of a triathlon, are not in the list.
+func (s *Service) ofActivity(ctx context.Context, a account, m more, id string) (seen bool, err error) {
+	ids := []string{id}
+	for i := 0; i < len(ids); i++ {
 		if err := s.hold(ctx); err != nil {
 			return seen, err
 		}
-		body, missing, err := s.client.find(ctx, a.tenant, a.key, path, query)
+		path, query := m.path(ids[i], "", "")
+		body, err := s.client.get(ctx, a.tenant, a.key, path, query)
 		if err != nil {
 			return seen, err
-		}
-		// For a day, 404 can mean that there is nothing. For weeks without a single answer so
-		// far it more likely means that the address is wrong or not for this account.
-		if missing && m.days > 1 && !p.Seen && !seen {
-			return seen, &failure{code: "http_404", status: http.StatusNotFound}
 		}
 		if empty(body) {
 			continue
 		}
-		var o outcome
-		if err := s.receive(ctx, a.tenant, &o, m.kind, subject, body); err != nil {
+		seen = true
+		if err := s.receive(ctx, a.tenant, &outcome{}, m.kind, ids[i], body); err != nil {
 			return seen, err
 		}
-		if m.shown {
-			b, err := parse(ingest.Message{Kind: m.kind, Subject: subject, Body: body})
-			seen = seen || err == nil && len(b.Readings) > 0
-		} else {
-			seen = true
+		var parent struct {
+			Metadata struct {
+				Children []int64 `json:"childIds"`
+			} `json:"metadataDTO"`
+		}
+		if i == 0 && json.Unmarshal(body, &parent) == nil {
+			for _, child := range parent.Metadata.Children {
+				ids = append(ids, strconv.FormatInt(child, 10))
+			}
 		}
 	}
 	return seen, nil
+}
+
+// ask fetches one kind with a single request and stores the answer if it is new. It returns
+// whether there was any data.
+func (s *Service) ask(ctx context.Context, a account, m more, p progress, first, last time.Time) (seen bool, err error) {
+	from, to := first.Format(time.DateOnly), last.Format(time.DateOnly)
+	subject := to
+	switch {
+	case m.once:
+		subject = "now"
+	case m.days > 1 && !m.latest:
+		subject = from + ".." + to
+	}
+	if err := s.hold(ctx); err != nil {
+		return false, err
+	}
+	path, query := m.path(from, to, a.today.Format(time.DateOnly))
+	body, missing, err := s.client.find(ctx, a.tenant, a.key, path, query)
+	if err != nil {
+		return false, err
+	}
+	// For a day, 404 can mean that there is nothing. For weeks or a setting without a single
+	// answer so far it more likely means that the address is not for this account.
+	if missing && m.days != 1 && !m.latest && !p.Seen {
+		return false, &failure{code: "http_404", status: http.StatusNotFound}
+	}
+	if empty(body) {
+		return false, nil
+	}
+	if err := s.receive(ctx, a.tenant, &outcome{}, m.kind, subject, body); err != nil {
+		return false, err
+	}
+	if !m.shown {
+		return true, nil
+	}
+	b, err := parse(ingest.Message{Kind: m.kind, Subject: subject, Body: body})
+	return err == nil && len(b.Readings) > 0, nil
 }
 
 // empty reports whether an answer says nothing at all.

@@ -200,14 +200,16 @@ var garminKey = &client{Adapter: garmin.Name, Title: "Garmin Connect", App: "Gar
 		"A browser. The phone needs no other app, and it does not matter which phone you have.",
 	},
 	After: []step{{Title: "Keep it running", Text: []template.HTML{
-		"vitalsink asks Garmin every hour. The last days arrive first, then the history. One year takes about half an hour.",
+		"vitalsink asks Garmin every hour. The last days arrive first, then the history. One year takes about an hour, and what the pages show comes first.",
+		"It fetches everything that a key may read, not only what the pages show: also food, drinks, cycle, blood oxygen, goals, your profile settings and the details of each workout. All of it is protected like the rest, and it is in the file under Settings, Download your data.",
 		"New values come only after your watch has sent them to the Garmin Connect app.",
 		"Garmin ends the key on the day that you chose. The page Devices warns you 14 days before. Then create a new key and enter it above.",
 	}}},
 	Missing: []template.HTML{
 		"When you were in which sleep stage. Garmin gives only how long each one lasted.",
-		"Stress and Body Battery during the day. The average stress of the day arrives.",
-		"Food, water, cycle, fitness age and VO2 max are not fetched.",
+		"Stress during the day. Garmin gives only sums for the day.",
+		"Food, cycle, blood oxygen over the day and some others are kept, but no page shows them yet.",
+		"Training readiness, training status, race predictions and blood pressure. Garmin does not give them to a personal key.",
 		"What you delete at Garmin stays here.",
 	},
 	Help: []template.HTML{

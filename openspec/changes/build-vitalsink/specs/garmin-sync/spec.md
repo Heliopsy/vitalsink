@@ -67,3 +67,45 @@ The system SHALL fetch Garmin's daily VO2 max for the last days and the whole hi
 #### Scenario: Unknown form
 - **WHEN** a value has no day or cannot be right
 - **THEN** the original is kept, the value is left out and counted as unknown
+
+### Requirement: Keep everything the source offers
+The system SHALL fetch every kind of data that Garmin's API description offers to a personal key, for the last days and the whole history, and keep each answer as an original, also where vitalsink has no metric for it. It MAY leave out an address only if its answer is a copy of something that is fetched, and SHALL list it with the reason in the documentation. It SHALL only read from Garmin.
+
+#### Scenario: No metric
+- **WHEN** Garmin answers with food or cycle data
+- **THEN** the original is stored and shown as kept, not shown, and neither the account nor the message shows an error
+
+#### Scenario: Account from before
+- **WHEN** an update adds a kind and the import of the account is over
+- **THEN** the whole history of that kind is fetched
+
+#### Scenario: New data first
+- **WHEN** an hourly sync is due while the history of such a kind is fetched
+- **THEN** the hourly sync goes first, and all together keep to one request per second
+
+#### Scenario: Refused
+- **WHEN** Garmin refuses one kind for this account
+- **THEN** the others go on, the kind is named as not given, and it is asked again after a week
+
+#### Scenario: One bad day
+- **WHEN** Garmin cannot give one day of a kind that otherwise works
+- **THEN** only that day is left out after five tries
+
+#### Scenario: Settings
+- **WHEN** the profile or the heart rate zones have not changed
+- **THEN** they are asked for once a day and not stored again
+
+#### Scenario: Changed workout
+- **WHEN** an activity changes at Garmin
+- **THEN** its details, those of its parts and its planned workout are fetched again
+
+### Requirement: Fitness age
+The system SHALL fetch the fitness age for the last days and the whole history, and date each value by the day on which Garmin calculated it.
+
+#### Scenario: Two forms
+- **WHEN** the answer is a single object or a list
+- **THEN** the value is read in both cases
+
+#### Scenario: No value
+- **WHEN** Garmin has too little data for a fitness age
+- **THEN** nothing is stored as a value and nothing is guessed

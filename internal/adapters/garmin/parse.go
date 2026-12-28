@@ -25,8 +25,10 @@ const (
 	kindActivities = "activities"
 	// The activity from the list as JSON, directly followed by its file as downloaded. They
 	// are one message because a newer version replaces a session as a whole.
-	kindActivity = "activity"
-	kindVO2Max   = "vo2-max"
+	kindActivity   = "activity"
+	kindVO2Max     = "vo2-max"
+	kindFitnessAge = "fitness-age"
+	kindHydration  = "hydration"
 )
 
 // Parser reads all kinds. Garmin does not say when it changed something, so the time of
@@ -51,12 +53,19 @@ func parse(m ingest.Message) (ingest.Batch, error) {
 		err = p.weight(m.Body)
 	case kindVO2Max:
 		err = p.vo2Max(m.Body)
+	case kindFitnessAge:
+		err = p.fitnessAge(m.Body)
+	case kindHydration:
+		err = p.hydration(m.Body)
 	case kindActivities:
 		// Only kept as the original. Each activity in it becomes a message of its own.
 	case kindActivity:
 		err = p.activity(m.Body)
 	default:
-		err = errors.New("unknown kind of message")
+		if !kept(m.Kind) {
+			err = errors.New("unknown kind of message")
+		}
+		p.unknown[m.Kind]++ // no page has it yet, but the original is there
 	}
 	if err != nil {
 		return ingest.Batch{}, err
@@ -356,11 +365,59 @@ func (p *parser) vo2Max(body []byte) error {
 			case *value > 120: // more than any person was ever measured with
 				p.unknown["vo2 max out of range"]++
 			default:
-				p.daily("vo2-max", sport.metric, "mL/kg/min", value, v.Day)
+				p.daily(kindVO2Max, sport.metric, "mL/kg/min", value, v.Day)
 			}
 		}
 		if len(d) > 0 && d["generic"] == nil && d["cycling"] == nil && d["rowing"] == nil {
 			p.unknown["vo2 max of another form"]++
+		}
+	}
+	return nil
+}
+
+// fitnessAge reads one value, the last one before the day that was asked for. Garmin's
+// description says that it is a list, but real answers are not.
+func (p *parser) fitnessAge(body []byte) error {
+	type age struct {
+		Age     *float64 `json:"fitnessAge"`
+		Updated stamp    `json:"lastUpdated"`
+	}
+	var list []age
+	if json.Unmarshal(body, &list) != nil {
+		var one age
+		if err := decode(body, &one); err != nil {
+			return err
+		}
+		list = append(list, one)
+	}
+	for _, a := range list {
+		switch v := positive(a.Age); {
+		case v == nil: // too little data, Garmin says why in invalidReason
+		case a.Updated.IsZero():
+			p.unknown["fitness age without a day"]++
+		case *v > 120:
+			p.unknown["fitness age out of range"]++
+		default:
+			p.daily(kindFitnessAge, "fitness_age", "years", v, calendarDay(a.Updated.Format(time.DateOnly)))
+		}
+	}
+	return nil
+}
+
+func (p *parser) hydration(body []byte) error {
+	var days []struct {
+		Day   calendarDay `json:"calendarDate"`
+		Drunk *float64    `json:"valueInML"`
+	}
+	if err := decode(body, &days); err != nil {
+		return err
+	}
+	for _, d := range days {
+		// Zero is what somebody has who does not write it down.
+		if v := positive(d.Drunk); v != nil && d.Day == "" {
+			p.unknown["drinks without a day"]++
+		} else {
+			p.daily(kindHydration, "hydration", "mL", v, d.Day)
 		}
 	}
 	return nil

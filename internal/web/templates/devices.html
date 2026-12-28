@@ -45,7 +45,7 @@
 <div class="what"><strong>Garmin</strong><span class="hint">Garmin Connect, with your key</span></div>
 <div class="when">{{if .LastData}}<strong>{{.Since}}</strong><span class="hint">fetched {{.LastData}}</span><span class="hint">stored: {{.Size}}</span>{{else}}<strong class="none">No data yet</strong><span class="hint">the first fetch takes up to 5 minutes</span>{{end}}</div>
 {{range .Warnings}}<p class="warning">{{.}}</p>{{end}}
-<p class="hint full">History: {{.History}}. Key ends on {{.KeyEnds}}.</p>
+<p class="hint full">History: {{.History}}. Key ends on {{.KeyEnds}}.{{with .Refused}} Garmin does not give for this account: {{.}}. That is no fault.{{end}}</p>
 <div class="acts">{{if .Due}}<span class="hint">Fetching now or within 5 minutes</span>{{else}}<form method="post" action="/devices/garmin/fetch"><button class="quiet">Fetch now</button></form>{{end}}
 {{if .Warnings}}<a href="/devices/history?show=problems">See what failed</a>{{end}}
 <a href="/devices/connect/garmin/key">New key</a>

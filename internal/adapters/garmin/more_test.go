@@ -1,9 +1,15 @@
 package garmin
 
 import (
+	"context"
 	"fmt"
 	"net/http"
+	"slices"
+	"strings"
 	"testing"
+	"time"
+
+	"github.com/jackc/pgx/v5"
 )
 
 func (w *world) more(t *testing.T) {
@@ -124,7 +130,7 @@ func TestFaultsOfOneKind(t *testing.T) {
 	w.exec(t, "UPDATE garmin_account SET import_done = true, imported_from = imported_from - 28")
 	w.statuses[vo2Path(31, 4)] = 500
 	for try := range maxImportTries {
-		w.want(t, "0", "SELECT count(*) FROM garmin_kind WHERE done")
+		w.want(t, "0", "SELECT count(*) FROM garmin_kind WHERE done AND kind = 'vo2-max'")
 		w.retry(t)
 		w.more(t)
 		if try < maxImportTries-1 {
@@ -160,6 +166,174 @@ func TestVO2MaxForms(t *testing.T) {
 			got += fmt.Sprintf("%s=%g", r.Metric, r.Value)
 			if r.Start.Format("2006-01-02 15:04") != "2026-03-10 12:00" || r.OffsetMinutes == nil || *r.OffsetMinutes != 0 {
 				t.Errorf("%s: at %v", body, r.Start)
+			}
+		}
+		for k := range b.Unknown {
+			got += "?" + k
+		}
+		if got != want {
+			t.Errorf("%s: got %q, want %q", body, got, want)
+		}
+	}
+}
+
+// everything lets the fake answer all that it has no body for, except the kinds in without.
+func (w *world) everything(without ...string) {
+	w.set(func() {
+		w.other = func(path string) string {
+			for _, prefix := range without {
+				if strings.HasPrefix(path, prefix) {
+					return ""
+				}
+			}
+			switch {
+			case strings.HasPrefix(path, "/activitylist-service"), strings.HasPrefix(path, "/download-service"), strings.HasPrefix(path, "/metrics-service"),
+				strings.HasPrefix(path, "/usersummary-service/stats/hydration"):
+				return "[]"
+			case strings.HasPrefix(path, "/activity-service/activity/7") && !strings.HasSuffix(path, "/workouts"):
+				return `{"activityId":7,"metadataDTO":{"childIds":[8]}}`
+			}
+			return `{"synthetic":"` + path + `"}`
+		}
+	})
+}
+
+// spec: garmin-sync/Keep everything the source offers
+func TestEveryKindIsFetchedAndKept(t *testing.T) {
+	w := setup(t)
+	w.connect(t, "anna", keyA)
+	w.everything()
+	w.bodies[activitiesPath(3, 0)] = activityBody(7, 1, 5000)
+	w.bodies[filePath(7)] = "a file"
+	w.bodies[vo2Path(3, 0)] = vo2Body(1, "48.3", "")
+	w.bodies["/usersummary-service/stats/hydration/daily/"+day(3)+"/"+day(0)] = `[{"calendarDate":"` + day(1) + `","valueInML":1500.0,"goalInML":2000.0}]`
+	w.sync(t)
+	w.more(t)
+	w.want(t, "4", "SELECT count(*) FROM raw_message WHERE kind ~ 'activity-[dw]|food'") // no history yet, only the last days of food
+	w.exec(t, "UPDATE garmin_account SET import_done = true, imported_from = imported_from - 40")
+	w.more(t)
+
+	rows, err := w.admin.Query(t.Context(), "SELECT DISTINCT kind FROM raw_message")
+	if err != nil {
+		t.Fatal(err)
+	}
+	stored, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, kind := range Kinds() {
+		if !slices.Contains(stored, kind) {
+			t.Errorf("%s is not stored", kind)
+		}
+	}
+	if len(stored) != len(Kinds()) {
+		t.Errorf("unlisted kinds in %v", stored)
+	}
+	w.want(t, "0", "SELECT count(*) FROM raw_message WHERE status <> 'parsed' OR subject IS NULL OR rejected > 0")
+	w.want(t, "true", "SELECT last_error IS NULL AND last_success_at IS NOT NULL FROM garmin_account")
+	w.want(t, "0", "SELECT count(*) FROM garmin_kind WHERE problem IS NOT NULL")
+	w.want(t, "44", "SELECT count(DISTINCT subject) FROM raw_message WHERE kind = 'food'") // each day once
+	w.want(t, "7 8", "SELECT string_agg(subject, ' ' ORDER BY subject) FROM raw_message WHERE kind = 'activity-detail'")
+	w.want(t, "1500", "SELECT value FROM reading JOIN metric m ON m.id = metric_id WHERE name = 'hydration'")
+	if list, err := Accounts(t.Context(), w.admin); err != nil || !list[0].MoreDone || len(list[0].Refused) != 0 {
+		t.Error(list, err)
+	}
+	for _, path := range w.asked {
+		if strings.Contains(path, "activity-service/activity/8/") {
+			t.Error("asked for the plan of a part")
+		}
+	}
+
+	// Nothing changed, so nothing is asked again but the last days, and nothing is stored.
+	w.want(t, "0", "SELECT count(*) FROM garmin_kind WHERE kind = 'profile' AND next_at > now()")
+	count := "SELECT count(*) FROM raw_message"
+	var before string
+	if err := w.admin.QueryRow(t.Context(), "SELECT ("+count+")::text").Scan(&before); err != nil {
+		t.Fatal(err)
+	}
+	w.sync(t)
+	w.reset()
+	w.more(t)
+	w.want(t, before, count)
+	if n := w.count("/"); n != 4*4+7 { // four kinds per day, and six for many days with the latest value
+		t.Errorf("%d requests: %v", n, w.asked)
+	}
+	// An activity that was edited is asked again, with its parts.
+	w.set(func() { w.bodies[activitiesPath(3, 0)] = activityBody(7, 1, 5100) })
+	w.sync(t)
+	w.reset()
+	w.more(t)
+	if n := w.count("/activity-service"); n != 3 {
+		t.Errorf("%d requests for a changed activity", n)
+	}
+	// The next day, settings are asked again and stored only if they changed.
+	if _, err := w.owner.Exec(t.Context(), "UPDATE garmin_kind SET asked_to = asked_to - 1 WHERE kind IN ('profile', 'heart-rate-zones', 'activity-types')"); err != nil {
+		t.Fatal(err)
+	}
+	w.set(func() { w.bodies["/userprofile-service/userprofile/settings"] = `{"measurementSystem":"metric"}` })
+	w.more(t)
+	w.want(t, "2 1", "SELECT count(*) FILTER (WHERE kind = 'profile') || ' ' || count(*) FILTER (WHERE kind = 'heart-rate-zones') FROM raw_message")
+}
+
+// spec: garmin-sync/Keep everything the source offers
+func TestRefusedKindsAreNamedAndTheOthersGoOn(t *testing.T) {
+	w := setup(t)
+	w.connect(t, "anna", keyA)
+	w.everything()
+	w.statuses["/nutrition-service"], w.statuses["/periodichealth-service"] = 403, 400
+	w.sync(t)
+	w.exec(t, "UPDATE garmin_account SET import_done = true, imported_from = imported_from - 10")
+	w.more(t)
+	if n, m := w.count("/nutrition-service"), w.count("/periodichealth-service"); n != 1 || m != 2 {
+		t.Errorf("asked %d and %d times", n, m)
+	}
+	list, err := Accounts(t.Context(), w.admin)
+	if err != nil || !list[0].MoreDone || strings.Join(list[0].Refused, ", ") != "cycle, cycle diary, food" || list[0].LastError != "" {
+		t.Error(list, err)
+	}
+	// It worked for some days. Then a day that Garmin cannot give is left out in the end.
+	w.set(func() {
+		delete(w.statuses, "/nutrition-service")
+		w.statuses["/nutrition-service/food/logs/"+day(8)] = 400
+	})
+	for range maxImportTries {
+		w.want(t, "false", "SELECT done FROM garmin_kind WHERE kind = 'food'")
+		w.retry(t)
+		w.more(t)
+	}
+	w.want(t, "true", "SELECT done FROM garmin_kind WHERE kind = 'food'")
+	w.want(t, "13", "SELECT count(*) FROM raw_message WHERE kind = 'food'") // all days but one
+}
+
+// spec: garmin-sync/Keep everything the source offers
+func TestTheHourlySyncGoesFirst(t *testing.T) {
+	w := setup(t)
+	w.connect(t, "anna", keyA)
+	w.sync(t)
+	w.exec(t, "UPDATE garmin_account SET next_sync_at = now()")
+	w.reset()
+	ctx, cancel := context.WithTimeout(t.Context(), time.Second)
+	defer cancel()
+	if err := w.service.More(ctx); err == nil || w.count("/") != 0 {
+		t.Errorf("%d requests before the sync that is due, %v", w.count("/"), err)
+	}
+}
+
+// spec: garmin-sync/Fitness age
+func TestFitnessAgeForms(t *testing.T) {
+	const good = `{"chronologicalAge":40,"fitnessAge":33.41,"achievableFitnessAge":31.0,"lastUpdated":"2026-03-10T05:12:44.0"}`
+	for body, want := range map[string]string{
+		good: "33.41", "[" + good + "]": "33.41", `[]`: "", `{}`: "",
+		`{"invalidReason":"NOT_ENOUGH_DATA","fitnessAge":null}`: "",
+		`{"fitnessAge":33.4}`: "?fitness age without a day",
+		`{"fitnessAge":3341,"lastUpdated":"2026-03-10T05:12:44"}`: "?fitness age out of range",
+	} {
+		b := parsed(t, kindFitnessAge, body)
+		got := ""
+		for _, r := range b.Readings {
+			got += fmt.Sprint(r.Value)
+			if r.Metric != "fitness_age" || r.ID != "fitness-age:2026-03-10" {
+				t.Errorf("%s: %s of %s", body, r.Metric, r.ID)
 			}
 		}
 		for k := range b.Unknown {

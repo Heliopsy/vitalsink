@@ -40,6 +40,7 @@ type fake struct {
 	asked    []string
 	at       []time.Time
 	hook     func(path string)
+	other    func(path string) string // for all that has no body
 }
 
 func (f *fake) RoundTrip(r *http.Request) (*http.Response, error) {
@@ -67,6 +68,8 @@ func (f *fake) RoundTrip(r *http.Request) (*http.Response, error) {
 		status = http.StatusUnauthorized
 	} else if b, ok := f.bodies[path]; ok {
 		status, body = http.StatusOK, b
+	} else if f.other != nil {
+		status, body = http.StatusOK, f.other(path)
 	}
 	for prefix, s := range f.statuses {
 		if strings.HasPrefix(path, prefix) {

@@ -7,6 +7,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
@@ -154,18 +155,35 @@ type Account struct {
 	Paused                     bool
 	ImportedFrom               time.Time
 	ImportDone                 bool
-	Due                        bool // the next sync waits for its turn or is running
+	MoreDone                   bool     // the history of all other kinds is complete too
+	Refused                    []string // kinds that Garmin does not give, by name
+	Due                        bool     // the next sync waits for its turn or is running
 }
 
 // Accounts lists the connections of everybody for the operator, or of one tenant inside its
 // transaction.
 func Accounts(ctx context.Context, pool db.DB) ([]Account, error) {
+	var history []string
+	for _, m := range moreKinds {
+		if !m.activity { // these come before the last ones of the others
+			history = append(history, m.kind)
+		}
+	}
 	rows, err := pool.Query(ctx, `SELECT t.name, a.key_expires_at, a.last_success_at, a.last_error_at,
 			coalesce(a.last_error, ''), a.paused, a.imported_from, a.import_done,
+			(SELECT count(*) FROM garmin_kind k WHERE k.tenant_id = a.tenant_id AND k.kind = ANY($1) AND (k.done OR k.problem ~ '^http_4')) = cardinality($1::text[]),
+			coalesce((SELECT array_agg(k.kind) FROM garmin_kind k WHERE k.tenant_id = a.tenant_id AND k.problem ~ '^http_4'), '{}'),
 			NOT a.paused AND a.next_sync_at <= now()
-		FROM garmin_account a JOIN tenant t ON t.id = a.tenant_id ORDER BY t.name`)
+		FROM garmin_account a JOIN tenant t ON t.id = a.tenant_id ORDER BY t.name`, history)
 	if err != nil {
 		return nil, err
 	}
-	return pgx.CollectRows(rows, pgx.RowToStructByPos[Account])
+	list, err := pgx.CollectRows(rows, pgx.RowToStructByPos[Account])
+	for _, a := range list {
+		for i, kind := range a.Refused {
+			a.Refused[i] = nameOf(kind)
+		}
+		slices.Sort(a.Refused)
+	}
+	return list, err
 }

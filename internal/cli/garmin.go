@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -167,13 +168,19 @@ func printGarmin(ctx context.Context, pool *pgxpool.Pool, out io.Writer) error {
 			state = "paused"
 		}
 		if a.ImportDone {
-			history = "complete"
+			history = "complete, other kinds going on"
+			if a.MoreDone {
+				history = "complete"
+			}
 		}
 		if code == "" {
 			code = "-"
 		}
 		rows = append(rows, []string{a.Tenant, state, a.KeyExpiresAt.UTC().Format(time.DateOnly),
 			moment(a.LastSuccessAt), moment(a.LastErrorAt), code, history})
+		if len(a.Refused) > 0 {
+			warnings += fmt.Sprintf("Garmin does not give %s: %s. That is no fault, and it is asked again every week.\n", a.Tenant, strings.Join(a.Refused, ", "))
+		}
 		left := time.Until(a.KeyExpiresAt)
 		switch {
 		case left <= 0:
