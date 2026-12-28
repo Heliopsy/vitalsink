@@ -2,7 +2,7 @@
 
 Pages for people, on the same address as the uploads: look after devices, settings and people in the browser. Everything also works without JavaScript.
 
-**State:** tested in a browser with invented data at 360 and 1280 pixels width, in light and dark mode. The QR codes were read with a decoder, not with a phone. Garmin was tested with invented answers only.
+**State:** tested in a browser with invented data at 360 to 1920 pixels width, in light and dark mode. The QR codes were read with a decoder, not with a phone. Garmin was tested with invented answers only.
 
 ## First sign-in
 
@@ -46,6 +46,30 @@ just admin web admin ben on
 ```
 
 A new person also needs `just admin dashboards sync` for Grafana.
+
+## Health pages
+
+**Any day:** the arrows on **Today** lead to the day before and after, and `/?day=2026-12-20` opens a day directly. An earlier day is compared only with the 30 days before it. Trends and links are kept for the present only, so an earlier day does not show them. A date that is wrong or in the future opens today.
+
+**The week at a glance:** the last 7 full days against the 7 before, as the average of the days with data. Below 4 days with data on one side nothing is compared. A day without a workout counts as a day without training if a device was used, otherwise as unknown.
+
+**Values that move together:** the [links](insights.md#links) with their number of days. A pattern is called weak below a correlation of 0.3, moderate below 0.5 and strong from there on. These words are a convention.
+
+**Training days:** each day of the period leads to that day. Larger marks mean longer training.
+
+### The sentence at the top
+
+Each page opens with one sentence from your own data. The rules are fixed, and with too little data there is none.
+
+| Page | Compares | Needs |
+|---|---|---|
+| Today | The last night with its [normal range](insights.md#normal-range). Without a night, the steps of yesterday | A normal range |
+| Heart | The middle resting pulse of the last 7 days with the normal range from before | 4 of 7 days |
+| Sleep | The last 7 nights with your sleep target, or with the week before if that insight is off | 5 of 7 nights, or 4 in both weeks |
+| Activity | Days with training in the last 7, and steps with the week before | 1 workout, or 4 days in both weeks |
+| Body | The [trend](insights.md#trend) of the weight, otherwise the latest weight with its normal range | A weight in the last 7 days |
+
+Differences too small to matter count as the same: 10 minutes of sleep, 5% of the steps, 2 beats per minute, half a kilogram. These limits are our choice.
 
 ## Security
 

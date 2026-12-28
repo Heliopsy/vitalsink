@@ -14,7 +14,7 @@ import (
 const (
 	plotHeight  = 176.0
 	sparkHeight = 52.0
-	plotTop     = 10.0 // room for the highest mark and its label
+	plotTop     = 18.0 // room for the highest mark and its label
 	axisHeight  = 24.0
 )
 
@@ -77,6 +77,7 @@ type chart struct {
 	Bars             []box
 	Bands, Lines     []path
 	Dots             []dot
+	Marks            []mark
 	Target           *gridLine
 	Legend           []legend
 	Columns          []legend
@@ -92,6 +93,7 @@ type (
 	box       struct{ X, Width, Y, Height, Class string }
 	path      struct{ Class, D string }
 	dot       struct{ X, Y, Class string }
+	mark      struct{ X, Y, Anchor, Text, Class string } // words beside their place
 	legend    struct{ Class, Text string }
 	tableRow  struct {
 		Slot  int
@@ -222,7 +224,13 @@ func (p plot) draw() *chart {
 	middle := func(i int) float64 { return (float64(i) + 0.5) / n }
 	c := &chart{Title: p.Title, Hue: p.Hue, Kind: p.Kind, Height: p.Height, Full: p.Height + axisHeight, Slots: len(p.Slots)}
 
-	for v := from; v <= to+step/2; v += step {
+	// The limits stay close to the values, but more than four numbers are only noise.
+	first, every := from, step
+	if (to-from)/step > 3.5 {
+		every = 2 * step
+		first = math.Ceil(from/every-1e-9)*every + 0 // plus 0 turns -0 into 0
+	}
+	for v := first; v <= to+step/2; v += every {
 		c.Grid = append(c.Grid, gridLine{px(y(v)), px(y(v) + 4), p.Axis(v, to)})
 	}
 	for _, t := range p.Ticks {
@@ -241,8 +249,17 @@ func (p plot) draw() *chart {
 			i++
 		}
 		if i-start >= max(p.Gap, 1) && !p.Slots[start].Today {
-			c.Missing = true
-			c.Shaded = append(c.Shaded, box{X: percent(float64(start) / n), Width: percent(float64(i-start) / n)})
+			b := box{X: percent(float64(start) / n), Width: percent(float64(i-start) / n)}
+			if part := float64(i-start) / n; part > 0.3 {
+				// So large that a shade would be the loudest thing in the picture. Words are calmer.
+				b.Class = "long"
+				if p.Height == plotHeight {
+					c.Marks = append(c.Marks, mark{percent(float64(start+i) / 2 / n), px(p.Height / 2), "middle", "No data", "quiet"})
+				}
+			} else {
+				c.Missing = true
+			}
+			c.Shaded = append(c.Shaded, b)
 		}
 	}
 
@@ -280,11 +297,49 @@ func (p plot) draw() *chart {
 			c.addDots(p.Series[0].Values, p.Series[0].Class, y, middle)
 		}
 	}
+	if p.Height == plotHeight {
+		p.mark(c, y, middle)
+	}
 	if p.Target > 0 {
 		c.Target = &gridLine{px(y(p.Target)), px(y(p.Target) - 5), p.TargetName + " " + p.Format(p.Target)}
 	}
 	p.table(c)
 	return c
+}
+
+// mark writes one value into the picture: the last one of a line, the highest of bars.
+func (p *plot) mark(c *chart, y func(float64) float64, x func(int) float64) {
+	if p.Kind == "range" || p.Kind == "bars" && len(p.Series) > 1 {
+		return
+	}
+	at, from := -1, p.Series[len(p.Series)-1].Values
+	for i, v := range from {
+		if !missing(v) && (p.Kind != "bars" || v > 0 && !p.Slots[i].Partial && (at < 0 || v > from[at])) {
+			at = i
+		}
+	}
+	if at < 0 {
+		return
+	}
+	m := mark{percent(x(at)), px(y(from[at]) - 8), "middle", strings.TrimSuffix(p.Format(from[at]), p.Unit), "direct"}
+	// A line that comes from above would run through the label.
+	if p.Kind != "bars" {
+		in := days{}
+		for i := max(at-1-len(from)/12, 0); i < at; i++ {
+			if !missing(from[i]) {
+				in[i] = figure{Value: from[i]}
+			}
+		}
+		if below := y(from[at]) + 19; len(in) > 0 && below < p.Height && y(mean(in.window(0, at))) < y(from[at]) {
+			m.Y = px(below)
+		}
+	}
+	if x(at) > 0.92 {
+		m.X, m.Anchor = "100%", "end"
+	} else if x(at) < 0.08 {
+		m.X, m.Anchor = "0", "start"
+	}
+	c.Marks = append(c.Marks, m)
 }
 
 func (p *plot) partial(i int) string {
@@ -419,8 +474,11 @@ func (p *plot) table(c *chart) {
 	stacked := p.Kind == "bars" && len(p.Series) > 1
 	if len(p.Series) > 1 || (p.Kind == "line" && p.Low != nil) || (p.Kind == "range" && len(p.Series) > 0) {
 		c.Legend = c.Columns
+		// The title says what the only line or bar is.
 		if p.Kind == "range" {
-			c.Legend = append([]legend{{"s1", p.RangeName}}, c.Columns[:len(p.Series)]...)
+			c.Legend = c.Columns[:len(p.Series)]
+		} else if len(p.Series) == 1 {
+			c.Legend = c.Columns[1:]
 		}
 	}
 	if stacked {

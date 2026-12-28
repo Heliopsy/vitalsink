@@ -1,10 +1,18 @@
 {{define "head"}}{{template "health-head"}}{{end}}
-{{define "content"}}{{with .Data}}<header class="page"><h1>Activity</h1></header>
-{{template "periods" .Period}}
+{{define "content"}}{{template "lead" .}}{{with .Data}}
+{{if .Any}}{{template "periods" .Period}}{{end}}
+{{with .Calendar}}<section class="card hero training{{if .Large}} beside{{end}} c-activity">
+<header><h2>Training days</h2><p class="figure"><span class="value">{{.Headline.Value}}</span> <span class="hint">{{.Headline.Text}}</span></p>
+<ul class="legend sizes"><li><i class="day-mark long"></i>1 hour or more</li><li><i class="day-mark middle"></i>30 to 59 min</li><li><i class="day-mark short"></i>Shorter</li><li><i class="day-mark rest"></i>No training</li><li><i class="day-mark off"></i>No data</li></ul></header>
+<div class="calendar{{if .Large}} large{{end}}">
+{{if .Large}}<p class="weekdays" aria-hidden="true"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span></p>{{end}}
+{{$large := .Large}}{{range .Groups}}<section><h3{{if $large}} class="hidden"{{end}}>{{.Name}}</h3><ol class="after-{{.Offset}}">{{range .Days}}<li><a href="{{.Address}}" aria-label="{{.Label}}"{{if .Today}} class="now-day" aria-current="date"{{end}}>{{if $large}}<span>{{.Number}}</span>{{end}}<i class="day-mark {{.Class}}"></i></a></li>{{end}}</ol></section>{{end}}
+</div>
+<p class="hint about">Choose a day to see all of it.</p>
+</section>{{end}}
 {{template "charts" .}}
-{{with .Workouts}}{{if .Rows}}<section class="card c-activity" id="workouts"><h2>Workouts</h2>
-<ul class="workouts">{{range .Rows}}<li><span class="chip">{{template "icon" .Icon}}</span><div class="what"><a href="{{.Address}}">{{.Name}}</a><span class="hint">{{.When}}</span></div>
-<dl><div><dt>Time</dt><dd>{{.Time}}</dd></div>{{with .Distance}}<div><dt>Distance</dt><dd>{{.}}</dd></div>{{end}}{{with .Pulse}}<div class="pulse"><dt>Average pulse</dt><dd>{{.}}</dd></div>{{end}}</dl></li>{{end}}</ul>
+{{with .Workouts}}{{if .Rows}}<section class="block c-activity" id="workouts"><h2>Workouts</h2>
+{{template "workout-rows" .Rows}}
 {{if or .Newer .Older}}<nav class="row" aria-label="More workouts">{{with .Newer}}<a href="{{.}}">Newer</a>{{end}}<span class="hint">{{.First}} to {{.Last}} of {{.Total}}</span>{{with .Older}}<a href="{{.}}">Older</a>{{end}}</nav>{{end}}
 </section>{{end}}{{end}}
 {{end}}{{end}}

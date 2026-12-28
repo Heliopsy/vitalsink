@@ -87,3 +87,30 @@ for (const plot of document.querySelectorAll(".plot")) {
     show(to);
   });
 }
+
+// The calendar is one stop for the Tab key, and arrows go from day to day like in any other
+// calendar. The line below it says what the day under the pointer or the focus was.
+for (const calendar of document.querySelectorAll(".calendar")) {
+  const days = [...calendar.querySelectorAll("a")];
+  const about = calendar.parentElement.querySelector(".about");
+  const hint = about.textContent;
+  about.setAttribute("aria-hidden", "true"); // the link itself has the same words
+  days.forEach((d, i) => { d.tabIndex = i === days.length - 1 ? 0 : -1; });
+  const say = (e) => {
+    const day = e.target.closest?.("a");
+    about.textContent = day ? day.getAttribute("aria-label") : hint;
+  };
+  calendar.addEventListener("pointerover", say);
+  calendar.addEventListener("focusin", (e) => {
+    for (const d of days) d.tabIndex = d === e.target ? 0 : -1;
+    say(e);
+  });
+  calendar.addEventListener("pointerleave", () => { about.textContent = hint; });
+  calendar.addEventListener("keydown", (e) => {
+    const at = days.indexOf(e.target);
+    const to = { ArrowLeft: at - 1, ArrowRight: at + 1, ArrowUp: at - 7, ArrowDown: at + 7, Home: 0, End: days.length - 1 }[e.key];
+    if (at < 0 || to === undefined) return;
+    e.preventDefault();
+    days[Math.max(0, Math.min(days.length - 1, to))].focus();
+  });
+}
