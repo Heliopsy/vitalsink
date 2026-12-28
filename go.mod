@@ -12,6 +12,7 @@ require (
 	github.com/riverqueue/river/rivertype v0.51.3
 	go.temporal.io/api v1.64.6
 	go.temporal.io/sdk v1.53.0
+	golang.org/x/image v0.49.0
 	golang.org/x/oauth2 v0.38.0
 	golang.org/x/sys v0.51.0
 	golang.org/x/term v0.49.0
