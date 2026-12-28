@@ -4,25 +4,32 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f6f2ea" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#16130f" media="(prefers-color-scheme: dark)">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="vitalsink">
+<meta name="format-detection" content="telephone=no">
 <title>{{.Title}} · vitalsink</title>
 <link rel="icon" href="{{asset "icon.svg"}}" type="image/svg+xml">
+<link rel="apple-touch-icon" href="{{asset "icon-180.png"}}">
+<link rel="manifest" href="/manifest.webmanifest">
 <link rel="stylesheet" href="{{asset "app.css"}}">
 <script src="{{asset "app.js"}}" defer></script>
 {{block "head" .}}{{end}}
 </head>
-<body{{if .Visitor}} class="in"{{end}}>
+<body class="{{if .Visitor}}in {{end}}p-{{.Page}}">
 <a class="skip" href="#main">Skip to the content</a>
 {{with .Visitor}}<header class="top">
-<a class="brand" href="/"><img src="{{asset "icon.svg"}}" width="26" height="26" alt="">vitalsink</a>
+<a class="brand" href="/"><img src="{{asset "icon.svg"}}" width="30" height="30" alt="">vitalsink</a>
 {{/* The first five are the health pages. On phones they are a bar at the bottom. */}}
 <nav class="tabs" aria-label="Main">{{range $i, $l := .Links}}{{if lt $i 5}}<a href="{{.Address}}"{{if or (eq .Page $.Page) (and (eq .Page "activity") (eq $.Page "workout"))}} aria-current="page"{{end}}>{{template "icon" .Page}}<span>{{.Text}}</span></a>{{end}}{{end}}</nav>
-<details class="menu"><summary><span class="who">{{.Name}}</span></summary>
-<div><nav aria-label="Manage">{{range $i, $l := .Links}}{{if ge $i 5}}<a href="{{.Address}}"{{if eq .Page $.Page}} aria-current="page"{{end}}>{{.Text}}</a>{{end}}{{end}}</nav>
-<form method="post" action="/logout"><button class="quiet">Sign out</button></form></div></details>
+<details class="menu"><summary aria-label="Account of {{.Name}}"><span class="initial" aria-hidden="true">{{printf "%.1s" .Name}}</span><span class="who">{{.Name}}</span></summary>
+<div><nav aria-label="Manage">{{range $i, $l := .Links}}{{if ge $i 5}}<a href="{{.Address}}"{{if eq .Page $.Page}} aria-current="page"{{end}}>{{template "icon" .Page}}{{.Text}}</a>{{end}}{{end}}</nav>
+<form method="post" action="/logout"><button>{{template "icon" "out"}}Sign out</button></form></div></details>
 </header>{{end}}
 <main id="main">
 {{with .Notice}}<p class="notice" role="status">{{.}}</p>{{end}}
-{{with .Error}}<p class="error" role="alert">{{.}}</p>{{end}}
+{{if and (ne .Page "error") (ne .Page "login")}}{{with .Error}}<p class="error" role="alert">{{.}}</p>{{end}}{{end}}
 {{template "content" .}}
 </main>
 </body>

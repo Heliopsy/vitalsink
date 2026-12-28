@@ -1,9 +1,66 @@
 {{define "head"}}<link rel="stylesheet" href="{{asset "settings.css"}}">{{end}}
-{{define "content"}}<h1>Settings</h1>
+{{define "content"}}
 {{with .Data}}
-<section class="card" aria-labelledby="password">
+<header class="head"><h1>Settings</h1>
+<p class="lead">{{if or .BackupWarning .Jobs}}<a href="#server">The server needs a look.</a>{{else if or .Originals .Readings}}Old data is deleted, as you chose.{{else}}Your data is kept forever.{{end}}</p></header>
+<div class="book">
+<nav class="contents" aria-label="On this page"><ul>
+<li><a href="#sources">Which source counts</a></li>
+<li><a href="#insights">Insights</a></li>
+<li><a href="#keep">Keep or delete data</a></li>
+<li><a href="#password">Password</a></li>
+<li><a href="#server">State of the server</a></li>
+</ul></nav>
+<div class="chapters">
+<section class="chapter" aria-labelledby="sources">
+<h2 id="sources">Which source counts</h2>
+{{if .Metrics}}<p>These values come from more than one source. For each day, the first one in the list that has data is shown. Nothing is added up twice, and nothing is deleted.</p>
+{{range .Metrics}}{{$metric := .Metric}}{{$title := .Title}}<details class="metric" id="{{.Metric}}"{{if .Open}} open{{end}}><summary>{{.Title}} <span class="hint">{{(index .Sources 0).Name}}</span></summary>
+<ol class="order">{{range .Sources}}
+<li><span>{{.Name}}</span>
+{{if .Previous}}<form method="post" action="/settings/sources"><input type="hidden" name="metric" value="{{$metric}}"><input type="hidden" name="source" value="{{.ID}}"><input type="hidden" name="before" value="{{.Previous}}"><button class="quiet" aria-label="Move {{.Name}} up for {{$title}}">Up</button></form>{{end}}
+{{if .Next}}<form method="post" action="/settings/sources"><input type="hidden" name="metric" value="{{$metric}}"><input type="hidden" name="source" value="{{.Next}}"><input type="hidden" name="before" value="{{.ID}}"><button class="quiet" aria-label="Move {{.Name}} down for {{$title}}">Down</button></form>{{end}}
+</li>{{end}}</ol>
+{{if .Changed}}<form method="post" action="/settings/sources"><input type="hidden" name="metric" value="{{.Metric}}"><button class="quiet" name="reset" value="yes">Back to the normal order</button></form>{{end}}
+</details>{{end}}
+{{else}}<p>So far no value comes from more than one source, so there is nothing to choose.</p>{{end}}
+</section>
+
+<section class="chapter" aria-labelledby="insights">
+<h2 id="insights">Insights</h2>
+<p>Patterns in your own data, calculated on this server. They are not medical advice.</p>
+<form method="post" action="/settings/insights" class="stack">
+<fieldset class="choices switches">
+<legend>Show</legend>
+{{range .Insights}}<label class="choice"><input type="checkbox" name="on" value="{{.Name}}"{{if .On}} checked{{end}}><span>{{.Title}}<span class="hint">{{.Text}}</span></span></label>
+{{end}}</fieldset>
+<p class="hint">Turning one off removes its results. They come back when you turn it on again.</p>
+<div class="pair"><div><label class="field">Sleep target in hours <input name="sleep" inputmode="decimal" value="{{.SleepTarget}}" placeholder="{{.DefaultSleep}}" autocomplete="off" aria-describedby="sleep-hint"></label>
+<p class="hint" id="sleep-hint">{{.MinSleep}} to {{.MaxSleep}}, for example 7.5. Empty means {{.DefaultSleep}} hours.</p></div>
+<div><label class="field">Maximum heart rate in beats per minute <input name="rate" inputmode="numeric" value="{{.MaxHeartRate}}" autocomplete="off" aria-describedby="rate-hint"></label>
+<p class="hint" id="rate-hint">{{.MinRate}} to {{.MaxRate}}. Use a measured value if you have one. Without it there are no heart rate zones and no training load.</p></div></div>
+<div><button>Save insights</button></div>
+</form>
+</section>
+
+<section class="chapter" aria-labelledby="keep">
+<h2 id="keep">Keep or delete data</h2>
+<p>Normally everything is kept forever. Now: originals are kept {{.OriginalsText}}, readings {{.ReadingsText}}.</p>
+<details{{if eq .Tried "/settings/retention"}} open{{end}}><summary>Change how long</summary>
+<form method="get" action="/settings/retention" class="stack">
+<p>Daily and hourly figures, sleep and workouts always stay.</p>
+<div class="pair"><div><label class="field">Keep originals for this many days <input name="originals" type="number" inputmode="numeric" min="{{.MinDays}}" max="{{.MaxDays}}" value="{{.Originals}}" placeholder="forever" aria-describedby="originals-hint"></label>
+<p class="hint" id="originals-hint">The messages exactly as your devices sent them. Without them, a better version of vitalsink cannot read them again.</p></div>
+<div><label class="field">Keep readings for this many days <input name="readings" type="number" inputmode="numeric" min="{{.MinDays}}" max="{{.MaxDays}}" value="{{.Readings}}" placeholder="forever" aria-describedby="readings-hint"></label>
+<p class="hint" id="readings-hint">The single values, for example each heart rate of a day.</p></div></div>
+<p class="hint">At least {{.MinDays}} days. Empty means forever.</p>
+<div><button>See what would be deleted</button></div>
+</form></details>
+</section>
+
+<section class="chapter" aria-labelledby="password">
 <h2 id="password">Password</h2>
-{{if .HasPassword}}<details><summary>Change your password</summary>
+{{if .HasPassword}}<details{{if eq .Tried "/settings/password"}} open{{end}}><summary>Change your password</summary>
 <form method="post" action="/settings/password" class="stack">
 <input type="text" name="username" value="{{$.Visitor.Name}}" autocomplete="username" readonly hidden>
 <label class="field">Current password <input name="current" type="password" autocomplete="current-password" required></label>
@@ -15,53 +72,7 @@
 {{else}}<p>You sign in without a password. An administrator can give you one.</p>{{end}}
 </section>
 
-<section class="card" aria-labelledby="sources">
-<h2 id="sources">Which source counts</h2>
-{{if .Metrics}}<p>These values come from more than one source. For each day, the first one in the list that has data is shown. Nothing is added up twice, and nothing is deleted.</p>
-{{range .Metrics}}{{$metric := .Metric}}{{$title := .Title}}<details id="{{.Metric}}"{{if .Open}} open{{end}}><summary>{{.Title}} <span class="hint">{{(index .Sources 0).Name}}</span></summary>
-<ol class="order">{{range .Sources}}
-<li><span>{{.Name}}</span>
-{{if .Previous}}<form method="post" action="/settings/sources"><input type="hidden" name="metric" value="{{$metric}}"><input type="hidden" name="source" value="{{.ID}}"><input type="hidden" name="before" value="{{.Previous}}"><button class="quiet" aria-label="Move {{.Name}} up for {{$title}}">Up</button></form>{{end}}
-{{if .Next}}<form method="post" action="/settings/sources"><input type="hidden" name="metric" value="{{$metric}}"><input type="hidden" name="source" value="{{.Next}}"><input type="hidden" name="before" value="{{.ID}}"><button class="quiet" aria-label="Move {{.Name}} down for {{$title}}">Down</button></form>{{end}}
-</li>{{end}}</ol>
-{{if .Changed}}<form method="post" action="/settings/sources"><input type="hidden" name="metric" value="{{.Metric}}"><button class="quiet" name="reset" value="yes">Back to the normal order</button></form>{{end}}
-</details>{{end}}
-{{else}}<p>So far no value comes from more than one source, so there is nothing to choose.</p>{{end}}
-</section>
-
-<section class="card" aria-labelledby="insights">
-<h2 id="insights">Insights</h2>
-<p>Patterns in your own data, calculated on this server. They are not medical advice.</p>
-<form method="post" action="/settings/insights" class="stack">
-<fieldset class="choices">
-<legend>Show</legend>
-{{range .Insights}}<label class="choice"><input type="checkbox" name="on" value="{{.Name}}"{{if .On}} checked{{end}}><span>{{.Title}}<span class="hint">{{.Text}}</span></span></label>
-{{end}}</fieldset>
-<p class="hint">Turning one off removes its results. They come back when you turn it on again.</p>
-<label class="field">Sleep target in hours <input name="sleep" inputmode="decimal" value="{{.SleepTarget}}" placeholder="{{.DefaultSleep}}" autocomplete="off" aria-describedby="sleep-hint"></label>
-<p class="hint" id="sleep-hint">{{.MinSleep}} to {{.MaxSleep}}, for example 7.5. Empty means {{.DefaultSleep}} hours.</p>
-<label class="field">Maximum heart rate in beats per minute <input name="rate" inputmode="numeric" value="{{.MaxHeartRate}}" autocomplete="off" aria-describedby="rate-hint"></label>
-<p class="hint" id="rate-hint">{{.MinRate}} to {{.MaxRate}}. Use a measured value if you have one. Without it there are no heart rate zones and no training load.</p>
-<div><button>Save</button></div>
-</form>
-</section>
-
-<section class="card" aria-labelledby="keep">
-<h2 id="keep">Keep or delete data</h2>
-<p>Normally everything is kept forever. Now: originals are kept {{.OriginalsText}}, readings {{.ReadingsText}}.</p>
-<details><summary>Change this</summary>
-<form method="get" action="/settings/retention" class="stack">
-<p>Daily and hourly figures, sleep and workouts always stay.</p>
-<label class="field">Keep originals for this many days <input name="originals" type="number" inputmode="numeric" min="{{.MinDays}}" max="{{.MaxDays}}" value="{{.Originals}}" placeholder="forever" aria-describedby="originals-hint"></label>
-<p class="hint" id="originals-hint">The messages exactly as your devices sent them. Without them, a better version of vitalsink cannot read them again.</p>
-<label class="field">Keep readings for this many days <input name="readings" type="number" inputmode="numeric" min="{{.MinDays}}" max="{{.MaxDays}}" value="{{.Readings}}" placeholder="forever" aria-describedby="readings-hint"></label>
-<p class="hint" id="readings-hint">The single values, for example each heart rate of a day.</p>
-<p class="hint">At least {{.MinDays}} days. Empty means forever.</p>
-<div><button>See what would be deleted</button></div>
-</form></details>
-</section>
-
-<section class="card" aria-labelledby="server">
+<section class="chapter" aria-labelledby="server">
 <h2 id="server">State of the server</h2>
 {{with .BackupWarning}}<p class="caution">{{.}} The person who runs the server finds help in <code>docs/backup.md</code>.</p>{{end}}
 <dl class="facts">
@@ -71,4 +82,5 @@
 </dl>
 {{range .Jobs}}<p class="caution">{{.Title}}: failed on {{.Since}}, {{if .Worked}}last worked on {{.Worked}}{{else}}has never worked{{end}}. It is tried again by itself.</p>{{end}}
 </section>
+</div></div>
 {{end}}{{end}}

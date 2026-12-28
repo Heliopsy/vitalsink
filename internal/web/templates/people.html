@@ -1,13 +1,19 @@
 {{define "head"}}<link rel="stylesheet" href="{{asset "settings.css"}}">{{end}}
-{{define "content"}}<h1>People</h1>
+{{define "content"}}
 {{with .Data}}
-<section class="card" aria-labelledby="list">
-<h2 id="list">Everybody on this server</h2>
-<p class="hint">You cannot see the health data of other people here.</p>
-<ul class="items">{{range .People}}
-<li><div><strong>{{.Name}}</strong>{{if .Self}} <span class="hint">you{{if .Admin}}, administrator{{end}}</span>{{else if .Admin}} <span class="hint">administrator</span>{{end}}</div>
-<p>{{.TimeZone}}<span class="hint"> · since {{.Since}}{{if not .Password}} · has no password{{end}}</span></p>
-{{if .Self}}<p><a href="/settings">Change your password</a></p>{{else}}<details class="ask"><summary>{{if .Password}}New password{{else}}Make a password{{end}}</summary>
+<header class="head with-button"><div><h1>People</h1>
+<p class="lead">{{if eq (len .People) 1}}You are the only one here.{{else}}{{len .People}} people use this server.{{end}}</p></div>
+<a class="button" href="#add">{{template "icon" "plus"}}Add a person</a>
+</header>
+
+<section class="part" aria-labelledby="list">
+<div class="aside"><h2 id="list">Everybody</h2>
+<p class="hint">You cannot see the health data of other people here.</p></div>
+<ul class="things">{{range .People}}
+<li{{if .Self}} class="self"{{end}}><span class="initial" aria-hidden="true">{{printf "%.1s" .Name}}</span>
+<div class="name"><strong>{{.Name}}</strong>{{if .Self}}<span class="hint">you{{if .Admin}}, administrator{{end}}</span>{{else if .Admin}}<span class="hint">administrator</span>{{end}}{{if not .Password}}<span class="missing">has no password</span>{{end}}</div>
+<div class="when hint">{{.TimeZone}}<br>since {{.Since}}</div>
+{{if .Self}}<a class="own button quiet" href="/settings#password">Change your password</a>{{else}}<details class="ask"><summary>{{if .Password}}New password{{else}}Make a password{{end}}</summary>
 <form method="post" action="/people/password" class="stack">
 <input type="hidden" name="name" value="{{.Name}}">
 <p>{{.Name}} gets a new random password{{if .Password}}. The old one stops working, and {{.Name}} is signed out everywhere{{end}}.</p>
@@ -16,24 +22,25 @@
 </li>{{end}}</ul>
 </section>
 
-<section class="card" aria-labelledby="add">
-<h2 id="add">Add a person</h2>
-<form method="post" action="/people" class="stack">
-<label class="field">Name for signing in <input name="name" value="{{.NewName}}" maxlength="63" pattern="[a-z0-9][a-z0-9_\-]*" autocomplete="off" autocapitalize="none" spellcheck="false" required aria-describedby="name-hint"></label>
-<p class="hint" id="name-hint">Small letters, digits, - and _. It cannot be changed later.</p>
-<label class="field">Time zone <input name="zone" value="{{.NewZone}}" autocomplete="off" spellcheck="false" required aria-describedby="zone-hint"></label>
-<p class="hint" id="zone-hint">Where the person lives, like Europe/Berlin. It decides when a day begins.</p>
-<div><button>Add</button></div>
+<section class="part" aria-labelledby="add">
+<div class="aside"><h2 id="add">Add a person</h2>
+<p class="hint">You get a password to pass on. Each person sees only their own data.</p></div>
+<form method="post" action="/people" class="steps">
+<div class="step"><label class="field">Name for signing in <input name="name" value="{{.NewName}}" maxlength="63" pattern="[a-z0-9][a-z0-9_\-]*" autocomplete="off" autocapitalize="none" spellcheck="false" required aria-describedby="name-hint"></label>
+<p class="hint" id="name-hint">Small letters, digits, - and _. It cannot be changed later.</p></div>
+<div class="step"><label class="field">Time zone <input name="zone" value="{{.NewZone}}" autocomplete="off" spellcheck="false" required aria-describedby="zone-hint"></label>
+<p class="hint" id="zone-hint">Where the person lives, like Europe/Berlin. It decides when a day begins.</p></div>
+<div class="step"><button>Add this person</button></div>
 </form>
 </section>
 
-<section class="card" aria-labelledby="server">
-<h2 id="server">On the server only</h2>
-<p>Some things need a command on the server, so that nobody can do them from a browser:</p>
-<ul>
-<li>Delete a person with all data: <code>just admin tenant delete</code> and the name.</li>
-<li>Decide who is an administrator: <code>just admin web admin</code>, the name and <code>on</code> or <code>off</code>.</li>
-<li>Give a new person access to Grafana: <code>just admin dashboards sync</code>.</li>
-</ul>
+<section class="part" aria-labelledby="server">
+<div class="aside"><h2 id="server">On the server only</h2>
+<p class="hint">These need a command on the server, so that nobody can do them from a browser.</p></div>
+<dl class="commands">
+<div><dt>Delete a person with all data</dt><dd><code>just admin tenant delete</code> and the name</dd></div>
+<div><dt>Decide who is an administrator</dt><dd><code>just admin web admin</code>, the name and <code>on</code> or <code>off</code></dd></div>
+<div><dt>Give a new person access to Grafana</dt><dd><code>just admin dashboards sync</code></dd></div>
+</dl>
 </section>
 {{end}}{{end}}

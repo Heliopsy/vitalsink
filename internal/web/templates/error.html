@@ -1,1 +1,6 @@
-{{define "content"}}<p><a href="/">Back to today</a></p>{{end}}
+{{define "content"}}<section class="lost">
+{{if not .Visitor}}<a class="mark" href="/"><img src="{{asset "icon.svg"}}" width="56" height="56" alt="vitalsink"></a>{{end}}
+<h1>That did not work</h1>
+<p role="alert">{{.Error}}</p>
+<p><a class="button" href="/">Back to today</a></p>
+</section>{{end}}

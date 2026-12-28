@@ -75,6 +75,7 @@ type metricChoice struct {
 type jobProblem struct{ Title, Since, Worked string }
 
 type settingsPage struct {
+	Tried                    string // the address of the form with a mistake, which then stays open
 	HasPassword              bool
 	MinPassword, MaxPassword int
 
@@ -103,6 +104,9 @@ func (a *app) settingsPage(w http.ResponseWriter, r *http.Request, v visitor, st
 	p := settingsPage{MinPassword: minPassword, MaxPassword: maxPassword,
 		MinSleep: insights.MinSleepTarget / 60, MaxSleep: insights.MaxSleepTarget / 60, DefaultSleep: insights.DefaultSleepTarget / 60,
 		MinRate: insights.MinHeartRate, MaxRate: insights.MaxHeartRate, MinDays: retention.MinDays, MaxDays: retention.MaxDays}
+	if problem != "" {
+		p.Tried = r.URL.Path
+	}
 	err := a.in(ctx, v, func(tx pgx.Tx) error {
 		err := tx.QueryRow(ctx, "SELECT EXISTS (SELECT FROM web_login WHERE password IS NOT NULL)").Scan(&p.HasPassword)
 		if err != nil {
@@ -431,7 +435,7 @@ func periods(originals, readings string) (p retention.Policy, mistake string) {
 
 type due struct {
 	Title, Keep string
-	Count       int64
+	Count       string // empty for nothing
 	From, To    string
 }
 
@@ -456,7 +460,10 @@ func (a *app) retentionPage(w http.ResponseWriter, r *http.Request, v visitor, s
 			return err
 		}
 		row := func(title string, keep *int, x retention.Due) due {
-			o := due{Title: title, Keep: kept(keep), Count: x.Count}
+			o := due{Title: title, Keep: kept(keep)}
+			if x.Count > 0 {
+				o.Count = number(float64(x.Count), 0)
+			}
 			if x.From != nil && x.To != nil {
 				o.From, o.To = x.From.Format(dayFormat), x.To.Format(dayFormat)
 			}
