@@ -28,6 +28,7 @@ While running, vitalsink contacts only:
 
 - `https://personal.connectapi.garmin.com`, for tenants with a [Garmin key](garmin.md). The address is fixed in the code and redirects are not followed.
 - A [Temporal server](job-engine.md), if the operator selected one.
+- Your identity provider, if you turned on [single sign-on](web-sso.md). Only when somebody uses that button.
 - The target for copies of the [backup](backup.md), if you set one. The host sends these, not a container.
 
 `just check-traffic` [lists what the containers contact](network.md#outbound-traffic). Installing downloads images and Go modules.

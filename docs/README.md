@@ -15,6 +15,7 @@
 | [Generic format](generic-format.md) | Upload from scripts and other tools |
 | [iPhone](iphone.md) | Connect Apple Health, what the app sends, known gaps |
 | [Garmin](garmin.md) | Enter and renew a key, what arrives, what is missing |
+| [Single sign-on in the web app](web-sso.md) | Kanidm, Authentik or another provider, which group is which person |
 | [Security](security.md) | Isolation, secrets, sign-in, outbound traffic |
 | [Operating](operating.md) | Commands for tenants, devices, summaries and source order |
 | [Job engine](job-engine.md) | River or Temporal for background jobs |

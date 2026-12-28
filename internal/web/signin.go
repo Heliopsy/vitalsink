@@ -30,6 +30,7 @@ func (a *app) signInRoutes() {
 		return a.signInPage(w, http.StatusOK, "", "")
 	})
 	a.open("POST /login", a.signIn)
+	a.ssoRoutes()
 	a.page("POST /logout", func(w http.ResponseWriter, r *http.Request, v visitor) error {
 		err := a.in(r.Context(), v, func(tx pgx.Tx) error {
 			_, err := tx.Exec(r.Context(), "DELETE FROM web_session WHERE token_hash = $1", v.session)
@@ -45,7 +46,11 @@ func (a *app) signInRoutes() {
 }
 
 func (a *app) signInPage(w http.ResponseWriter, status int, name, problem string) error {
-	return a.render(w, status, view{Title: "Sign in", Page: "login", Error: problem, Data: name})
+	data := struct{ Name, Provider string }{Name: name}
+	if a.sso != nil {
+		data.Provider = a.sso.cfg.Name
+	}
+	return a.render(w, status, view{Title: "Sign in", Page: "login", Error: problem, Data: data})
 }
 
 func (a *app) signIn(w http.ResponseWriter, r *http.Request) error {
@@ -77,7 +82,7 @@ func (a *app) signIn(w http.ResponseWriter, r *http.Request) error {
 		return a.signInPage(w, http.StatusUnauthorized, name, wrong)
 	}
 	a.guesses.succeeded(name)
-	return a.enter(w, r, tenant)
+	return a.enter(w, r, tenant, sessionLifetime)
 }
 
 func (a *app) fits(ctx context.Context, password, stored string) (bool, error) {
@@ -91,7 +96,7 @@ func (a *app) fits(ctx context.Context, password, stored string) (bool, error) {
 }
 
 // enter starts a session for a person who has proven who they are.
-func (a *app) enter(w http.ResponseWriter, r *http.Request, tenant string) error {
+func (a *app) enter(w http.ResponseWriter, r *http.Request, tenant string, lifetime time.Duration) error {
 	token := rand.Text()
 	h := sha256.Sum256([]byte(token))
 	err := a.in(r.Context(), visitor{TenantID: tenant}, func(tx pgx.Tx) error {
@@ -99,13 +104,13 @@ func (a *app) enter(w http.ResponseWriter, r *http.Request, tenant string) error
 			return err
 		}
 		_, err := tx.Exec(r.Context(), `INSERT INTO web_session (tenant_id, token_hash, expires_at)
-			VALUES ($1, $2, now() + $3::interval)`, tenant, h[:], sessionLifetime)
+			VALUES ($1, $2, now() + $3::interval)`, tenant, h[:], lifetime)
 		return err
 	})
 	if err != nil {
 		return err
 	}
-	http.SetCookie(w, cookie(r, token, int(sessionLifetime.Seconds())))
+	http.SetCookie(w, cookie(r, token, int(lifetime.Seconds())))
 	http.Redirect(w, r, "/", http.StatusSeeOther)
 	return nil
 }

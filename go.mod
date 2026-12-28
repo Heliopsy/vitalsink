@@ -3,6 +3,7 @@ module github.com/thereisnotime/vitalsink
 go 1.27.5
 
 require (
+	github.com/coreos/go-oidc/v3 v3.22.0
 	github.com/jackc/pgx/v5 v5.14.1
 	github.com/muktihari/fit v0.28.8
 	github.com/pressly/goose/v3 v3.30.2
@@ -11,6 +12,7 @@ require (
 	github.com/riverqueue/river/rivertype v0.51.3
 	go.temporal.io/api v1.64.6
 	go.temporal.io/sdk v1.53.0
+	golang.org/x/oauth2 v0.38.0
 	golang.org/x/sys v0.51.0
 	golang.org/x/term v0.49.0
 	google.golang.org/protobuf v1.36.12
@@ -19,6 +21,7 @@ require (
 
 require (
 	github.com/facebookgo/clock v0.0.0-20150410010913-600d898af40a // indirect
+	github.com/go-jose/go-jose/v4 v4.1.8 // indirect
 	github.com/gogo/protobuf v1.3.2 // indirect
 	github.com/golang/mock v1.6.0 // indirect
 	github.com/google/uuid v1.6.0 // indirect

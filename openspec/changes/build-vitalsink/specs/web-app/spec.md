@@ -76,7 +76,7 @@ Pages SHALL work on small screens, with a keyboard, and in light and dark mode. 
 - **THEN** it needs no sideways scrolling
 
 ### Requirement: Optional single sign-on in the app
-The app SHALL support the same optional identity provider as the dashboards, with groups mapped to people. The provider SHALL NOT make anybody an administrator.
+The app SHALL support the same optional identity provider as the dashboards, with groups mapped to people. The provider SHALL NOT make anybody an administrator. Because groups are read at sign-in only, a session that came from the provider SHALL end after one day.
 
 #### Scenario: Unmapped user
 - **WHEN** a valid user has no mapped group, or more than one
@@ -85,3 +85,7 @@ The app SHALL support the same optional identity provider as the dashboards, wit
 #### Scenario: Provider offline
 - **WHEN** the provider cannot be reached
 - **THEN** sign-in with a password still works
+
+#### Scenario: Group changed
+- **WHEN** a person loses a group at the provider
+- **THEN** an open session ends within a day, and the next sign-in is refused

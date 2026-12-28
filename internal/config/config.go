@@ -18,8 +18,19 @@ type Config struct {
 
 	Adapters []string // VITALSINK_ADAPTERS, comma separated names of what may receive uploads
 
+	SSO SSO // sign-in to the web app with an identity provider
+
 	JobEngine string   // VITALSINK_JOB_ENGINE, river (default) or temporal
 	Temporal  Temporal // used only if that engine is selected
+}
+
+// SSO is an OpenID Connect provider. Without an issuer it is off.
+type SSO struct {
+	Issuer                 string // VITALSINK_SSO_ISSUER, exactly as the provider writes it
+	ClientID, ClientSecret string // VITALSINK_SSO_CLIENT_ID, VITALSINK_SSO_CLIENT_SECRET
+	Groups                 string // VITALSINK_SSO_GROUPS, group:vitalsink-<person>:Viewer, as for Grafana
+	Name                   string // VITALSINK_SSO_NAME, for the button
+	Scopes                 string // VITALSINK_SSO_SCOPES
 }
 
 // Temporal says how to reach the server. CA, Cert, Key and APIKey hold the content, not a
@@ -46,6 +57,12 @@ func Load() (Config, error) {
 		{"VITALSINK_MIGRATE_URL", "", &c.MigrateURL},
 		{"VITALSINK_GARMIN_SECRET", "", &c.GarminSecret},
 		{"VITALSINK_ADAPTERS", "", &adapters},
+		{"VITALSINK_SSO_ISSUER", "", &c.SSO.Issuer},
+		{"VITALSINK_SSO_CLIENT_ID", "", &c.SSO.ClientID},
+		{"VITALSINK_SSO_CLIENT_SECRET", "", &c.SSO.ClientSecret},
+		{"VITALSINK_SSO_GROUPS", "", &c.SSO.Groups},
+		{"VITALSINK_SSO_NAME", "Single sign-on", &c.SSO.Name},
+		{"VITALSINK_SSO_SCOPES", "openid profile groups", &c.SSO.Scopes},
 		{"VITALSINK_JOB_ENGINE", "", &c.JobEngine},
 		{"VITALSINK_TEMPORAL_ADDRESS", "", &c.Temporal.Address},
 		{"VITALSINK_TEMPORAL_NAMESPACE", "default", &c.Temporal.Namespace},

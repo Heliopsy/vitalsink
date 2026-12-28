@@ -44,6 +44,7 @@ type app struct {
 	guesses  throttle
 	hashing  chan struct{} // limits how many passwords are checked at once
 	unlikely string        // the hash compared for names that do not exist
+	sso      *sso          // nil without an identity provider
 }
 
 // visitor is the signed-in person.
@@ -59,6 +60,9 @@ func Routes(mux *http.ServeMux, pool *pgxpool.Pool, cfg config.Config) error {
 	a := &app{pool: pool, cfg: cfg, mux: mux, hashing: make(chan struct{}, 2), guesses: throttle{names: map[string]attempts{}}}
 	var err error
 	if a.unlikely, err = hashPassword("nobody"); err != nil {
+		return err
+	}
+	if a.sso, err = newSSO(cfg.SSO); err != nil {
 		return err
 	}
 	if err := a.load(); err != nil {
