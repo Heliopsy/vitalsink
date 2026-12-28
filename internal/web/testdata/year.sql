@@ -53,7 +53,7 @@ INSERT INTO summary (tenant_id, source_id, metric_id, day, sum, count)
 SELECT current_tenant(), CASE WHEN x.phone THEN src.phone ELSE watch END, m.id, day,
     greatest(round((v * CASE n WHEN 0 THEN 0.4 ELSE 1 END)::numeric), 0), 12
 FROM d CROSS JOIN src CROSS JOIN LATERAL (VALUES
-    ('steps', false, CASE WHEN odd THEN 320 ELSE 8600 + 1900 * a + CASE WHEN extract(isodow FROM day) IN (2, 5) THEN 4200 ELSE 0 END END),
+    ('steps', false, CASE WHEN odd THEN 320 ELSE 8600 + 1000 * a + CASE WHEN extract(isodow FROM day) IN (2, 5) THEN 2800 ELSE 0 END END),
     ('steps', true, 6100 + 1500 * a), ('distance', false, 6400 + 1500 * a),
     ('active_energy', false, 520 + 130 * a), ('floors', false, 9 + 3 * b),
     ('moderate_activity', false, 34 + 12 * c), ('vigorous_activity', false, CASE WHEN extract(isodow FROM day) IN (2, 5, 6) THEN 28 + 6 * e ELSE 3 END)
