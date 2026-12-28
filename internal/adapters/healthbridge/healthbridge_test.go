@@ -5,6 +5,7 @@ import (
 	"encoding/base64"
 	"encoding/json/v2"
 	"io"
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -185,7 +186,7 @@ func TestPairAndFirstSync(t *testing.T) {
 	p.count("SELECT count(*) FROM credential", 1)
 
 	p.wants("GET", "/v1/capabilities", token, nil, 200,
-		`{"schema_id":"health_bridge.receiver_capabilities.v1","batch_schema_id":"health_bridge.batch.v1","nutrition_supported":false}`)
+		`{"schema_id":"health_bridge.receiver_capabilities.v1","batch_schema_id":"health_bridge.batch.v1","nutrition_supported":true}`)
 
 	for range 2 { // a repeated batch is confirmed again, but stored once
 		p.wants("POST", "/v1/batches", token, sampleFile(t), 202, confirmed)
@@ -206,6 +207,36 @@ func TestPairAndFirstSync(t *testing.T) {
 	if err != nil || len(status) != 1 || time.Since(status[0].LastMessage) > time.Minute || status[0].Failed != 0 {
 		t.Fatalf("the status does not show the transfer: %+v, %v", status, err)
 	}
+}
+
+// The app sends food only after the answer above, as five types.
+//
+// spec: iphone-ingest/Everything the app can send
+func TestFoodIsKept(t *testing.T) {
+	t.Parallel()
+	p := start(t)
+	p.pair()
+	var b map[string]any
+	if err := json.Unmarshal(sampleFile(t), &b); err != nil {
+		t.Fatal(err)
+	}
+	var types, samples []any
+	for _, food := range [][2]string{{"dietary_energy_consumed", "kcal"}, {"dietary_protein", "g"}, {"dietary_carbohydrates", "g"}, {"dietary_fat_total", "g"}, {"dietary_fiber", "g"}} {
+		types = append(types, map[string]any{"type_code": food[0], "display_name": food[0], "category": "nutrition", "default_unit": food[1], "sensitivity": "high", "aliases": []any{}})
+		sample := maps.Clone(b["samples"].([]any)[0].(map[string]any))
+		sample["client_record_id"], sample["type_code"], sample["unit"] = "hk-quantity-"+strings.ReplaceAll(food[0], "_", "-")+"-1", food[0], food[1]
+		samples = append(samples, sample)
+	}
+	b["health_types"], b["samples"], b["workouts"], b["sleep_sessions"], b["deleted_records"] = types, samples, []any{}, []any{}, []any{}
+	body, err := json.Marshal(b)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if status, _, got := p.call("POST", "/v1/batches", token, body); status != 202 || !strings.Contains(got, `"sample_count":5`) {
+		t.Fatalf("got %d %s", status, got)
+	}
+	p.count("SELECT count(*) FROM raw_message WHERE status = 'parsed' AND rejected = 0 AND readings = 0 AND (SELECT count(*) FROM jsonb_object_keys(unknown)) = 5", 1)
+	p.count("SELECT count(*) FROM reading", 0)
 }
 
 // spec: iphone-ingest/Compatible with an unchanged app

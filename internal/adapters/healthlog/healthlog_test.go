@@ -14,6 +14,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -300,9 +301,9 @@ func TestFirstSync(t *testing.T) {
 	}
 	p.sync(t, batch(recs, aggregates, nil), want...)
 
-	// Every type we ask for is in this message, so none is missing in the catalogue.
+	// Every type we ask for is in this message or has no metric.
 	for _, wanted := range slices.Concat(state.WantedTypes, state.WantedAggregates) {
-		if !strings.Contains(strings.Join(slices.Concat(recs, aggregates), ""), `"`+wanted+`"`) {
+		if !strings.Contains(strings.Join(slices.Concat(recs, aggregates), "")+strings.Join(withoutMetric, ""), `"`+wanted+`"`) {
 			t.Errorf("%s is not tested", wanted)
 		}
 	}
@@ -346,6 +347,112 @@ func TestFirstSync(t *testing.T) {
 		WHERE hour_at IS NULL AND m.name IN ('steps', 'heart_rate', 'sleep_duration', 'workout_duration', 'hydration') ORDER BY 1`,
 		"heart_rate 2026-06-01 130 2", "hydration 2026-06-01 1500 1", "sleep_duration 2026-06-02 450 1",
 		"steps 2026-06-01 9123 1", "workout_duration 2026-06-01 30 1")
+}
+
+// withoutMetric has one of each type that is only kept, as both versions of the app encode them.
+var withoutMetric = func() []string {
+	at := `"time":"2026-06-01T06:40:00Z","zoneOffsetSeconds":7200`
+	span := `"start":"2026-06-01T10:00:00Z","end":"2026-06-01T10:20:00Z","startZoneOffsetSeconds":7200,"endZoneOffsetSeconds":7200`
+	return []string{
+		spot("water", "BodyWaterMassRecord", `{"body_water_mass":40000.0}`),
+		rec("meal", "NutritionRecord", v1, span+`,"name":"Porridge","mealType":1,"fields":{"energy":420000.0,"protein":12.5}`),
+		rec("calm", "MindfulnessSessionRecord", v1, span+`,"title":"Breathing"`),
+		rec("flow", "MenstruationFlowRecord", v1, at+`,"flow":2`),
+		rec("period", "MenstruationPeriodRecord", v1, span),
+		rec("spotting", "IntermenstrualBleedingRecord", v1, at),
+		rec("basal", "BasalBodyTemperatureRecord", v1, at+`,"temperature":36.4`),
+		rec("ovulation", "OvulationTestRecord", v1, at+`,"result":3`),
+		rec("mucus", "CervicalMucusRecord", v1, at+`,"appearance":2`),
+		rec("activity", "SexualActivityRecord", v1, at+`,"protectionUsed":0`),
+		day("WHEELCHAIR_PUSHES_COUNT_TOTAL", "2026-06-01", "300.0", v1),
+	}
+}()
+
+// spec: android-ingest/Everything the app can send
+func TestAskForEverything(t *testing.T) {
+	t.Parallel()
+	p := newPhone(t)
+	p.pair(t)
+	var state struct{ WantedTypes, WantedAggregates []string }
+	if err := json.Unmarshal(p.call(t, "GET", "/api/health-connect/state", nil, nil).Data, &state); err != nil {
+		t.Fatal(err)
+	}
+	// What RecordEncoder and HealthConnectSource of the app know, the same in 0.5.1 and 0.6.1.
+	// Screen time is left out on purpose, and hourly averages would replace single readings.
+	if want := []string{
+		"BasalBodyTemperatureRecord", "BloodGlucoseRecord", "BloodPressureRecord", "BodyFatRecord", "BodyTemperatureRecord",
+		"BodyWaterMassRecord", "BoneMassRecord", "CervicalMucusRecord", "ExerciseSessionRecord", "HeartRateRecord",
+		"HeartRateVariabilityRmssdRecord", "HeightRecord", "IntermenstrualBleedingRecord", "LeanBodyMassRecord",
+		"MenstruationFlowRecord", "MenstruationPeriodRecord", "MindfulnessSessionRecord", "NutritionRecord", "OvulationTestRecord",
+		"OxygenSaturationRecord", "RespiratoryRateRecord", "RestingHeartRateRecord", "SexualActivityRecord", "SkinTemperatureRecord",
+		"SleepSessionRecord", "Vo2MaxRecord", "WeightRecord",
+	}; !slices.Equal(state.WantedTypes, want) {
+		t.Errorf("types: got %q", state.WantedTypes)
+	}
+	if want := []string{
+		"ACTIVE_CALORIES_TOTAL", "BASAL_CALORIES_TOTAL", "DISTANCE_TOTAL", "FLOORS_CLIMBED_TOTAL", "HYDRATION_VOLUME_TOTAL",
+		"STEPS_COUNT_TOTAL", "WHEELCHAIR_PUSHES_COUNT_TOTAL",
+	}; !slices.Equal(state.WantedAggregates, want) {
+		t.Errorf("totals: got %q", state.WantedAggregates)
+	}
+
+	// All of it is answered as stored, also a type of a later version in a shape of its own.
+	n := len(withoutMetric) - 1
+	recs := append(slices.Clone(withoutMetric[:n]), rec("new", "FutureRecord", v1, `"samples":"none","time":17`))
+	var want []string
+	for i := range recs {
+		want = append(want, fmt.Sprintf("record %d inserted", i))
+	}
+	body := batch(recs, []string{withoutMetric[n], `{"metric":"FUTURE_TOTAL","day":17}`}, nil)
+	p.sync(t, body, append(want, "aggregate 0 inserted", "aggregate 1 inserted")...)
+	p.rows(t, readings)
+	p.rows(t, "SELECT concat_ws(' ', status, rejected, readings, (SELECT count(*) FROM jsonb_object_keys(unknown))) FROM raw_message", "parsed 0 0 13")
+	p.rows(t, "SELECT convert_from(body, 'UTF8') FROM raw_message", body)
+}
+
+// spec: health-data/Unknown data is kept
+func TestReplayBringsOutWhatWasKept(t *testing.T) {
+	t.Parallel()
+	p := newPhone(t)
+	p.pair(t)
+	water := func(id, modified, grams string) string {
+		return rec(id, "BodyWaterMassRecord", modified, `"time":"2026-06-01T06:40:00Z","zoneOffsetSeconds":7200,"fields":{"body_water_mass":`+grams+`}`)
+	}
+	p.sync(t, records(water("a", v1, "40000.0"), water("b", v1, "41000.0")), "record 0 inserted", "record 1 inserted")
+	p.sync(t, batch(nil, nil, []string{`"b"`}), "delete 0 deleted")
+	p.sync(t, records(water("a", v2, "40500.0")), "record 0 inserted")
+	p.rows(t, readings)
+
+	// A later version that knows the type. Weight stands in for a metric of its own.
+	later := ingest.Parser{Version: "2", Parse: func(m ingest.Message) (ingest.Batch, error) {
+		b, err := healthlog.Parser.Parse(m)
+		var body struct {
+			Records []struct {
+				ID, Type           string
+				LastModified, Time time.Time
+				Fields             map[string]float64
+			}
+		}
+		if err == nil {
+			err = json.Unmarshal(m.Body, &body)
+		}
+		delete(b.Unknown, "BodyWaterMassRecord")
+		for _, r := range body.Records {
+			b.Readings = append(b.Readings, ingest.Reading{
+				Record: ingest.Record{Source: ingest.Source{Provider: "health-connect"}, ID: r.ID, Version: r.LastModified},
+				Metric: "weight", Unit: "g", Value: r.Fields["body_water_mass"], Start: r.Time, End: r.Time,
+			})
+		}
+		return b, err
+	}}
+	in := &ingest.Ingester{Pool: p.app, Parsers: map[string]ingest.Parser{healthlog.Name: later}}
+	for range 2 {
+		if done, err := in.Replay(t.Context(), p.tenant, ingest.Filter{Adapter: healthlog.Name}); err != nil || done.Parsed != 3 {
+			t.Fatal(done, err)
+		}
+		p.rows(t, readings, "weight 06-01 06:40 40.5")
+		p.rows(t, "SELECT count(*)::text FROM raw_message WHERE unknown IS NOT NULL", "0")
+	}
 }
 
 // spec: android-ingest/Safe retries
@@ -486,8 +593,8 @@ func TestItemsThatCannotBeStored(t *testing.T) {
 		"record 8 rejected out_of_range",
 		"record 9 skipped empty",
 		"record 10 rejected unknown_stage",
-		"record 11 skipped type_not_wanted",
-		"aggregate 0 skipped type_not_wanted",
+		"record 11 inserted",
+		"aggregate 0 inserted",
 		"aggregate 1 rejected time_invalid",
 		"aggregate 2 rejected out_of_range",
 		"delete 0 rejected malformed",

@@ -45,9 +45,10 @@ func Routes(mux *http.ServeMux, pool *pgxpool.Pool, in *ingest.Ingester) {
 		answer(w, http.StatusOK, struct {
 			Schema      string `json:"schema_id"`
 			BatchSchema string `json:"batch_schema_id"`
-			// No metric exists for food yet. Without a yes the app keeps it on the phone.
+			// No metric exists for food yet, but without a yes the app keeps it on the phone,
+			// and it belongs into the originals.
 			Nutrition bool `json:"nutrition_supported"`
-		}{"health_bridge.receiver_capabilities.v1", batchSchema, false})
+		}{"health_bridge.receiver_capabilities.v1", batchSchema, true})
 	}))
 	mux.HandleFunc("POST "+redeemPath, redeem(pool))
 	mux.HandleFunc("POST "+batchPath, authenticated(pool, func(w http.ResponseWriter, r *http.Request, p identity.Principal) {

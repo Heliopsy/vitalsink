@@ -76,17 +76,19 @@ func (h *handler) pair(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// state tells the app what to send. It asks for the permissions of the listed types only,
-// so types without a metric are left out. When one is added, the app sends its history.
+// state tells the app what to send: everything it can. For a type that was not listed before,
+// the app sends the whole history, if the user allowed it.
 func (h *handler) state(w http.ResponseWriter, r *http.Request) {
 	if _, ok := h.device(w, r); !ok {
 		return
 	}
-	types := append(slices.Collect(maps.Keys(spots)), heartRate, skinTemperature, sleep, exercise)
+	types := slices.Concat(slices.Collect(maps.Keys(spots)), others, kept)
+	aggregates := slices.Concat(slices.Collect(maps.Keys(totals)), keptTotals)
 	slices.Sort(types)
+	slices.Sort(aggregates)
 	send(w, data(map[string]any{
 		"wantedTypes":      types,
-		"wantedAggregates": slices.Sorted(maps.Keys(totals)),
+		"wantedAggregates": aggregates,
 		// Older heart rate and oxygen would come as hourly averages.
 		"rawHeartRateFrom": "1970-01-01T00:00:00Z",
 		"rawDenseFrom":     "1970-01-01T00:00:00Z",

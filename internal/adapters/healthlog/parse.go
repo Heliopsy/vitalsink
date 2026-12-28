@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"math"
+	"slices"
 	"strings"
 	"time"
 
@@ -47,6 +48,8 @@ const (
 	exercise        = "ExerciseSessionRecord"
 )
 
+var others = []string{heartRate, skinTemperature, sleep, exercise}
+
 // totals are figures for a whole day. Energy comes in small calories, so it is divided.
 var totals = map[string]struct {
 	metric, unit string
@@ -58,6 +61,24 @@ var totals = map[string]struct {
 	"ACTIVE_CALORIES_TOTAL":  {"active_energy", "kcal", 1000},
 	"BASAL_CALORIES_TOTAL":   {"resting_energy", "kcal", 1000},
 	"HYDRATION_VOLUME_TOTAL": {"hydration", "L", 1},
+}
+
+// kept are types without a metric. The app sends them only if we ask, and the originals shall
+// hold everything. Once one gets a metric, a replay brings out its values. Days of phone use
+// (SCREEN_TIME_DAY) are missing on purpose: they are no health data, and quite private.
+var (
+	kept = []string{
+		"BasalBodyTemperatureRecord", "BodyWaterMassRecord", "CervicalMucusRecord", "IntermenstrualBleedingRecord",
+		"MenstruationFlowRecord", "MenstruationPeriodRecord", "MindfulnessSessionRecord", "NutritionRecord",
+		"OvulationTestRecord", "SexualActivityRecord",
+	}
+	keptTotals = []string{"WHEELCHAIR_PUSHES_COUNT_TOTAL"}
+)
+
+// known says whether a record of this type has a parser.
+func known(kind string) bool {
+	_, spot := spots[kind]
+	return spot || slices.Contains(others, kind)
 }
 
 // stages are the codes of Health Connect.
@@ -237,12 +258,16 @@ func read(m ingest.Message) (parsed, error) {
 		var r record
 		if json.Unmarshal(raw, &r) != nil || r.Type == "" {
 			it.Status, it.Reason = "rejected", "malformed"
-			var known struct {
-				ID string `json:"id"`
+			var head struct{ ID, Type string }
+			err := json.Unmarshal(raw, &head)
+			it.id = head.ID
+			if err == nil && head.Type != "" && !known(head.Type) {
+				// A new type may use the same names for something else.
+				it.Status, it.Reason = "inserted", ""
+				u.batch.Unknown[head.Type]++
+			} else {
+				u.broken(m, it.id)
 			}
-			_ = json.Unmarshal(raw, &known)
-			it.id = known.ID
-			u.broken(m, it.id)
 		} else {
 			it.id = r.ID
 			u.samples += len(r.Samples) + len(r.Route)
@@ -259,13 +284,17 @@ func read(m ingest.Message) (parsed, error) {
 		it := item{Kind: "aggregate", Index: i, Status: "inserted"}
 		var a aggregate
 		if json.Unmarshal(raw, &a) != nil || a.Metric == "" {
-			it.Status, it.Reason = "rejected", "malformed"
-			u.broken(m, "")
+			var head struct{ Metric string }
+			err := json.Unmarshal(raw, &head)
+			if _, ok := totals[head.Metric]; err == nil && head.Metric != "" && !ok {
+				u.batch.Unknown[head.Metric]++
+			} else {
+				it.Status, it.Reason = "rejected", "malformed"
+				u.broken(m, "")
+			}
 		} else {
 			it.id = "day:" + a.Metric + ":" + a.Day
-			if !u.total(m, it.id, a) {
-				it.Status, it.Reason = "skipped", "type_not_wanted"
-			}
+			u.total(m, it.id, a)
 		}
 		u.items = append(u.items, it)
 	}
@@ -345,8 +374,9 @@ func (u *parsed) record(m ingest.Message, r record) string {
 	default:
 		fields, ok := spots[r.Type]
 		if !ok {
+			// The original is stored, and the app must not send it again.
 			u.batch.Unknown[r.Type]++
-			return "type_not_wanted"
+			return ""
 		}
 		for _, f := range fields {
 			value, ok := r.Fields[f.name].(float64)
@@ -365,11 +395,11 @@ func (u *parsed) record(m ingest.Message, r record) string {
 // total adds a day total. The app names the day but no time zone, so the reading spans the
 // day in UTC and says that UTC was local: it then belongs to that day for every tenant.
 // It has no app or device, because Health Connect merges them.
-func (u *parsed) total(m ingest.Message, id string, a aggregate) bool {
+func (u *parsed) total(m ingest.Message, id string, a aggregate) {
 	t, ok := totals[a.Metric]
 	if !ok {
 		u.batch.Unknown[a.Metric]++
-		return false
+		return
 	}
 	r := ingest.Reading{
 		Record: ingest.Record{Source: ingest.Source{Provider: provider}, ID: id, Version: version(m, a.ComputedAt)},
@@ -379,7 +409,6 @@ func (u *parsed) total(m ingest.Message, id string, a aggregate) bool {
 		r.Start, r.End = day, day.AddDate(0, 0, 1)
 	}
 	u.batch.Readings = append(u.batch.Readings, r)
-	return true
 }
 
 // version falls back to the arrival, which a replay does not change.
