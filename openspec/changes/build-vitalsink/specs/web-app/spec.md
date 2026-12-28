@@ -101,6 +101,37 @@ The today page SHALL also open for any earlier day, with links to the day before
 - **WHEN** the day in the address is in the future or not a date
 - **THEN** the page for today opens
 
+### Requirement: Any period
+The pages for heart, sleep, activity and body, and the comparison of sources, SHALL offer the last 7, 30 and 90 days, the last year, all data and any range between two dates, without needing JavaScript. The period SHALL be part of the address and stay when changing between these pages. Everything that belongs to the period SHALL be calculated for it, and nothing that came later SHALL be used.
+
+#### Scenario: Own dates
+- **WHEN** a person enters a first and a last day
+- **THEN** charts, averages, normal ranges, training days, workouts and comparisons cover exactly these days, and the heading names them in the date style of the person
+
+#### Scenario: Range in the past
+- **WHEN** the range ends before today
+- **THEN** its last day counts in full, the average is compared with the same number of days before the range, and sentences and values about the present are not shown
+
+#### Scenario: One step back or on
+- **WHEN** a person moves to the period before or after
+- **THEN** the range moves by its own length, and never past today
+
+#### Scenario: Long range
+- **WHEN** a range is longer than a quarter
+- **THEN** one mark in the charts stands for a week, or for a month from two years on, and the page says so
+
+#### Scenario: Another page
+- **WHEN** a person changes to another chart page or to another value on the comparison
+- **THEN** the period stays the same
+
+#### Scenario: Dates that make no sense
+- **WHEN** a date in the address does not exist, lies in the future, comes after the last day, or the range is longer than the limit
+- **THEN** the page corrects the period and says how in one sentence
+
+#### Scenario: Range without data
+- **WHEN** nothing was measured in the range
+- **THEN** the page says so, and when its data begins if that was later
+
 ### Requirement: The week at a glance
 The today page SHALL compare the last 7 days with the 7 days before for sleep, steps and workout time, and say how many days had data.
 
