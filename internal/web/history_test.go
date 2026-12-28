@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/heliopsy/vitalsink/internal/adapters/healthlog"
 	"github.com/heliopsy/vitalsink/internal/config"
 	"github.com/heliopsy/vitalsink/internal/identity"
 	"github.com/heliopsy/vitalsink/internal/ingest"
@@ -115,6 +116,30 @@ func TestHistoryShowsOwnMessages(t *testing.T) {
 	if r := s.browser(t).get(historyPath); r.Status != http.StatusSeeOther {
 		t.Errorf("without a session: %d", r.Status)
 	}
+}
+
+// spec: web-app/Sync history
+func TestHistoryOfWhatIsOnlyKept(t *testing.T) {
+	t.Parallel()
+	s := newSite(t, config.Config{})
+	anna := s.as(t, "anna")
+	id := tenantID(t, s, "anna")
+	send := func(body string) {
+		t.Helper()
+		if _, err := s.Ingester.Receive(t.Context(), id, ingest.Message{Adapter: healthlog.Name, Kind: "batch", Body: []byte(body)}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	send(`{"records":[{"id":"a","type":"NutritionRecord"},{"id":"b","type":"MindfulnessSessionRecord"}]}`)
+	page := anna.get(historyPath).Body
+	contains(t, page, "Kept, not shown", "2 items kept, not shown.", "has no place for this kind of data yet")
+	if strings.Contains(page, "without new values") || strings.Contains(page, "Failed") || strings.Contains(page, "NutritionRecord") {
+		t.Error("what is only kept looks like nothing or like an error")
+	}
+	contains(t, anna.get(historyPath+"?show=problems").Body, "No problems")
+
+	send(`{"records":[{"id":"c","type":"NutritionRecord"}],"aggregates":[{"metric":"STEPS_COUNT_TOTAL","day":"2026-06-01","value":10}]}`)
+	contains(t, anna.get(historyPath).Body, "Arrived", "1 value in 2 messages", "3 items kept, not shown.")
 }
 
 // spec: web-app/Try again

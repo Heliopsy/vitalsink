@@ -41,4 +41,4 @@
 
 {{define "place"}}{{if .Problems}}<input type="hidden" name="show" value="problems">{{end}}{{if .Before}}<input type="hidden" name="before" value="{{.Before}}">{{end}}{{end}}
 
-{{define "state"}}{{if eq . "arrived"}}Arrived{{else if eq . "empty"}}Nothing new{{else if eq . "partly"}}Partly read{{else if eq . "failed"}}Failed{{else}}Waiting{{end}}{{end}}
+{{define "state"}}{{if eq . "arrived"}}Arrived{{else if eq . "kept"}}Kept, not shown{{else if eq . "empty"}}Nothing new{{else if eq . "partly"}}Partly read{{else if eq . "failed"}}Failed{{else}}Waiting{{end}}{{end}}

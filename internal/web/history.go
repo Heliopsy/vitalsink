@@ -42,7 +42,7 @@ func (a *app) historyRoutes() {
 // send hundreds of small messages a day, so single ones are listed only if they failed.
 type historyEntry struct {
 	Source     string
-	State      string // arrived, empty, partly, failed or waiting
+	State      string // arrived, kept, empty, partly, failed or waiting
 	When, Text string
 	Notes      []string
 	Hours      []historyHour
@@ -445,6 +445,9 @@ func (e *historyEntry) write(v visitor) {
 	case e.State == "waiting":
 		e.Text = counted(e.messages, "message", "messages") + " not read yet."
 		e.note("This happens by itself, mostly within 20 minutes.")
+	case e.State == "arrived" && e.empty() && e.unknown > 0:
+		e.State = "kept"
+		e.Text = counted(e.unknown, "item", "items") + " kept, not shown."
 	case e.State == "arrived" && e.empty():
 		e.State = "empty"
 		e.Text = "Nothing new."
@@ -464,7 +467,10 @@ func (e *historyEntry) write(v visitor) {
 		e.note(counted(e.expired, "value", "values") + " came too late, for days whose readings you chose to delete.")
 	}
 	if e.unknown > 0 {
-		e.note(counted(e.unknown, "item is", "items are") + " of a kind that vitalsink does not use yet. The original has them.")
+		if e.State != "kept" {
+			e.note(counted(e.unknown, "item", "items") + " kept, not shown.")
+		}
+		e.note("vitalsink has no place for this kind of data yet. Your download has it, and an update can bring it out.")
 	}
 	if len(e.Hours) < 2 {
 		e.Hours = nil
