@@ -73,6 +73,7 @@ After the first phone works.
 - [x] 8.18 Let each person download all their data as an archive
 - [x] 8.19 Show each person what arrived and what failed, and let them try again
 - [x] 8.20 Publish a public image for amd64 and arm64 with each version
+- [x] 8.21 Show what several devices measured side by side
 
 ## 9. Insights
 

@@ -206,6 +206,25 @@ Each person SHALL be able to download all their health data as one ZIP file from
 - **WHEN** a device sent a name that a spreadsheet would run as a formula
 - **THEN** the spreadsheet shows it as text, and no file name in the ZIP contains it
 
+### Requirement: Compare sources
+Each person SHALL see, for every metric that more than one of their sources measured, the values of all these sources side by side and how far they are apart. Averages and differences SHALL only use days on which both sources have data. The page SHALL NOT say which source is right.
+
+#### Scenario: Two watches
+- **WHEN** two watches counted steps in the period
+- **THEN** the page shows a line for each, the average difference and the day with the largest one
+
+#### Scenario: Only one was worn
+- **WHEN** only one of the two has data for a day
+- **THEN** that day is not part of the average or the difference
+
+#### Scenario: Same measurement twice
+- **WHEN** two sources have exactly the same totals on almost every day
+- **THEN** the page says that one is probably a copy of the other
+
+#### Scenario: Nothing in common
+- **WHEN** no metric comes from more than one source
+- **THEN** the page says so and how to connect another device
+
 ### Requirement: Sync history
 Each person SHALL see what arrived from each of their sources, when, and whether it could be read, newest first and for each day. Failures SHALL be explained in plain words, with what to do. Messages of one source and day that ended the same way SHALL be shown together.
 

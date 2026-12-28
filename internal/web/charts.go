@@ -60,6 +60,7 @@ type plot struct {
 	Steps            []float64                    // allowed distances between lines of the scale
 	Span             float64                      // least height of the scale, so that noise does not look like a cliff
 	Gap              int                          // shorter runs of missing slots are normal and not shaded
+	Zero             bool                         // the scale contains zero, for differences
 	Down             bool                         // the scale grows downwards, for times of a night
 	Height           float64
 	First            string // name of the first column of the table
@@ -162,6 +163,9 @@ func (p *plot) limits() (low, high float64, ok bool) {
 	ok = !math.IsInf(low, 1)
 	add(p.Low)
 	add(p.High)
+	if p.Zero && ok {
+		low, high = min(low, 0), max(high, 0)
+	}
 	if p.Kind == "range" {
 		ok = !math.IsInf(low, 1)
 	}
@@ -309,7 +313,7 @@ func (p plot) draw() *chart {
 
 // mark writes one value into the picture: the last one of a line, the highest of bars.
 func (p *plot) mark(c *chart, y func(float64) float64, x func(int) float64) {
-	if p.Kind == "range" || p.Kind == "bars" && len(p.Series) > 1 {
+	if p.Kind == "range" || p.Kind != "dots" && len(p.Series) > 1 {
 		return
 	}
 	at, from := -1, p.Series[len(p.Series)-1].Values

@@ -32,7 +32,7 @@
 
 <section class="chapter" aria-labelledby="sources">
 <h2 id="sources">Which source counts</h2>
-{{if .Metrics}}<p>These values come from more than one source. For each day, the first one in the list that has data is shown. Nothing is added up twice, and nothing is deleted.</p>
+{{if .Metrics}}<p>These values come from more than one source. For each day, the first one in the list that has data is shown. Nothing is added up twice, and nothing is deleted. <a href="/compare">See the sources side by side</a></p>
 {{range .Metrics}}{{$metric := .Metric}}{{$title := .Title}}<details class="metric" id="{{.Metric}}"{{if .Open}} open{{end}}><summary>{{.Title}} <span class="hint">{{(index .Sources 0).Name}}</span></summary>
 <ol class="order">{{range .Sources}}
 <li><span>{{.Name}}</span>

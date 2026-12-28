@@ -1,0 +1,15 @@
+{{define "head"}}{{template "health-head"}}{{end}}
+{{define "content"}}{{template "lead" .}}{{with .Data}}
+{{if .Metrics}}<nav class="pick" aria-label="What to compare">{{range .Metrics}}<a href="{{.Address}}"{{if .On}} aria-current="true"{{end}}>{{.Text}}</a>{{end}}</nav>
+{{template "periods" .Period}}
+{{with .Main}}<div class="card hero">{{template "chart" .}}</div>{{else}}<p class="nothing">Nothing was measured in this period. Try a longer one.</p>{{end}}
+{{if .Rows}}{{with .Gaps}}{{template "chart" .}}{{end}}
+<section class="block"><h2>Side by side</h2>
+{{if .First}}<p class="hint">Only days on which both have data are compared. {{.First}} is the one that the other pages show. <a href="/settings#{{.Metric}}">Change which source counts</a></p>{{end}}
+<div class="scroll" tabindex="0" role="region" aria-label="{{.Title}} side by side"><table class="sides">
+<thead><tr><th scope="col">Source</th><th scope="col">Days with data</th><th scope="col">Days compared</th><th scope="col">Average</th><th scope="col">{{.First}}</th><th scope="col">Difference</th><th scope="col">Largest difference</th></tr></thead>
+<tbody>{{range $i, $r := .Rows}}<tr><th scope="row"><span class="key {{.Class}}"></span>{{.Name}}</th><td>{{.Days}}</td>{{if eq $i 0}}<td class="hint" colspan="5">compared with</td>{{else if .Common}}<td>{{.Common}}</td><td>{{.Average}}</td><td>{{.FirstOne}}</td><td><strong>{{.Difference}}</strong></td><td>{{if .Most}}{{.Most}} on <a href="{{.Address}}">{{.MostDay}}</a>{{else}}none{{end}}</td>{{else}}<td class="hint" colspan="5">no day on which both have data</td>{{end}}</tr>{{end}}</tbody>
+</table></div>
+{{range .Notes}}<p class="hint">{{.}}</p>{{end}}</section>{{end}}
+{{else}}<section class="empty"><h2>Nothing to compare yet</h2><p>As soon as two devices or apps measure the same thing, for example steps, you see them side by side here.</p><p><a class="button" href="/devices/connect">Connect something</a></p></section>{{end}}
+{{end}}{{end}}

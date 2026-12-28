@@ -58,6 +58,19 @@ The first line says whether something needs attention. Below it is each phone, s
 - **Read again** tries a failed message once more, which helps after an update. **Read all again** hands all of them to a background job. Nothing is stored twice.
 - Originals that you chose to delete are gone from the history too. Fetches that brought nothing are listed for 90 days.
 
+## Compare devices
+
+**Compare**, in the menu behind your name, is for people with more than one device, for example a Garmin and a Samsung watch, or an iPhone and an Android phone. It lists every value that more than one source measured.
+
+- **Upper chart:** one line for each source. Lines 3 and 4 are dashed. The table has all sources, also from the fifth on.
+- **Difference:** how far the others are from the source that the other pages show. Which one that is can be changed under **Settings**, **Which source counts**.
+- **Side by side:** averages and differences use only days on which both have data. Today is left out for values that still grow, such as steps. In the charts of a year, one mark is the average of the days that this source has in that week.
+- **Exactly the same values** on 9 of 10 days are reported as a probable copy. This happens when Garmin Connect writes into Health Connect and the direct Garmin connection is on too.
+- **HRV** of an Apple Watch (SDNN) and of most other watches (RMSSD) are two different figures and are never compared.
+- The page does not say which device is right. Nobody can know that from the numbers alone.
+
+A device that is connected in two ways is two sources here, for example `health_connect` and `garmin`.
+
 ## Settings
 
 - **Region and format:** only for you. Without a choice, dates look like 28 Dec 2026, the clock has 24 hours, weeks start on Monday and values are metric.

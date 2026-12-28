@@ -1,0 +1,117 @@
+package web
+
+import (
+	"net/http"
+	"strings"
+	"testing"
+
+	"github.com/heliopsy/vitalsink/internal/config"
+)
+
+// Days are counted from the present one of the person: n = 1 is yesterday.
+const severalWatches = `
+SELECT set_config('app.tenant_id', $person::text, false);
+INSERT INTO source (tenant_id, provider, device) VALUES
+	($person, 'generic', 'Watch A'), ($person, 'generic', 'Watch B'), ($person, 'generic', 'Copy of A'), ($person, 'generic', 'Phone <b>');
+INSERT INTO summary (tenant_id, source_id, metric_id, day, sum, count)
+SELECT $person, s.id, m.id, (now() AT TIME ZONE t.time_zone)::date - n, x.v, 1
+FROM tenant t, metric m, generate_series(0, 20) n CROSS JOIN LATERAL (VALUES
+	('Watch A', CASE WHEN n = 0 THEN 1 ELSE 8000 + n END),
+	-- 1,000 less, once 3,000 less, and far more on days on which A was not worn.
+	('Watch B', CASE WHEN n = 0 THEN 99999 WHEN n = 4 THEN 5004 WHEN n > 10 THEN 50000 ELSE 7000 + n END),
+	('Copy of A', 8000 + n)) x (device, v)
+JOIN source s ON s.device = x.device
+WHERE s.tenant_id = $person AND t.id = $person AND m.name = 'steps' AND NOT (x.device <> 'Watch B' AND n > 10);
+INSERT INTO summary (tenant_id, source_id, metric_id, day, min, max, sum, count)
+SELECT $person, s.id, m.id, (now() AT TIME ZONE t.time_zone)::date - n, 50, 60, CASE s.device WHEN 'Watch A' THEN 110 ELSE 116 END, 2
+FROM tenant t, metric m, source s, generate_series(1, 5) n
+WHERE s.tenant_id = $person AND t.id = $person AND m.name = 'resting_heart_rate' AND s.device IN ('Watch A', 'Watch B');
+INSERT INTO summary (tenant_id, source_id, metric_id, day, min, max, sum, count)
+SELECT $person, s.id, m.id, (now() AT TIME ZONE t.time_zone)::date - CASE s.device WHEN 'Watch A' THEN 3 ELSE 6 END, 80, 80, 80, 1
+FROM tenant t, metric m, source s
+WHERE s.tenant_id = $person AND t.id = $person AND m.name = 'weight' AND s.device IN ('Watch A', 'Phone <b>');
+INSERT INTO summary (tenant_id, source_id, metric_id, day, sum, count)
+SELECT $person, s.id, m.id, (now() AT TIME ZONE t.time_zone)::date - 1, 5, 1
+FROM tenant t, metric m, source s WHERE s.tenant_id = $person AND t.id = $person AND m.name = 'floors' AND s.device = 'Watch A';`
+
+func TestCompare(t *testing.T) {
+	t.Parallel()
+	s := newSite(t, config.Config{})
+	s.run(t, "anna", severalWatches)
+	anna, ben := s.as(t, "anna"), s.as(t, "ben")
+
+	// spec: web-app/Compare sources
+	t.Run("two watches", func(t *testing.T) {
+		b := *anna
+		b.t = t
+		body := b.shows("/compare", "Watch B measures 1,200 less a day than Watch A.", "Difference to Watch A",
+			"−1,200 (15%)", "−3,000 on", "8,006", "6,806", "10 of 29", "20 of 29")
+		// What only one of them has, and today, would change all of these figures.
+		if n := strings.Count(body, `class="line a`); n != 5 {
+			t.Errorf("%d lines instead of 3 and 2", n)
+		}
+		if strings.Contains(text(body), "99,999") {
+			t.Error("today is not over and must not be compared")
+		}
+		if strings.Contains(body, "metric=floors") {
+			t.Error("floors come from one source only")
+		}
+		b.shows("/compare?metric=resting_heart_rate&days=7", "Watch B measures 3 bpm more than Watch A.", "&#43;3 bpm", "5 of 7")
+		if strings.Contains(b.shows("/compare?metric=resting_heart_rate"), "exactly the same values") {
+			t.Error("an equal pulse is no sign of a copy")
+		}
+		b.shows("/compare?days=365", "The last year", "−1,200")
+		b.shows("/compare?metric=nothing%27--&days=x", "Watch B measures")
+	})
+
+	// spec: web-app/Compare sources
+	t.Run("copy", func(t *testing.T) {
+		b := *anna
+		b.t = t
+		body := text(b.shows("/compare", "Copy of A and Watch A have exactly the same values"))
+		if strings.Contains(body, "Watch B and Watch A have exactly") {
+			t.Error("B is no copy")
+		}
+	})
+
+	// spec: web-app/Compare sources
+	t.Run("no common day", func(t *testing.T) {
+		b := *anna
+		b.t = t
+		body := b.shows("/compare?metric=weight", "no day on which both have data")
+		if strings.Contains(body, "Difference to") || strings.Contains(body, "Phone <b>") {
+			t.Error("there is no difference to show, and names are text")
+		}
+	})
+
+	// spec: web-app/Own data only
+	t.Run("another person", func(t *testing.T) {
+		b := *ben
+		b.t = t
+		if body := b.shows("/compare?metric=steps", "Nothing to compare yet"); strings.Contains(body, "Watch A") {
+			t.Error("ben sees a source of anna")
+		}
+		if r := s.browser(t).get("/compare"); r.Status != http.StatusSeeOther {
+			t.Errorf("not signed in: %d", r.Status)
+		}
+	})
+}
+
+// Differences in units with another zero, and in minutes.
+func TestSigned(t *testing.T) {
+	t.Parallel()
+	us := region{US: true}
+	for _, c := range []struct {
+		got, want string
+	}{
+		{signed(metrics["steps"], -1234.4), "−1,234"},
+		{signed(metrics["steps"], 0.2), "0"},
+		{signed(metrics["sleep_duration"], -75), "−1 h 15 min"},
+		{signed(us.metric("body_temperature"), 0.5), "+0.9 °F"},
+		{signed(us.metric("weight"), 1), "+2.2 lb"},
+	} {
+		if c.got != c.want {
+			t.Errorf("%q instead of %q", c.got, c.want)
+		}
+	}
+}

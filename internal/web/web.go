@@ -98,6 +98,7 @@ func Routes(mux *http.ServeMux, pool *pgxpool.Pool, cfg config.Config, in *inges
 	a.healthRoutes()
 	a.deviceRoutes()
 	a.historyRoutes()
+	a.compareRoutes()
 	a.settingRoutes()
 	a.peopleRoutes()
 	return nil
@@ -271,7 +272,7 @@ func (v visitor) location() *time.Location {
 // Links returns the menu for the template.
 func (v visitor) Links() []Link {
 	l := []Link{{"today", "/", "Today"}, {"heart", "/heart", "Heart"}, {"sleep", "/sleep", "Sleep"},
-		{"activity", "/activity", "Activity"}, {"body", "/body", "Body"}, {"devices", "/devices", "Devices"},
+		{"activity", "/activity", "Activity"}, {"body", "/body", "Body"}, {"compare", comparePath, "Compare"}, {"devices", "/devices", "Devices"},
 		{"settings", "/settings", "Settings"}}
 	if v.Admin {
 		l = append(l, Link{"people", "/people", "People"})

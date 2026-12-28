@@ -10,7 +10,8 @@
 .c-sleep { --hue: var(--sleep); }
 .c-activity, .c-workout { --hue: var(--activity); --hue-2: color-mix(in srgb, var(--activity) 45%, var(--card)); }
 .c-body { --hue: var(--body); }
-.c-heart, .c-sleep, .c-activity, .c-workout, .c-body { --hue-text: color-mix(in srgb, var(--hue) 72%, var(--text)); }
+.c-compare { --hue: var(--rem); }
+.c-heart, .c-sleep, .c-activity, .c-workout, .c-body, .c-compare { --hue-text: color-mix(in srgb, var(--hue) 72%, var(--text)); }
 
 .hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .unit { font-size: .55em; font-weight: 500; color: var(--soft); letter-spacing: 0; }
@@ -164,6 +165,24 @@ a.tile:hover { box-shadow: var(--shade), 0 0 0 2px color-mix(in srgb, var(--hue)
 .key.dash { height: 0; width: 1rem; border-top: 2px dashed var(--text); border-radius: 0; background: none; }
 .k-line .key.s1, .k-dots .key.s2 { height: .2rem; width: .9rem; }
 .k-dots .key.pale { border-radius: 50%; width: .5rem; height: .5rem; background: color-mix(in srgb, var(--hue) 50%, var(--card)); }
+/* Sources side by side. The dashes tell the third and fourth apart without colour. */
+.a1 { --hue: var(--sleep); }
+.a2 { --hue: var(--awake); }
+.a3 { --hue: var(--rem); }
+.a4 { --hue: var(--heart); }
+.line.a3 { stroke-dasharray: 7 5; }
+.line.a4 { stroke-dasharray: 1 5; }
+.key:is(.a1, .a2, .a3, .a4) { height: .2rem; width: .9rem; border-radius: 1px; }
+.key.a3 { background: repeating-linear-gradient(90deg, var(--hue) 0 .35rem, transparent 0 .55rem); }
+.key.a4 { background: repeating-linear-gradient(90deg, var(--hue) 0 .15rem, transparent 0 .35rem); }
+.pick { display: flex; flex-wrap: wrap; gap: .4rem; }
+.pick a { display: inline-flex; align-items: center; min-height: 2.5rem; padding: 0 1rem; border-radius: 2rem; background: var(--card); box-shadow: var(--shade); color: var(--text); font-size: .85rem; font-weight: 500; text-decoration: none; }
+.pick a:hover { background: color-mix(in srgb, var(--soft) 14%, var(--card)); }
+.pick a[aria-current] { background: var(--accent); color: var(--on-accent); }
+.sides { font-size: .9rem; font-variant-numeric: tabular-nums; }
+.sides th, .sides td { white-space: nowrap; padding-right: 1.2rem; }
+.sides tbody th { color: var(--text); }
+.sides .key { display: inline-block; vertical-align: middle; margin-right: .5rem; }
 .key.mark { border-radius: 50%; width: .5rem; height: .5rem; }
 
 /* The same values as text: one small word in the corner */
