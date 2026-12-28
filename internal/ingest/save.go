@@ -62,7 +62,7 @@ func (v *versions) add(source int64, id string, before time.Time) {
 }
 
 func (s *saver) data(p *prepared) error {
-	sources, err := s.sources(p.versions)
+	sources, err := s.sources(p)
 	if err != nil {
 		return err
 	}
@@ -82,36 +82,47 @@ func (s *saver) data(p *prepared) error {
 	if err := s.rememberExpired(expired, sources, replaced); err != nil {
 		return fmt.Errorf("expired records: %w", err)
 	}
-	if err := s.readings(rows, sources); err != nil {
+	newReadings, err := s.readings(rows, sources)
+	if err != nil {
 		return fmt.Errorf("readings: %w", err)
 	}
-	if err := s.sessions(p.sessions, sources, skip); err != nil {
+	newSessions, err := s.sessions(p.sessions, sources, skip)
+	if err != nil {
 		return fmt.Errorf("sessions: %w", err)
 	}
+	p.result.New = newReadings + newSessions
 	// Whatever the new version still contains has its number by now. The rest goes.
 	return s.hide(replaced)
 }
 
-// sources returns the ids of all sources in the batch and creates the missing ones.
-func (s *saver) sources(records map[recordKey]time.Time) (map[Source]int64, error) {
+// sources returns the ids of all sources in the batch and creates the missing ones, in the
+// order of the batch. The one with the lowest id is shown first until the person ranks them.
+func (s *saver) sources(p *prepared) (map[Source]int64, error) {
 	ids := map[Source]int64{}
 	var provider, device, app []string
-	for k := range records {
-		if _, ok := ids[k.source]; !ok {
-			ids[k.source] = 0
-			provider, device, app = append(provider, k.source.Provider), append(device, k.source.Device), append(app, k.source.App)
+	add := func(src Source) {
+		if _, ok := ids[src]; !ok {
+			ids[src] = 0
+			provider, device, app = append(provider, src.Provider), append(device, src.Device), append(app, src.App)
 		}
 	}
+	for _, r := range p.readings {
+		add(r.record.source)
+	}
+	for _, e := range p.sessions {
+		add(e.Source)
+	}
 	rows, err := s.tx.Query(s.ctx, `
-		WITH want AS (SELECT * FROM unnest($2::text[], $3::text[], $4::text[]) w(provider, device, app)),
+		WITH want AS (SELECT * FROM unnest($2::text[], $3::text[], $4::text[]) WITH ORDINALITY w(provider, device, app, n)),
 		added AS (
 			INSERT INTO source (tenant_id, provider, device, app)
-			SELECT $1, w.* FROM want w
+			SELECT $1, w.provider, w.device, w.app FROM want w
 			WHERE NOT EXISTS (SELECT FROM source s WHERE s.tenant_id = $1 AND (s.provider, s.device, s.app) = (w.provider, w.device, w.app))
+			ORDER BY w.n
 			RETURNING id, provider, device, app)
 		SELECT * FROM added
 		UNION ALL
-		SELECT s.id, w.* FROM want w JOIN source s USING (provider, device, app) WHERE s.tenant_id = $1`,
+		SELECT s.id, w.provider, w.device, w.app FROM want w JOIN source s USING (provider, device, app) WHERE s.tenant_id = $1`,
 		s.tenant, provider, device, app)
 	if err != nil {
 		return nil, err
@@ -240,7 +251,8 @@ func (s *saver) rememberExpired(expired []readingRow, sources map[Source]int64, 
 	return err
 }
 
-func (s *saver) readings(rows []readingRow, sources map[Source]int64) error {
+// readings returns how many were not known before.
+func (s *saver) readings(rows []readingRow, sources map[Source]int64) (int, error) {
 	var (
 		source              []int64
 		metric              []int16
@@ -255,7 +267,7 @@ func (s *saver) readings(rows []readingRow, sources map[Source]int64) error {
 		value, offset, record = append(value, r.value), append(offset, r.offset), append(record, r.record.id)
 	}
 	if len(source) == 0 {
-		return nil
+		return 0, nil
 	}
 	// A repeated upload changes nothing, so it writes and marks nothing. A new offset can
 	// move a reading to another day, so the old day is marked too.
@@ -273,17 +285,17 @@ func (s *saver) readings(rows []readingRow, sources map[Source]int64) error {
 				old.tenant_id IS NOT NULL AS existed, old.offset_minutes AS old_offset, new.offset_minutes AS new_offset,
 				(old.end_at, old.value, old.offset_minutes, old.deleted_at)
 					IS DISTINCT FROM (new.end_at, new.value, new.offset_minutes, NULL) AS changed)
-		SELECT DISTINCT source_id, metric_id, local_day(start_at, o.minutes, t.time_zone)
+		SELECT source_id, metric_id, local_day(start_at, o.minutes, t.time_zone), count(*) FILTER (WHERE NOT existed)
 		FROM up CROSS JOIN tenant t
 		CROSS JOIN LATERAL (VALUES (true, new_offset), (existed, old_offset)) o(applies, minutes)
-		WHERE t.id = $1 AND changed AND o.applies`,
+		WHERE t.id = $1 AND changed AND o.applies GROUP BY 1, 2, 3`,
 		source, metric, start, end, value, offset, record, version)
 }
 
 // sessionDay finds the metric and the day a session s counts for.
 const sessionDay = `m.id, local_day(CASE s.kind WHEN 'sleep' THEN s.end_at ELSE s.start_at END, s.offset_minutes, t.time_zone)`
 
-func (s *saver) sessions(rows []sessionRow, sources map[Source]int64, skip map[recordKey]bool) error {
+func (s *saver) sessions(rows []sessionRow, sources map[Source]int64, skip map[recordKey]bool) (int, error) {
 	var (
 		source                             []int64
 		kind, activity, record             []string
@@ -313,11 +325,11 @@ func (s *saver) sessions(rows []sessionRow, sources map[Source]int64, skip map[r
 		}
 	}
 	if len(source) == 0 {
-		return nil
+		return 0, nil
 	}
 	// A part with the same version only adds, whichever part comes first. Days are marked
 	// even when nothing changed, because the stages below may have.
-	err := s.write(`
+	added, err := s.write(`
 		WITH up AS (
 			INSERT INTO session AS s (tenant_id, source_id, kind, activity, start_at, end_at, offset_minutes, details, record_id, record_version)
 			SELECT $1, u.source_id, u.kind, nullif(u.activity, ''), u.start_at, u.end_at, u.offset_minutes, u.details::jsonb, u.record_id, u.record_version
@@ -338,15 +350,15 @@ func (s *saver) sessions(rows []sessionRow, sources map[Source]int64, skip map[r
 				FROM (SELECT excluded.record_version = s.record_version) p(part))
 			RETURNING old.source_id AS old_source, old.kind AS old_kind, old.start_at AS old_start, old.end_at AS old_end, old.offset_minutes AS old_offset,
 				new.source_id, new.kind, new.start_at, new.end_at, new.offset_minutes)
-		SELECT DISTINCT s.source_id, `+sessionDay+`
+		SELECT s.source_id, `+sessionDay+`, count(*) FILTER (WHERE up.old_source IS NULL)
 		FROM up CROSS JOIN tenant t
 		CROSS JOIN LATERAL (VALUES (up.source_id, up.kind, up.start_at, up.end_at, up.offset_minutes),
 			(old_source, old_kind, old_start, old_end, old_offset)) s(source_id, kind, start_at, end_at, offset_minutes)
 		JOIN metric m ON m.name = s.kind || '_duration'
-		WHERE t.id = $1`,
+		WHERE t.id = $1 GROUP BY 1, 2, 3`,
 		source, kind, activity, start, end, offset, details, record, version)
 	if err != nil || len(stage) == 0 {
-		return err
+		return added, err
 	}
 	_, err = s.tx.Exec(s.ctx, `
 		INSERT INTO session_stage AS g (tenant_id, session_id, start_at, end_at, stage, record_version)
@@ -357,7 +369,7 @@ func (s *saver) sessions(rows []sessionRow, sources map[Source]int64, skip map[r
 		ON CONFLICT (tenant_id, session_id, start_at) DO UPDATE
 		SET end_at = excluded.end_at, stage = excluded.stage, record_version = excluded.record_version, deleted_at = NULL`,
 		s.tenant, stageSource, stageRecord, stageStart, stageEnd, stage, stageVersion)
-	return err
+	return added, err
 }
 
 // replaced finds the sessions that a snapshot leaves out. They become ordinary deletions, so
@@ -438,7 +450,7 @@ func (s *saver) hide(v versions) error {
 	if len(v.ids) == 0 {
 		return nil
 	}
-	err := s.write(`
+	_, err := s.write(`
 		WITH h AS (SELECT * FROM unnest($2::bigint[], $3::text[], $4::timestamptz[]) h(source_id, record_id, before)),
 		r AS (
 			UPDATE reading r SET deleted_at = now() FROM h
@@ -454,10 +466,10 @@ func (s *saver) hide(v versions) error {
 			UPDATE session_stage g SET deleted_at = now()
 			FROM h JOIN session s ON s.tenant_id = $1 AND s.source_id = h.source_id AND s.record_id = h.record_id
 			WHERE g.tenant_id = $1 AND g.session_id = s.id AND g.record_version < h.before AND g.deleted_at IS NULL)
-		SELECT r.source_id, r.metric_id, local_day(r.start_at, r.offset_minutes, t.time_zone)
+		SELECT r.source_id, r.metric_id, local_day(r.start_at, r.offset_minutes, t.time_zone), 0::bigint
 		FROM r CROSS JOIN tenant t WHERE t.id = $1
 		UNION
-		SELECT s.source_id, `+sessionDay+`
+		SELECT s.source_id, `+sessionDay+`, 0::bigint
 		FROM s CROSS JOIN tenant t JOIN metric m ON m.name = s.kind || '_duration' WHERE t.id = $1`,
 		v.sources, v.ids, v.before)
 	if err != nil {
@@ -466,18 +478,21 @@ func (s *saver) hide(v versions) error {
 	return nil
 }
 
-// write runs a statement that returns the source, metric and day of everything it changed.
-func (s *saver) write(sql string, args ...any) error {
+// write runs a statement that returns the source, metric and day of everything it changed,
+// and how much of it is new. It returns the sum of the last.
+func (s *saver) write(sql string, args ...any) (int, error) {
 	rows, err := s.tx.Query(s.ctx, sql, append([]any{s.tenant}, args...)...)
 	if err != nil {
-		return err
+		return 0, err
 	}
 	var m mark
-	_, err = pgx.ForEachRow(rows, []any{&m.source, &m.metric, &m.day}, func() error {
+	var added, sum int
+	_, err = pgx.ForEachRow(rows, []any{&m.source, &m.metric, &m.day, &added}, func() error {
 		s.dirty[m] = true
+		sum += added
 		return nil
 	})
-	return err
+	return sum, err
 }
 
 // markDirty tells the summaries what to rebuild. The conflict has no columns on purpose:

@@ -16,6 +16,7 @@ import (
 	"github.com/heliopsy/vitalsink/internal/adapters"
 	"github.com/heliopsy/vitalsink/internal/adapters/garmin"
 	"github.com/heliopsy/vitalsink/internal/config"
+	"github.com/heliopsy/vitalsink/internal/imports"
 	"github.com/heliopsy/vitalsink/internal/ingest"
 	"github.com/heliopsy/vitalsink/internal/insights"
 	"github.com/heliopsy/vitalsink/internal/jobs"
@@ -63,6 +64,13 @@ func Run(ctx context.Context, cfg config.Config) error {
 	}
 	if cfg.GarminSecret != "" {
 		list = append(list, garmin.New(in, box).Jobs()...)
+	}
+	if cfg.ImportDir != "" {
+		inbox, err := imports.NewInbox(cfg.ImportDir, in)
+		if err != nil {
+			return errors.Join(err, ln.Close())
+		}
+		list = append(list, jobs.Job{Name: imports.JobName, Every: 5 * time.Minute, Run: inbox.Run})
 	}
 	if err := engine.Start(ctx, list); err != nil {
 		return errors.Join(err, ln.Close())

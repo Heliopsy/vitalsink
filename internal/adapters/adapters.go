@@ -14,16 +14,25 @@ import (
 	"github.com/heliopsy/vitalsink/internal/adapters/healthbridge"
 	"github.com/heliopsy/vitalsink/internal/adapters/healthlog"
 	"github.com/heliopsy/vitalsink/internal/identity"
+	"github.com/heliopsy/vitalsink/internal/imports"
 	"github.com/heliopsy/vitalsink/internal/ingest"
 )
 
 // Parsers holds one entry per adapter. A disabled adapter keeps its parser, so that its
 // stored messages can still be replayed.
-var Parsers = map[string]ingest.Parser{
+var Parsers = withImports(map[string]ingest.Parser{
 	"generic":         generic.Parser,
 	healthlog.Name:    healthlog.Parser,
 	healthbridge.Name: healthbridge.Parser,
 	garmin.Name:       garmin.Parser,
+})
+
+// withImports adds the formats of export files. Their parts are messages like all others.
+func withImports(parsers map[string]ingest.Parser) map[string]ingest.Parser {
+	for _, f := range imports.Formats {
+		parsers[f.Name] = f.Parser
+	}
+	return parsers
 }
 
 // routes adds the addresses of the adapters that receive data over HTTP.

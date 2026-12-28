@@ -132,6 +132,7 @@ func prepare(b Batch, metrics map[string]metric, now time.Time) prepared {
 
 	p.addReadings(readings)
 	p.addSessions(sessions)
+	p.result.Found = len(p.readings) + len(p.sessions)
 	return p
 }
 

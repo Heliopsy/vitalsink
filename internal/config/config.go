@@ -23,6 +23,8 @@ type Config struct {
 
 	SSO SSO // sign-in to the web app with an identity provider
 
+	ImportDir string // VITALSINK_IMPORT_DIR, where uploaded files with old data wait. Empty turns uploads off
+
 	JobEngine string   // VITALSINK_JOB_ENGINE, river (default) or temporal
 	Temporal  Temporal // used only if that engine is selected
 }
@@ -68,6 +70,7 @@ func Load() (Config, error) {
 		{"VITALSINK_SSO_GROUPS", "", &c.SSO.Groups},
 		{"VITALSINK_SSO_NAME", "Single sign-on", &c.SSO.Name},
 		{"VITALSINK_SSO_SCOPES", "openid profile groups", &c.SSO.Scopes},
+		{"VITALSINK_IMPORT_DIR", "", &c.ImportDir},
 		{"VITALSINK_JOB_ENGINE", "", &c.JobEngine},
 		{"VITALSINK_TEMPORAL_ADDRESS", "", &c.Temporal.Address},
 		{"VITALSINK_TEMPORAL_NAMESPACE", "default", &c.Temporal.Namespace},

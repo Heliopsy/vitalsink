@@ -35,6 +35,15 @@ if [ "${1:-}" = garmin ]; then
         exec scripts/compose.sh run --rm -T admin "$@"
     fi
 fi
+# The same for an export file with old data.
+if [ "${1:-}" = import ] && [ $# = 3 ]; then
+    if [ "$3" != - ]; then
+        file="$3"
+        [[ $file = /* ]] || file="$start/$file"
+        exec <"$file"
+    fi
+    exec scripts/compose.sh run --rm -T admin import "$2" -
+fi
 # A terminal would change the line ends of a file.
 if [ "${1:-} ${2:-}" = "tenant export" ]; then
     exec scripts/compose.sh run --rm -T admin "$@"

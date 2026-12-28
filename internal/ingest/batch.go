@@ -116,8 +116,10 @@ type Snapshot struct {
 // Result says what became of the items of a stored and parsed message.
 // Everything that is not listed was accepted.
 type Result struct {
-	Rejected []Rejection
-	Unknown  map[string]int
+	// Found counts the valid readings and sessions, New those that were not known before.
+	Found, New int
+	Rejected   []Rejection
+	Unknown    map[string]int
 	// Expired counts readings of days that retention has deleted. They are not stored, and
 	// sending them again does not help.
 	Expired int

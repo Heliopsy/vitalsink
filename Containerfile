@@ -13,11 +13,15 @@ RUN GOOS=$TARGETOS GOARCH=$TARGETARCH go list -deps -f '{{with .Module}}{{if not
         [ -n "$(ls "/licenses/$path")" ] || echo "This version comes without a licence file, see https://$path" > "/licenses/$path/NOTE"; \
     done && mkdir /licenses/go && cp /usr/local/go/LICENSE /licenses/go/ && cp LICENSE internal/web/static/inter-OFL.txt /licenses/
 
+# A new volume takes over the owner of the directory that it covers.
+RUN mkdir -p /empty/imports
+
 # Has CA certificates and time zones, but no shell. Its tags carry no version, the digest pins it.
 FROM gcr.io/distroless/static-debian13:nonroot@sha256:8ce6dd87e9823c5b48dcfb2c8604714ccb351ce59607327bcc4957448da279b5
 LABEL org.opencontainers.image.source=https://github.com/Heliopsy/vitalsink \
     org.opencontainers.image.description="Your health data from every device, on your own server" \
     org.opencontainers.image.licenses=MIT
 COPY --from=build /licenses /licenses
+COPY --from=build --chown=65532:65532 /empty/imports /var/lib/vitalsink/imports
 COPY --from=build /vitalsink /usr/local/bin/vitalsink
 ENTRYPOINT ["/usr/local/bin/vitalsink"]

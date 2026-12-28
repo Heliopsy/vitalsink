@@ -15,7 +15,7 @@ import (
 
 const usage = `usage: vitalsink <command>
 
-` + operatorUsage + replayUsage + summaryUsage + insightsUsage + retentionUsage + garminUsage + dashboardsUsage + webUsage + `
+` + operatorUsage + replayUsage + importUsage + summaryUsage + insightsUsage + retentionUsage + garminUsage + dashboardsUsage + webUsage + `
 Server:
   migrate                                  create or update the database schema
   serve                                    run the server
@@ -52,6 +52,8 @@ func Run(ctx context.Context, args []string, in io.Reader, out io.Writer) error 
 		return operate(ctx, cfg, args, in, out)
 	case "replay":
 		return replay(ctx, cfg, args[1:], out)
+	case "import":
+		return importFile(ctx, cfg, args[1:], in, out)
 	case "summary", "priority":
 		return summaries(ctx, cfg.AdminURL, args, out)
 	case "insights":
