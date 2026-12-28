@@ -13,7 +13,7 @@
   /* Buttons and the chosen page. */
   --accent: light-dark(#15171c, #eef0f5);
   --on-accent: light-dark(#ffffff, #15171c);
-  /* The sun: the mark, selection and focus. Too pale for text or a lone line on white. */
+  /* The sun: selection and focus. Too pale for text or a lone line on white. */
   --gold: #ffcc3a;
   --on-gold: #15171c;
   --good: light-dark(#17734a, #6fd6a2);

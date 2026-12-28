@@ -102,7 +102,7 @@ Added after the first plan, because Grafana shows charts but cannot pair a phone
 
 - Rounded cards without borders on a cool grey ground, dark blue-grey at night. Colour appears only where data is: a light tint, an icon and the marks of a chart.
 - One sentence under the name of each page says what matters. The numbers are the largest thing on it, charts come third.
-- vitalsink has its own mark and accent colour, because a teal square with a white line already belongs to another product of Heliopsy. The colours of the four areas stay, and always come with an icon and a name.
+- vitalsink has its own mark and accent colour, because a teal square with a white line already belongs to another product of Heliopsy. The mark is two streams that flow into one, which together are a V and a heart, on a tile from pink to violet. The files are in `docs/brand/`. The colours of the four areas stay, and always come with an icon and a name.
 - Tables stay for everybody who cannot use a chart, but behind one small control per card.
 - One typeface, Inter, so that every device shows the same. It is part of the program (70 KB, Latin, Greek and Cyrillic, SIL Open Font License) and never comes from another host.
 - No libraries and no service worker. A service worker would keep health data on the phone.
