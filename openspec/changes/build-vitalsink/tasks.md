@@ -66,9 +66,9 @@ After the first phone works.
 - [x] 8.11 Add optional single sign-on to the web app
 - [x] 8.12 Test the web app in a browser on a small and a large screen, with two people
 - [ ] 8.13 Give the web app a look of its own, and quieter pages with one clear message each
-- [ ] 8.14 Add any day, the week at a glance and links between values
-- [ ] 8.15 Let phones add the app to the home screen
-- [ ] 8.16 Add steps to connect every supported client on each system
+- [x] 8.14 Add any day, the week at a glance and links between values
+- [x] 8.15 Let phones add the app to the home screen
+- [x] 8.16 Add steps to connect every supported client on each system
 
 ## 9. Insights
 

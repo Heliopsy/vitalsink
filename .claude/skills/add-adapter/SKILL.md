@@ -10,4 +10,5 @@ description: Add a data source to vitalsink, such as a phone app, cloud provider
 5. Test with synthetic messages: repeat, correction, deletion, split record, invalid, oversized, late.
 6. Tell apart: dead login, missing permission, plan limit, temporary fault.
 7. Rotating refresh token: save the new pair before using it. One refresh at a time.
-8. Update `docs/sources.md`: data, gaps, limits, date checked.
+8. Add the steps for people to `internal/web/clients.go`, see `docs/connect.md`.
+9. Update `docs/sources.md`: data, gaps, limits, date checked.

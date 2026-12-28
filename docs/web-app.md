@@ -30,12 +30,16 @@ The phone keeps no health data for later. If the server cannot be reached, the p
 
 ## Devices
 
-- **Connected:** each phone or script, when its last data arrived and when it last contacted the server. A contact can be a check without data.
-- **Add a device:** choose the kind and a name. The next page shows a code, a link and a QR code, with the steps for the app. They are shown once and work once, for 20 minutes. Reloading does not show them again.
+The first line says whether something needs attention. Below it is each phone, script and Garmin account, with the time of its last data.
+
+- **Connect something:** choose what you have and on which system. The page then shows all steps for it: what you need, how to install the app, what to allow, how to pair, how to keep it running, what does not arrive and what to check. Each has its own address, for example `/devices/connect/garmin/key`. For a script there are commands to copy for Linux, macOS and Windows. What was tried on a real system is in [Connecting clients](connect.md).
+- **The code:** shown once with a link and a QR code, and works once, for 20 minutes. Reloading does not show it again.
   - A new code replaces one that you have not used yet, also one made with `just admin pair`. So pair one device after the other.
-  - Kinds that are not in `VITALSINK_ADAPTERS` cannot be chosen. The page says how to turn them on.
+- **Does it arrive?** The page with the code notices by itself when the device is paired and when its first data is here. `/devices/check` shows the same for the newest device, with what to check if nothing came.
+- **Ways that are turned off** stay visible and say what to change, such as `VITALSINK_ADAPTERS` or a missing HTTPS address.
+- **Needs a look:** a phone that sent nothing for 2 days, a device that sent nothing in the first day, a message that could not be read, or a problem with Garmin. A script can be silent as long as it wants.
 - **Block:** the device can never send again. Its data stays. Pair it again to undo this.
-- **Garmin:** enter, replace or forget a [Garmin key](garmin.md). It appears only if `VITALSINK_GARMIN_SECRET` is set, which `just up` does. The page shows when data was last fetched, how far the history is and whether the key ends soon.
+- **Garmin:** enter, replace or forget a [Garmin key](garmin.md). It works only if `VITALSINK_GARMIN_SECRET` is set, which `just up` does. The page shows when data was last fetched, how far the history is and whether the key ends soon.
 
 ## Settings
 

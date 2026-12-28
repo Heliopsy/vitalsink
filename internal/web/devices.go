@@ -1,6 +1,7 @@
 package web
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -14,8 +15,6 @@ import (
 	"rsc.io/qr"
 
 	"github.com/heliopsy/vitalsink/internal/adapters/garmin"
-	"github.com/heliopsy/vitalsink/internal/adapters/healthbridge"
-	"github.com/heliopsy/vitalsink/internal/adapters/healthlog"
 	"github.com/heliopsy/vitalsink/internal/identity"
 	"github.com/heliopsy/vitalsink/internal/pairing"
 )
@@ -25,12 +24,19 @@ const codePage = "/devices/code"
 // Checking a Garmin key can mean waiting for the turn. Nobody watches a page load for longer.
 const garminPatience = 45 * time.Second
 
-// deviceRoutes adds phones and Garmin.
+// deviceRoutes adds phones, scripts and Garmin.
 func (a *app) deviceRoutes() {
 	a.page("GET /devices", func(w http.ResponseWriter, r *http.Request, v visitor) error {
-		return a.devicesPage(w, r, v, http.StatusOK, devicesPage{})
+		return a.devicesPage(w, r, v, http.StatusOK, "")
 	})
 	a.page("POST /devices", a.pair)
+	a.page("GET /devices/connect", func(w http.ResponseWriter, _ *http.Request, v visitor) error {
+		return a.choosePage(w, v, http.StatusOK, "")
+	})
+	a.page("GET /devices/connect/{thing}", a.connect)
+	a.page("GET /devices/connect/{thing}/{way}", a.connect)
+	a.page("GET /devices/check", a.check)
+	a.page("GET /devices/check/{device}", a.check)
 	a.page("GET "+codePage, a.showCode)
 	a.page("POST /devices/revoke", a.revoke)
 	if a.cfg.GarminSecret != "" {
@@ -39,41 +45,87 @@ func (a *app) deviceRoutes() {
 	}
 }
 
-// kind is a way to connect something that sends data by itself.
-type kind struct {
-	Adapter, Title, Text string
-	Enabled, Chosen      bool
-}
-
-var kinds = []kind{
-	{Adapter: healthlog.Name, Title: "Android phone", Text: "With the app HealthLog Sync, which reads Health Connect."},
-	{Adapter: healthbridge.Name, Title: "iPhone", Text: "With the app Health Bridge, which reads Apple Health."},
-	{Adapter: "generic", Title: "Script or tool", Text: "Anything that sends the generic upload format."},
-}
-
-func kindTitle(adapter string) string {
-	for _, k := range kinds {
-		if k.Adapter == adapter {
-			return k.Title
-		}
-	}
-	return adapter
-}
-
 type device struct {
-	ID, Kind, Label, State string
-	LastData, LastContact  string // empty: never
+	ID, Adapter, Kind, Label string
+	State                    string // blocked, expired or empty
+	LastData, LastContact    string // empty: never
+	Since                    string // how long ago the last data came
+	Paired                   string
+	Warning                  string
+	Unreadable               bool // the last message could not be used
+	created                  time.Time
+}
+
+// devices returns all devices of the person, newest first.
+func devices(ctx context.Context, tx pgx.Tx, v visitor, now time.Time) ([]device, error) {
+	// last_used_at also counts requests without data. A device sends nothing before it is
+	// paired, and saying so spares the search through older messages.
+	rows, err := tx.Query(ctx, `SELECT c.id::text, c.adapter, c.label, c.created_at,
+			CASE WHEN c.revoked_at IS NOT NULL THEN 'blocked' WHEN c.expires_at <= now() THEN 'expired' ELSE '' END,
+			m.received_at, coalesce(m.status = 'failed', false), c.last_used_at
+		FROM credential c LEFT JOIN LATERAL (SELECT m.received_at, m.status FROM raw_message m
+			WHERE m.tenant_id = c.tenant_id AND m.credential_id = c.id AND m.received_at >= c.created_at
+			ORDER BY m.received_at DESC LIMIT 1) m ON true
+		ORDER BY c.created_at DESC`)
+	if err != nil {
+		return nil, err
+	}
+	var all []device
+	var d device
+	var data, contact *time.Time
+	_, err = pgx.ForEachRow(rows, []any{&d.ID, &d.Adapter, &d.Label, &d.created, &d.State, &data, &d.Unreadable, &contact}, func() error {
+		d.Kind, d.LastData, d.LastContact, d.Paired = kindTitle(d.Adapter), v.clock(data), v.clock(contact), v.clock(&d.created)
+		d.Since, d.Warning = "", ""
+		if data != nil {
+			d.Since = ago(now.Sub(*data))
+		}
+		if d.State == "" {
+			d.Warning = deviceWarning(clientOf(d.Adapter), now.Sub(d.created), data, d.Unreadable, now)
+		}
+		all = append(all, d)
+		return nil
+	})
+	return all, err
+}
+
+// deviceWarning says what is wrong with a device, if something is.
+func deviceWarning(c *client, age time.Duration, data *time.Time, unreadable bool, now time.Time) string {
+	const day = 24 * time.Hour
+	switch {
+	case unreadable:
+		return "The last message arrived but could not be read."
+	case data == nil && age > day:
+		return "Nothing has arrived since it was paired."
+	case data != nil && c != nil && c.Quiet > 0 && now.Sub(*data) > time.Duration(c.Quiet)*day:
+		return "Nothing has arrived for " + dayCount(int(now.Sub(*data)/day)) + "."
+	}
+	return ""
+}
+
+// ago is a rough time, because the exact one stands next to it.
+func ago(d time.Duration) string {
+	count := func(n int, unit string) string {
+		if n == 1 {
+			return "1 " + unit + " ago"
+		}
+		return fmt.Sprintf("%d %ss ago", n, unit)
+	}
+	switch {
+	case d < time.Minute:
+		return "just now"
+	case d < time.Hour:
+		return count(int(d.Minutes()), "minute")
+	case d < 48*time.Hour:
+		return count(int(d.Hours()), "hour")
+	default:
+		return count(int(d.Hours()/24), "day")
+	}
 }
 
 type devicesPage struct {
-	Problem, Adapter, Label string // after a mistake in the form
-	KeyEnds                 string
-
-	Kinds        []kind
-	AnyKind      bool
-	NeedsHTTPS   bool
+	Lead         string
 	Active, Past []device
-	Garmin       *garminState // nil when the server has no secret for the keys
+	Garmin       *garminState // nil if it is not connected
 }
 
 var deviceNotices = map[string]string{
@@ -83,64 +135,96 @@ var deviceNotices = map[string]string{
 	"garmin-gone":  "The Garmin key is forgotten. The data stays. Delete the key in Garmin Connect too.",
 }
 
-func (a *app) devicesPage(w http.ResponseWriter, r *http.Request, v visitor, status int, p devicesPage) error {
-	for _, k := range kinds {
-		k.Enabled = slices.Contains(a.cfg.Adapters, k.Adapter)
-		k.Chosen = k.Enabled && (p.Adapter == k.Adapter || p.Adapter == "" && !p.AnyKind)
-		p.AnyKind = p.AnyKind || k.Enabled
-		p.NeedsHTTPS = p.NeedsHTTPS || k.Enabled && k.Adapter != "generic" && !secure(r)
-		p.Kinds = append(p.Kinds, k)
-	}
+func (a *app) devicesPage(w http.ResponseWriter, r *http.Request, v visitor, status int, problem string) error {
+	var p devicesPage
+	now := time.Now()
 	err := a.in(r.Context(), v, func(tx pgx.Tx) error {
-		// last_used_at also counts requests without data.
-		rows, err := tx.Query(r.Context(), `SELECT c.id::text, c.adapter, c.label,
-				CASE WHEN c.revoked_at IS NOT NULL THEN 'blocked' WHEN c.expires_at <= now() THEN 'expired' ELSE '' END,
-				(SELECT m.received_at FROM raw_message m WHERE m.tenant_id = c.tenant_id AND m.credential_id = c.id
-					ORDER BY m.received_at DESC LIMIT 1), c.last_used_at
-			FROM credential c ORDER BY c.created_at DESC`)
+		all, err := devices(r.Context(), tx, v, now)
 		if err != nil {
 			return err
 		}
-		var d device
-		var data, contact *time.Time
-		_, err = pgx.ForEachRow(rows, []any{&d.ID, &d.Kind, &d.Label, &d.State, &data, &contact}, func() error {
-			d.Kind, d.LastData, d.LastContact = kindTitle(d.Kind), v.clock(data), v.clock(contact)
+		for _, d := range all {
 			if d.State == "" {
 				p.Active = append(p.Active, d)
 			} else {
 				p.Past = append(p.Past, d)
 			}
-			return nil
+		}
+		// What needs attention comes first.
+		slices.SortStableFunc(p.Active, func(a, b device) int {
+			return cmp.Compare(min(len(b.Warning), 1), min(len(a.Warning), 1))
 		})
-		if err != nil || a.cfg.GarminSecret == "" {
-			return err
+		g, err := a.garmin(r.Context(), tx, v, now)
+		if g != nil && g.Connected {
+			p.Garmin = g
 		}
-		accounts, err := garmin.Accounts(r.Context(), tx)
-		if err != nil {
-			return err
-		}
-		p.Garmin = &garminState{}
-		if len(accounts) > 0 {
-			p.Garmin = v.garminState(accounts[0], time.Now())
-		}
-		return nil
+		return err
 	})
 	if err != nil {
 		return err
 	}
+	p.Lead = devicesLead(p)
 	return a.render(w, status, view{Title: "Devices", Page: "devices", Visitor: &v,
-		Notice: deviceNotices[r.URL.Query().Get("done")], Error: p.Problem, Data: p})
+		Notice: deviceNotices[r.URL.Query().Get("done")], Error: problem, Data: p})
+}
+
+// devicesLead is the one sentence that matters.
+func devicesLead(p devicesPage) string {
+	all, wrong, waiting := len(p.Active), 0, 0
+	for _, d := range p.Active {
+		if d.Warning != "" {
+			wrong++
+		} else if d.LastData == "" {
+			waiting++
+		}
+	}
+	if p.Garmin != nil {
+		all++
+		if len(p.Garmin.Warnings) > 0 {
+			wrong++
+		} else if p.Garmin.LastData == "" {
+			waiting++
+		}
+	}
+	switch {
+	case all == 0:
+		return "Nothing is connected yet."
+	case wrong > 0 && all == 1:
+		return "Your connection needs a look."
+	case wrong > 0:
+		return fmt.Sprintf("%d of %d connections %s a look.", wrong, all, map[bool]string{true: "needs", false: "need"}[wrong == 1])
+	case waiting > 0:
+		return "Waiting for the first data."
+	default:
+		return "Everything is connected and sending."
+	}
+}
+
+// garmin returns nil if the server has no secret for the keys.
+func (a *app) garmin(ctx context.Context, tx pgx.Tx, v visitor, now time.Time) (*garminState, error) {
+	if a.cfg.GarminSecret == "" {
+		return nil, nil
+	}
+	accounts, err := garmin.Accounts(ctx, tx)
+	if err != nil || len(accounts) == 0 {
+		return &garminState{}, err
+	}
+	return v.garminState(accounts[0], now), nil
 }
 
 // newCode is what the page after pairing shows, once.
-type newCode struct{ Adapter, Label, Code string }
+type newCode struct{ Adapter, Label, Code, Way string }
 
 func (a *app) pair(w http.ResponseWriter, r *http.Request, v visitor) error {
-	n := newCode{Adapter: r.PostFormValue("adapter"), Label: strings.TrimSpace(r.PostFormValue("label"))}
-	if !slices.Contains(a.cfg.Adapters, n.Adapter) {
-		return a.devicesPage(w, r, v, http.StatusUnprocessableEntity, devicesPage{Label: n.Label,
-			Problem: "Choose what you want to connect."})
+	n := newCode{Adapter: r.PostFormValue("adapter"), Label: strings.TrimSpace(r.PostFormValue("label")), Way: r.PostFormValue("way")}
+	c, ok := findWay(n.Way)
+	if !ok || c.Way.Client.Adapter != n.Adapter {
+		c, ok = usualWay(n.Adapter)
 	}
+	if !ok || !slices.Contains(a.cfg.Adapters, n.Adapter) {
+		return a.choosePage(w, v, http.StatusUnprocessableEntity, "This cannot be connected here. Choose what you have.")
+	}
+	n.Way = c.Path()
 	err := a.in(r.Context(), v, func(tx pgx.Tx) error {
 		// One open code per person. So sending the form twice leaves one working code, and
 		// old ones do not pile up. Row-level security limits this to the person.
@@ -152,7 +236,7 @@ func (a *app) pair(w http.ResponseWriter, r *http.Request, v visitor) error {
 		return err
 	})
 	if text, ok := problem(err); ok {
-		return a.devicesPage(w, r, v, http.StatusUnprocessableEntity, devicesPage{Adapter: n.Adapter, Label: n.Label, Problem: text})
+		return a.guidePage(w, r, v, http.StatusUnprocessableEntity, c, guideForm{Label: n.Label, Problem: text})
 	}
 	if err != nil {
 		return err
@@ -166,14 +250,28 @@ func (a *app) showCode(w http.ResponseWriter, r *http.Request, v visitor) error 
 	if err != nil {
 		return err
 	}
+	c, _ := findWay(n.Way)
 	data := struct {
 		newCode
 		Shown, Secure    bool
 		Address, Minutes string
 		Link             template.URL
 		QR               *drawnQR
-	}{newCode: n, Shown: ok, Secure: secure(r), Address: address(r), Minutes: fmt.Sprint(int(identity.CodeLifetime.Minutes()))}
-	if ok && data.Secure && n.Adapter != "generic" {
+		Choice           target
+		Client           *client
+		Pair             []shownCommand
+		After            []shownStep
+		CheckAddress     string
+		State            arrival
+	}{newCode: n, Shown: ok, Secure: secure(r), Address: address(r), Minutes: fmt.Sprint(int(identity.CodeLifetime.Minutes())), Choice: c, Client: c.Way.Client}
+	if ok {
+		data.Pair = a.commands(c.Way.Pair, data.Address)
+		data.After = a.steps(slices.Concat(c.Way.Client.After, c.Way.After), data.Address)
+		// A few seconds earlier, because the clock of the database may differ a little.
+		data.CheckAddress = fmt.Sprintf("/devices/check?since=%d", time.Now().Add(-5*time.Second).Unix())
+		data.State = arrival{Step: "unpaired", Client: c.Way.Client}
+	}
+	if ok && data.Secure && c.Way.Client.Phone {
 		// An address that the app would refuse still leaves the code to type.
 		if link, err := pairing.Link(data.Address, n.Adapter, n.Code, n.Label); err == nil {
 			data.Link = template.URL(link) //nolint:gosec // built by us, and the template only knows web addresses
@@ -216,7 +314,7 @@ func (a *app) revoke(w http.ResponseWriter, r *http.Request, v visitor) error {
 		return err
 	}
 	if !found {
-		return a.devicesPage(w, r, v, http.StatusNotFound, devicesPage{Problem: "This device does not exist."})
+		return a.devicesPage(w, r, v, http.StatusNotFound, "This device does not exist.")
 	}
 	http.Redirect(w, r, "/devices?done=revoked", http.StatusSeeOther)
 	return nil
@@ -225,7 +323,8 @@ func (a *app) revoke(w http.ResponseWriter, r *http.Request, v visitor) error {
 func (a *app) connectGarmin(w http.ResponseWriter, r *http.Request, v visitor) error {
 	ends := r.PostFormValue("ends")
 	refuse := func(text string) error {
-		return a.devicesPage(w, r, v, http.StatusUnprocessableEntity, devicesPage{KeyEnds: ends, Problem: text})
+		c, _ := findWay("garmin/key")
+		return a.guidePage(w, r, v, http.StatusUnprocessableEntity, c, guideForm{KeyEnds: ends, Problem: text})
 	}
 	day, err := time.Parse(time.DateOnly, ends)
 	if err != nil {
@@ -280,6 +379,7 @@ func (a *app) disconnectGarmin(w http.ResponseWriter, r *http.Request, v visitor
 type garminState struct {
 	Connected                  bool
 	KeyEnds, LastData, History string
+	Since                      string
 	Warnings                   []string
 }
 
@@ -288,6 +388,9 @@ func (v visitor) garminState(a garmin.Account, now time.Time) *garminState {
 		KeyEnds: a.KeyExpiresAt.UTC().Format(dayFormat), History: "complete"}
 	if !a.ImportDone {
 		s.History = "going on, back to " + a.ImportedFrom.Format(dayFormat) + " so far"
+	}
+	if a.LastSuccessAt != nil {
+		s.Since = ago(now.Sub(*a.LastSuccessAt))
 	}
 	left := a.KeyExpiresAt.Sub(now)
 	switch {

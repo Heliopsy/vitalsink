@@ -1,0 +1,64 @@
+{{define "head"}}<link rel="stylesheet" href="{{asset "connect.css"}}"><script src="{{asset "connect.js"}}" defer></script>{{end}}
+{{define "content"}}{{with .Data}}
+<header class="opening"><p class="back">{{if gt (len .Thing.Ways) 1}}<a href="/devices/connect/{{.Thing.Slug}}">{{.Thing.Title}}</a>{{else}}<a href="/devices/connect">What do you have?</a>{{end}}</p>
+<h1>Connect{{if .Garmin}}{{if .Garmin.Connected}}ed{{end}}{{end}}</h1>
+<p class="lead">{{.Thing.Title}}{{if gt (len .Thing.Ways) 1}} <span class="on">{{if .KeyForm}}with a key{{else}}{{if .Client.Phone}}with {{end}}{{.Way.Title}}{{end}}</span>{{end}}</p>
+<ol class="route" aria-label="The way of your data">{{if ne .Thing.Slug "script"}}<li>{{.Thing.Title}}</li>{{end}}{{range .Way.Route}}<li>{{.}}</li>{{end}}<li class="end">vitalsink</li></ol>
+</header>
+
+{{if .Off}}<div class="blocked" role="note"><h2>This way is turned off on this server</h2>
+{{if .KeyForm}}<p>The server has no secret to encrypt the keys with. The person who runs it can change that: run <code>just up</code> in the folder of vitalsink. It makes the file <code>secrets/garmin_secret</code> and starts the server again.</p>
+{{else}}<p>The person who runs it can turn it on. In the file <code>.env</code> in the folder of vitalsink, set this line and then run <code>just up</code>:</p>
+<div class="command"><span class="hint">.env</span><pre tabindex="0" data-clip>VITALSINK_ADAPTERS={{.Adapters}}</pre></div>{{end}}</div>{{end}}
+{{if .NeedsHTTPS}}<div class="blocked" role="note"><h2>Open this page at the HTTPS address first</h2>
+<p>Phones connect only over HTTPS, and you opened this page without it. So there would be a code, but no QR code and no link. If this server has no HTTPS address yet, the person who runs it finds the steps in <code>docs/network.md</code>.</p></div>{{end}}
+{{if .OpenHTTP}}<div class="blocked" role="note"><h2>Only for a script on this very computer</h2>
+<p>You opened this page without HTTPS. Over a network, others could read the token and the values. For another computer, open this page at the HTTPS address first. How to get one is in <code>docs/network.md</code>.</p></div>{{end}}
+{{if .Same}}<div class="blocked" role="note"><h2>You already have {{range $i, $d := .Same}}{{if $i}}, {{end}}{{.Label}}{{end}} connected</h2>
+<p>One phone per person is enough, also with several watches. If you connect the same phone again or a new one, <a href="/devices">block the old entry</a> afterwards.</p></div>{{end}}
+
+<div class="guide">
+<div class="main">
+<section aria-labelledby="needs"><h2 id="needs">What you need</h2>
+<ul class="needs">{{range .Needs}}<li>{{.}}</li>{{end}}</ul></section>
+
+<section aria-labelledby="steps"><h2 id="steps">Step by step</h2>
+<ol class="todo">
+{{template "steps" .Before}}
+{{if .KeyForm}}<li class="do"><h3>Get your key from Garmin</h3>
+<ul>
+<li>Open <a href="https://connect.garmin.com/app/settings/personalApiToken" rel="noreferrer" target="_blank">Personal API Key</a> in Garmin Connect and sign in there.</li>
+<li>Choose <b>Create Key</b>, accept the terms and choose how long it is valid, up to one year.</li>
+<li>Copy the key. Garmin shows it only once.</li>
+</ul></li>
+<li class="do" id="pair"><h3>Enter it here</h3>
+{{if .Off}}<p>Not possible while this way is turned off, see above.</p>{{else}}
+{{with .Garmin}}{{if .Connected}}<p>Garmin is connected, and the key ends on {{.KeyEnds}}. A new key replaces it. Use only a key of the same Garmin account, or the data of two people is mixed.</p>{{end}}{{end}}
+<form method="post" action="/devices/garmin">
+<label>Key <input name="key" type="password" autocomplete="off" spellcheck="false" required></label>
+<label>Last day of the key, as you chose it at Garmin <input name="ends" type="date" value="{{.KeyEnds}}" required></label>
+<p><button>Check and save</button></p>
+<p class="hint">The key is checked with Garmin, stored encrypted and never shown again. This can take a few seconds.</p>
+</form>{{end}}</li>
+{{else}}<li class="do" id="pair"><h3>Get your code</h3>
+{{if .Off}}<p>Not possible while this way is turned off, see above.</p>{{else}}
+{{if .Client.Phone}}<p>Best on a computer or tablet: the next page shows a QR code to scan with the phone. It also works on the phone itself.</p>{{end}}
+<form method="post" action="/devices">
+<input type="hidden" name="adapter" value="{{.Client.Adapter}}"><input type="hidden" name="way" value="{{.Path}}">
+<label>Name, so that you recognise it later <input name="label" value="{{.Label}}" maxlength="100" autocomplete="off" required></label>
+<p><button>Get a code</button></p>
+<p class="hint">The code works once, for 20 minutes. A new one replaces a code that you have not used yet. The next page shows the code and what is left to do.</p>
+</form>{{end}}</li>{{end}}
+{{template "steps" .After}}
+<li class="do"><h3>Look whether it arrives</h3>
+<p>{{if .KeyForm}}<a href="/devices">Devices</a> shows when data was last fetched.{{else}}<a href="/devices/check">This page</a> shows whether your newest device has sent something, and what to check if not.{{end}} The values are under <a href="/">Today</a>.</p></li>
+</ol></section>
+</div>
+<aside class="more">
+<section aria-labelledby="missing"><h2 id="missing">What does not arrive, or only in part</h2>
+<ul>{{range .Missing}}<li>{{.}}</li>{{end}}</ul></section>
+<section aria-labelledby="help"><h2 id="help">If nothing arrives</h2>
+<ul>{{range .Help}}<li>{{.}}</li>{{end}}</ul></section>
+</aside>
+</div>
+{{end}}{{end}}

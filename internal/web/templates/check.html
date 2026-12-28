@@ -1,0 +1,16 @@
+{{define "head"}}<link rel="stylesheet" href="{{asset "connect.css"}}"><script src="{{asset "connect.js"}}" defer></script>{{end}}
+{{define "content"}}{{with .Data}}
+<header class="opening"><p class="back"><a href="/devices">Devices</a></p>
+<h1>Does it arrive?</h1>
+<div aria-live="polite" data-watch="{{.Address}}">{{template "arrival" .State}}</div>
+<p class="acts">{{if eq .State.Step "arrived"}}<a class="button" href="/">See your data</a> <a href="/devices">All devices</a>
+{{else if eq .State.Step "none"}}<a class="button" href="/devices/connect">Connect something</a>
+{{else}}<a class="button" href="{{.Address}}">Check again</a>{{end}}</p>
+</header>
+{{if eq .State.Step "unpaired"}}<section class="shelf"><h2>What to check</h2>
+<ul class="prose"><li>A code works for 20 minutes and only once. After that, <a href="/devices/connect">get a new one</a>.</li>
+<li>If the app says that it cannot reach the server, turn on the VPN of the phone or computer.</li></ul></section>
+{{else if or (eq .State.Step "waiting") (eq .State.Step "unreadable") (eq .State.Step "quiet")}}{{with .State.Client}}<section class="shelf"><h2>What to check</h2>
+<ul class="prose">{{range .Help}}<li>{{.}}</li>{{end}}</ul></section>{{end}}
+{{else if eq .State.Step "arrived"}}<p class="intro">Today's page fills up within minutes. {{with .State.Client}}{{if .Phone}} Older data can take hours. Leave the phone on Wi-Fi and power for that.{{end}}{{end}}</p>{{end}}
+{{end}}{{end}}

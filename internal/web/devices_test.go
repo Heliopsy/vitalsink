@@ -43,6 +43,19 @@ func (s *site) want(t *testing.T, want, sql string, args ...any) {
 	}
 }
 
+// overHTTPS signs in as behind a proxy with HTTPS. The jar does not send a secure cookie to this
+// test server, so the headers it returns carry the session, and the cookies given to it.
+func (s *site) overHTTPS(t *testing.T, name string) func(cookies ...string) http.Header {
+	t.Helper()
+	r := s.browser(t).send(http.MethodPost, "/login", url.Values{"name": {name}, "password": {s.passwords[name]}}, https)
+	session, _, _ := strings.Cut(r.Header.Get("Set-Cookie"), ";")
+	return func(cookies ...string) http.Header {
+		h := https.Clone()
+		h.Set("Cookie", strings.Join(append(cookies, session), "; "))
+		return h
+	}
+}
+
 // follow expects a redirect to path and opens it.
 func (b *browser) follow(r answer, path string, h http.Header) answer {
 	b.t.Helper()
@@ -65,15 +78,7 @@ func contains(t *testing.T, body string, parts ...string) {
 func TestPairAPhone(t *testing.T) {
 	t.Parallel()
 	s := newSite(t, config.Config{Adapters: []string{"healthlog-sync", "health-bridge", "generic"}})
-	secured := s.browser(t)
-	r := secured.send(http.MethodPost, "/login", url.Values{"name": {"anna"}, "password": {s.passwords["anna"]}}, https)
-	// The jar does not send a secure cookie to this test server.
-	session, _, _ := strings.Cut(r.Header.Get("Set-Cookie"), ";")
-	with := func(cookies ...string) http.Header {
-		h := https.Clone()
-		h.Set("Cookie", strings.Join(append(cookies, session), "; "))
-		return h
-	}
+	with := s.overHTTPS(t, "anna")
 	for adapter, link := range map[string]string{"healthlog-sync": "healthlog-sync://pair?", "health-bridge": "healthbridge://pair?", "generic": ""} {
 		form := url.Values{"adapter": {adapter}, "label": {"Anna's <phone>"}}
 		b := s.browser(t)
@@ -127,7 +132,8 @@ func TestPairWithoutHTTPS(t *testing.T) {
 	t.Parallel()
 	s := newSite(t, config.Config{Adapters: []string{"health-bridge"}})
 	anna := s.as(t, "anna")
-	contains(t, anna.get("/devices").Body, "only over HTTPS", "VITALSINK_ADAPTERS", "docs/network.md")
+	contains(t, anna.get("/devices/connect/iphone").Body, "only over HTTPS", "docs/network.md")
+	contains(t, anna.get("/devices/connect/samsung").Body, "VITALSINK_ADAPTERS=health-bridge,healthlog-sync")
 	page := anna.follow(anna.post("/devices", url.Values{"adapter": {"health-bridge"}, "label": {"phone"}}), codePage, nil)
 	if !codePattern.MatchString(page.Body) || strings.Contains(page.Body, "healthbridge:") || strings.Contains(page.Body, `class="qr"`) {
 		t.Error("want the code alone")
