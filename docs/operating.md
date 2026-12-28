@@ -26,6 +26,10 @@ Without containers, run `vitalsink migrate` first, with `VITALSINK_MIGRATE_URL`.
 | `summary set <tenant> <metric> hourly\|daily\|both\|none` | Changes them, also for existing days |
 | `priority show <tenant> <metric>` | Shows the sources with their ids, best first |
 | `priority set <tenant> <metric> <source>,<source>...\|default` | Changes which source is shown, see [combined views](data-model.md#combined-views) |
+| `insights show <tenant>` | Shows which [insights](insights.md) are on, and their settings |
+| `insights set <tenant> <insight> on\|off` | Off removes the results at once |
+| `insights set <tenant> sleep-target <hours>\|default` | Default is 7 hours |
+| `insights set <tenant> max-heart-rate <bpm>\|unset` | Needed for heart rate zones and training load |
 | `retention show <tenant>` | Shows the periods and what is due now |
 | `retention set <tenant> [--originals <days>\|off] [--readings <days>\|off]` | Changes them, see [deleting old data](#deleting-old-data) |
 | `garmin connect <tenant>` | Enters or replaces a Garmin key, see [Garmin](garmin.md) |
@@ -97,6 +101,7 @@ Jobs run inside the service, on a queue in PostgreSQL. Garmin has its own two, s
 | Job | Interval | Work |
 |---|---|---|
 | `summaries` | 5 minutes | Brings the hourly and daily figures up to date |
+| `insights` | 5 minutes | Finds patterns in the summaries and workouts that changed |
 | `waiting-messages` | 5 minutes | Parses messages that a crash left behind |
 | `retention` | 1 day | Deletes old data of tenants that asked for it |
 

@@ -11,7 +11,10 @@
 | `session`, `session_stage` | Sleep and workouts. Totals, route and workout curve are in [`session.details`](#session-details) |
 | `deleted_record` | Record ids a source reported as deleted, also those never seen |
 | `summary` | Hourly and daily figures per source. `hour_at` is empty for the whole day |
-| `insight` | Calculated patterns with a formula version |
+| `insight` | Calculated patterns with a formula version, see [insights](insights.md) |
+| `insight_setting` | Insights a tenant turned off, sleep target and maximum heart rate |
+| `insight_part` | Hash of what each month of insights was calculated from |
+| `workout_heart_rate` | Seconds per heart rate of each workout, read once from its curve |
 | `dirty_period` | Days per source and metric that need new summaries, one mark per storing transaction |
 | `metric_setting`, `source_priority` | Settings per tenant |
 | `combined_day`, `combined_hour` | Views that show one source |
@@ -35,7 +38,7 @@ The schema `river` belongs to the job engine and holds its queue. Jobs have no a
 
 The service role has rights on the parent tables only, so reading a partition directly is refused. Partitions have the same policies as their parent.
 
-The service has to resolve a token or pairing code before it knows the tenant. It does so only through the functions `authenticate_token` and `redeem_pairing_code`. They belong to `vitalsink_identity`, a role without login that can reach nothing but these two tables and the ids of tenants with work. The functions `tenants_to_summarise`, `tenants_with_retention`, `tenants_with_waiting_messages` and `tenants_with_garmin` return those ids.
+The service has to resolve a token or pairing code before it knows the tenant. It does so only through the functions `authenticate_token` and `redeem_pairing_code`. They belong to `vitalsink_identity`, a role without login that can reach nothing but these two tables and the ids of tenants. The functions `tenants_to_summarise`, `tenants_with_retention`, `tenants_with_waiting_messages`, `tenants_with_garmin` and `tenants_for_insights` return those ids.
 
 ## Rules
 

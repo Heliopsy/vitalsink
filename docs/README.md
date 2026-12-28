@@ -8,6 +8,7 @@
 | [Android phone](android.md) | Build the app, pair it, what it sends |
 | [Architecture](architecture.md) | Parts and how data flows |
 | [Data model](data-model.md) | Tables, corrections, summaries |
+| [Insights](insights.md) | Formulas, minimum data, limits and their sources |
 | [Sources](sources.md) | What each source gives, and what it does not |
 | [Generic format](generic-format.md) | Upload from scripts and other tools |
 | [iPhone](iphone.md) | Connect Apple Health, what the app sends, known gaps |
