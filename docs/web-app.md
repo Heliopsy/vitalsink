@@ -41,7 +41,7 @@ The first line says whether something needs attention. Below it is each phone, s
 - **Block:** the device can never send again. Its data stays. Pair it again to undo this.
 - **Stored:** about how much space the data of each connection takes on the server, and of all together. 1 MB is a million bytes.
   - **Original messages** are what the devices sent, compressed. Their size is exact. Usually the values read from them need far more, because each can be found on its own.
-  - **About:** counting millions of values would be slow, so the page multiplies their number, known from the daily summaries, by the usual size of one. In tests with invented data for people with 45,000 to 3 million values it was at most 15% off. Insights, some percent, are left out.
+  - **About:** counting millions of values would be slow, so the page multiplies their number, known from the daily summaries, by the usual size of one. In tests with invented data for people with 45,000 to 3 million values it was at most a quarter off, mostly about a tenth. Insights, some percent, are left out.
   - **Two devices of one kind** share the space of their values by how many each has sent. That is a guess if one sends the same values again more often. If you let old messages be deleted, it is not known any more, and each shows only its messages.
   - **Only messages are shown** while the summaries of many days are still being made, mostly for some minutes, and always if daily summaries are off for a metric.
   - Blocked devices and a disconnected Garmin account stay in the list and in the total, because their data stays.
