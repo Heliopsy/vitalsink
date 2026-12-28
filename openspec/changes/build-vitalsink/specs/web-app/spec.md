@@ -36,6 +36,17 @@ The app SHALL show the latest values with their day, what is unusual, and pages 
 - **WHEN** the latest value is not from today
 - **THEN** its day is shown with it
 
+### Requirement: VO2 max on the heart page
+The heart page SHALL show the VO2 max of each sport in a chart of its own. It SHALL say when there is none and what a watch needs to estimate it.
+
+#### Scenario: No value
+- **WHEN** Garmin was asked and has never given a VO2 max
+- **THEN** the page says so and what it takes, without a chart
+
+#### Scenario: Old value
+- **WHEN** the last value is from before the period that is shown
+- **THEN** the page names its day
+
 ### Requirement: Devices
 People SHALL be able to pair a phone, revoke a device, connect or disconnect Garmin, and see when each last delivered data.
 

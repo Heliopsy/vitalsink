@@ -96,7 +96,8 @@ type details struct {
 	Charts []*chart
 	Cards  []card
 	Table  *cardTable
-	Any    bool // data exists, maybe outside of the period
+	Any    bool   // data exists, maybe outside of the period
+	Hint   string // why something that people look for is not here
 
 	Night    *nightView // sleep
 	Regular  string
@@ -362,7 +363,7 @@ func hrv(latest map[string]int) string {
 // heart
 
 func heartPage(q query, form url.Values) (any, error) {
-	l, err := q.load(form, "resting_heart_rate", "heart_rate", "hrv_rmssd", "hrv_sdnn", "vo2_max", "blood_pressure_systolic", "blood_pressure_diastolic")
+	l, err := q.load(form, "resting_heart_rate", "heart_rate", "hrv_rmssd", "hrv_sdnn", "vo2_max", "vo2_max_cycling", "vo2_max_rowing", "blood_pressure_systolic", "blood_pressure_diastolic")
 	if err != nil {
 		return nil, err
 	}
@@ -370,13 +371,39 @@ func heartPage(q query, form url.Values) (any, error) {
 	if variability != nil {
 		variability.Title = "Heart rate variability"
 	}
-	d := l.page(l.line("resting_heart_rate"), variability, l.heartRange(), l.bloodPressure(), l.line("vo2_max"))
+	d := l.page(l.line("resting_heart_rate"), variability, l.heartRange(), l.bloodPressure(),
+		l.line("vo2_max"), l.line("vo2_max_cycling"), l.line("vo2_max_rowing"))
 	if l.past {
-		return d, nil // the sentence and the last 24 hours are about the present
+		return d, nil // the rest is about the present
 	}
 	d.Say = glue(sayPulse(l.daily["resting_heart_rate"], l.normal["resting_heart_rate"]))
+	if d.Hint, err = l.noVO2Max(); err != nil {
+		return nil, err
+	}
 	d.Main, err = l.lastHours()
 	return d, err
+}
+
+// noVO2Max says why there is no VO2 max in the period, for people whose Garmin was asked for it.
+func (l loaded) noVO2Max() (string, error) {
+	last, ok := 0, false
+	for _, name := range []string{"vo2_max", "vo2_max_cycling", "vo2_max_rowing"} {
+		if day, found := l.latest[name]; found && (!ok || day > last) {
+			last, ok = day, true
+		}
+	}
+	if ok && last >= l.first() {
+		return "", nil
+	}
+	if ok {
+		return "VO2 max: the last value is from " + l.show.date(l.date(last)) + ", before this period.", nil
+	}
+	var asked bool
+	err := l.tx.QueryRow(l.ctx, "SELECT EXISTS (SELECT FROM garmin_kind WHERE kind = 'vo2-max' AND (asked_at IS NOT NULL OR problem IS NOT NULL))").Scan(&asked)
+	if err != nil || !asked {
+		return "", err
+	}
+	return "No VO2 max yet. Garmin has none for you so far. It needs a run or brisk walk outdoors, or a ride with a power meter, of at least 15 minutes with a pulse of 70% or more of your maximum. Not every watch estimates it.", nil
 }
 
 func (l loaded) heartRange() *chart {

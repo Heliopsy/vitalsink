@@ -3,4 +3,5 @@
 {{with .Main}}<div class="card hero">{{template "chart" .}}</div>{{end}}
 {{if .Any}}{{template "periods" .Period}}{{end}}
 {{if .Charts}}{{template "charts" .}}{{else if .Any}}{{template "nothing-here" .Period}}{{else}}{{template "nothing-yet"}}{{end}}
+{{with .Hint}}<p class="hint about">{{.}}</p>{{end}}
 {{end}}{{end}}

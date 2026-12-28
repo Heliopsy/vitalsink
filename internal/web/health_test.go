@@ -283,3 +283,28 @@ func TestNumbersForPeople(t *testing.T) {
 		}
 	}
 }
+
+// spec: web-app/VO2 max on the heart page
+func TestVO2MaxOrWhyThereIsNone(t *testing.T) {
+	t.Parallel()
+	s := newSite(t, config.Config{})
+	s.run(t, "anna", `SELECT set_config('app.tenant_id', $person::text, false);
+		INSERT INTO source (tenant_id, provider) VALUES ($person, 'garmin');
+		INSERT INTO summary (tenant_id, source_id, metric_id, day, min, max, sum, count)
+		SELECT $person, s.id, m.id, current_date - n, 50, 50, 50, 1 FROM source s, metric m, generate_series(1, 3) n
+		WHERE s.tenant_id = $person AND m.name = 'resting_heart_rate';`)
+	anna := s.as(t, "anna")
+	if page := anna.shows("/heart", "Resting pulse"); strings.Contains(page, "VO2") {
+		t.Error("speaks of VO2 max to somebody without Garmin")
+	}
+	s.run(t, "anna", `INSERT INTO garmin_account (tenant_id, key_expires_at, imported_from) VALUES ($person, now() + interval '90 days', current_date);
+		INSERT INTO garmin_kind (tenant_id, kind, asked_at) VALUES ($person, 'vo2-max', now())`)
+	anna.shows("/heart", "No VO2 max yet", "a ride with a power meter")
+	s.run(t, "anna", `INSERT INTO summary (tenant_id, source_id, metric_id, day, min, max, sum, count)
+		SELECT $person, s.id, m.id, current_date - n, v, v, v, 1 FROM source s, metric m, (VALUES ('vo2_max', 50, 48.3), ('vo2_max_cycling', 60, 52.1)) x (name, n, v)
+		WHERE s.tenant_id = $person AND m.name = x.name;`)
+	anna.shows("/heart", "VO2 max: the last value is from")
+	if page := anna.shows("/heart?days=90", "VO2 max, cycling", "48.3", "52.1"); strings.Contains(page, "the last value is from") {
+		t.Error("the value is in the period")
+	}
+}

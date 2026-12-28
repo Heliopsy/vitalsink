@@ -36,6 +36,8 @@ var metrics = map[string]metric{
 	"hrv_rmssd":                {Name: "HRV", Unit: "ms", Page: "heart", Icon: "wave", Span: 20},
 	"hrv_sdnn":                 {Name: "HRV", Unit: "ms", Page: "heart", Icon: "wave", Span: 20},
 	"vo2_max":                  {Name: "VO2 max", Digits: 1, Page: "heart", Icon: "heart", Span: 6, Sparse: true},
+	"vo2_max_cycling":          {Name: "VO2 max, cycling", Digits: 1, Page: "heart", Icon: "heart", Span: 6, Sparse: true},
+	"vo2_max_rowing":           {Name: "VO2 max, rowing", Digits: 1, Page: "heart", Icon: "heart", Span: 6, Sparse: true},
 	"blood_pressure_systolic":  {Name: "Blood pressure, upper value", Unit: "mmHg", Page: "heart", Icon: "heart", Span: 40, Sparse: true},
 	"blood_pressure_diastolic": {Name: "Blood pressure, lower value", Unit: "mmHg", Page: "heart", Icon: "heart", Span: 40, Sparse: true},
 	"steps":                    {Name: "Steps", Page: "activity", Icon: "activity", Total: true},
