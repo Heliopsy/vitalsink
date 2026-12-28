@@ -64,7 +64,7 @@ The first line says whether something needs attention. Below it is each phone, s
 
 - **Upper chart:** one line for each source. Lines 3 and 4 are dashed. The table has all sources, also from the fifth on.
 - **Difference:** how far the others are from the source that the other pages show. Which one that is can be changed under **Settings**, **Which source counts**.
-- **Side by side:** averages and differences use only days on which both have data. Today is left out for values that still grow, such as steps. In the charts of a year, one mark is the average of the days that this source has in that week.
+- **Side by side:** averages and differences use only days on which both have data. Today is left out for values that still grow, such as steps. In the charts of a long period, one mark is the average of the days that this source has in that week or month.
 - **Exactly the same values** on 9 of 10 days are reported as a probable copy. This happens when Garmin Connect writes into Health Connect and the direct Garmin connection is on too.
 - **HRV** of an Apple Watch (SDNN) and of most other watches (RMSSD) are two different figures and are never compared.
 - The page does not say which device is right. Nobody can know that from the numbers alone.
@@ -75,7 +75,7 @@ A device that is connected in two ways is two sources here, for example `health_
 
 - **Region and format:** only for you. Without a choice, dates look like 28 Dec 2026, the clock has 24 hours, weeks start on Monday and values are metric.
   - **Units:** US units are lb, miles, mph, ft and °F. Everything else, such as drinks in litres, stays the same. The database, exports and Grafana stay metric.
-  - **First day of the week** changes the calendar and the weeks in the charts of a year. The training load is stored per week from Monday to Sunday and stays so.
+  - **First day of the week** changes the calendar and the weeks in the charts of a long period. The training load is stored per week from Monday to Sunday and stays so.
   - **Time zone:** decides when a day begins. After a change, all past days and insights are calculated again within some minutes. Readings that brought their own local time keep their day. See [changing a time zone](operating.md#changing-a-time-zone).
 - **Password:** at least 12 characters. All other sessions end.
 - **Which source counts:** for values that more than one source measured. The first source in the list that has data for a day is shown. The others stay stored.
@@ -103,6 +103,16 @@ just admin web admin ben on
 A new person also needs `just admin dashboards sync` for Grafana.
 
 ## Health pages
+
+**Any period:** Heart, Sleep, Activity, Body and Compare show the last 7, 30 or 90 days, the last year or all data. **Choose dates** takes a first and a last day, and **Earlier** and **Later** move by the length of the period.
+
+- The period is in the address, for example `/heart?from=2026-01-01&to=2026-03-31`, and stays when you change between these pages. If one of the two dates is missing, the period ends today or has 30 days.
+- Up to 92 days, one mark in the charts is a day. Up to two years it is a week, and after that a month. The first and last mark can hold fewer days, because only the days that you chose count.
+- The average is compared with the same number of days before the period.
+- A period that is over shows nothing about the present: no sentence at the top, no pulse of the last 24 hours and no trend. On **Sleep** the large night is the last one of the period. The sleep target in the chart is the one of today.
+- The training load has the full weeks, Monday to Sunday, that ended in the period. The training days show at most the last two years.
+- Dates that make no sense are corrected, and the page says how. One page shows at most 20 years. In a test with 20 invented years, the slowest page took 0.33 seconds, on a computer with the database in memory.
+- The date fields look the way your browser writes dates. All else follows your [settings](#settings).
 
 **Any day:** the arrows on **Today** lead to the day before and after, and `/?day=2026-12-20` opens a day directly. An earlier day is compared only with the 30 days before it. Trends and links are kept for the present only, so an earlier day does not show them. A date that is wrong or in the future opens today.
 
