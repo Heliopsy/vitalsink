@@ -25,13 +25,13 @@ for (const s of document.querySelectorAll("select[data-browser-zone]")) {
   if ([...s.options].some((o) => o.value === zone)) s.value = zone;
 }
 
-// The menu of the person closes like any other menu.
+// The menu of the person and the dates of a period close like any other menu.
 document.addEventListener("click", (e) => {
-  for (const m of document.querySelectorAll("details.menu[open]")) if (!m.contains(e.target)) m.open = false;
+  for (const m of document.querySelectorAll("details:is(.menu, .own)[open]")) if (!m.contains(e.target)) m.open = false;
 });
 document.addEventListener("keydown", (e) => {
   if (e.key !== "Escape") return;
-  for (const m of document.querySelectorAll("details.menu[open]")) {
+  for (const m of document.querySelectorAll("details:is(.menu, .own)[open]")) {
     m.open = false;
     m.querySelector("summary").focus();
   }

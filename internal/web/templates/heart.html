@@ -2,5 +2,5 @@
 {{define "content"}}{{template "lead" .}}{{with .Data}}
 {{with .Main}}<div class="card hero">{{template "chart" .}}</div>{{end}}
 {{if .Any}}{{template "periods" .Period}}{{end}}
-{{if .Charts}}{{template "charts" .}}{{else if .Any}}<p class="nothing">Nothing was measured in this period. Try a longer one.</p>{{else}}{{template "nothing-yet"}}{{end}}
+{{if .Charts}}{{template "charts" .}}{{else if .Any}}{{template "nothing-here" .Period}}{{else}}{{template "nothing-yet"}}{{end}}
 {{end}}{{end}}

@@ -32,35 +32,20 @@ func (a *app) compareRoutes() {
 		}); err != nil {
 			return err
 		}
-		return a.render(w, http.StatusOK, view{Title: "Compare devices", Page: "compare", Visitor: &v, Data: d})
+		return a.render(w, http.StatusOK, view{Title: "Compare devices", Page: "compare", Visitor: &v, Keep: d.Period.Keep(), Data: d})
 	})
 }
 
 type compareView struct {
 	Say     string
 	Metrics []choice
-	Metric  string // as in the address
 	Title   string
-	Period  comparePeriod
+	Period  period
 	Main    *chart // one line per source
 	Gaps    *chart // how far the others are from the first
 	First   string
 	Rows    []compared
 	Notes   []string
-}
-
-// comparePeriod keeps the metric in the links of the switch.
-type comparePeriod struct {
-	period
-	metric string
-}
-
-func (p comparePeriod) Choices() []choice {
-	out := p.period.Choices()
-	for i := range out {
-		out[i].Address = "?metric=" + url.QueryEscape(p.metric) + "&" + out[i].Address[1:]
-	}
-	return out
 }
 
 // compared is one source beside the first one.
@@ -110,25 +95,30 @@ func loadCompare(q query, person string, form url.Values) (d compareView, err er
 	if err != nil || len(names) == 0 {
 		return d, err
 	}
-	d.Metric = names[0]
+	name := names[0]
 	if slices.Contains(names, "steps") {
-		d.Metric = "steps"
+		name = "steps"
 	}
 	if n := form.Get("metric"); slices.Contains(names, n) {
-		d.Metric = n
+		name = n
 	}
-	p := q.period(form)
-	d.Period, d.Title = comparePeriod{p, d.Metric}, compareTitle(d.Metric)
-	for _, n := range names {
-		d.Metrics = append(d.Metrics, choice{fmt.Sprintf("?metric=%s&days=%d", url.QueryEscape(n), p.Days), compareTitle(n), n == d.Metric})
-	}
-
-	list, err := q.perSource(person, d.Metric, p.first())
+	q, p, _, err := q.period(form, name)
 	if err != nil {
 		return d, err
 	}
-	m := q.show.metric(d.Metric)
-	d.Notes = compareNotes(d.Metric, m)
+	for _, n := range names {
+		p.Metric = n
+		d.Metrics = append(d.Metrics, choice{p.Address(p.chosen), compareTitle(n), n == name})
+	}
+	p.Metric = name
+	d.Period, d.Title = p, compareTitle(name)
+
+	list, err := q.perSource(person, name, p.first())
+	if err != nil {
+		return d, err
+	}
+	m := q.show.metric(name)
+	d.Notes = compareNotes(name, m)
 	if len(list) == 0 {
 		return d, nil
 	}
@@ -176,7 +166,7 @@ func loadCompare(q query, person string, form url.Values) (d compareView, err er
 
 // complete is how many days of the period can have data.
 func (q query) complete(first int, m metric) int {
-	if m.growing() {
+	if q.unfinished(m, 0) {
 		return -first
 	}
 	return 1 - first
@@ -187,7 +177,7 @@ func (q query) complete(first int, m metric) int {
 // left out if it still grows: a phone and a watch rarely sent at the same minute.
 func (q query) perSource(person, name string, from int) ([]measured, error) {
 	to := 0
-	if metrics[name].growing() {
+	if q.unfinished(metrics[name], 0) {
 		to = -1
 	}
 	rows, _ := q.tx.Query(q.ctx, `SELECT s.source_id, s.day - $1::date, CASE WHEN m.kind = 'total' THEN s.sum ELSE s.avg END

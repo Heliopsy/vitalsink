@@ -8,7 +8,7 @@
 {{if .Large}}<p class="weekdays" aria-hidden="true">{{range .Weekdays}}<span>{{.}}</span>{{end}}</p>{{end}}
 {{$large := .Large}}{{range .Groups}}<section><h3{{if $large}} class="hidden"{{end}}>{{.Name}}</h3><ol class="after-{{.Offset}}">{{range .Days}}<li><a href="{{.Address}}" aria-label="{{.Label}}"{{if .Today}} class="now-day" aria-current="date"{{end}}>{{if $large}}<span>{{.Number}}</span>{{end}}<i class="day-mark {{.Class}}"></i></a></li>{{end}}</ol></section>{{end}}
 </div>
-<p class="hint about">Choose a day to see all of it.</p>
+<p class="hint about">{{if .Latest}}The last two years of the period. {{end}}Choose a day to see all of it.</p>
 </section>{{end}}
 {{template "charts" .}}
 {{with .Workouts}}{{if .Rows}}<section class="block c-activity" id="workouts"><h2>Workouts</h2>

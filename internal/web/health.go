@@ -35,113 +35,15 @@ func (a *app) healthPage(pattern, title, page string, load func(query, url.Value
 		if err != nil {
 			return err
 		}
-		name := title
+		name, keep := title, ""
 		if d, ok := data.(todayView); ok && d.Past {
 			name = d.Date
 		}
-		return a.render(w, http.StatusOK, view{Title: name, Page: page, Visitor: &v, Data: data})
+		if d, ok := data.(*details); ok {
+			keep = d.Period.Keep()
+		}
+		return a.render(w, http.StatusOK, view{Title: name, Page: page, Visitor: &v, Keep: keep, Data: data})
 	})
-}
-
-// period is what the switch above the charts selects. A year is shown in weeks, because
-// single days would be thinner than a line on a phone.
-type period struct {
-	Days   int
-	Weekly bool
-	Slots  []slot
-	Ticks  []tick
-	Range  string
-	from   []int // first day of each slot. The last one ends today
-}
-
-var periodNames = map[int]string{7: "7 days", 30: "30 days", 90: "90 days", 365: "1 year"}
-
-func (q query) period(form url.Values) period {
-	p := period{Days: 30}
-	if n, err := strconv.Atoi(form.Get("days")); err == nil && periodNames[n] != "" {
-		p.Days = n
-	}
-	if p.Weekly = p.Days > 90; p.Weekly {
-		p.Range = "In the charts, one mark stands for a week"
-		start := -q.show.intoWeek(q.today)
-		for k := range 53 {
-			day := start - 7*(52-k)
-			p.from = append(p.from, day)
-			p.Slots = append(p.Slots, slot{Label: "Week of " + q.show.date(q.date(day)), Today: k == 52})
-			if d := q.date(day); d.Day() <= 7 && d.Month()%2 == 1 {
-				p.Ticks = append(p.Ticks, tick{k, shortMonth(d)})
-			}
-		}
-		return p
-	}
-	p.Range = q.show.longDay(q.date(1-p.Days)) + " to " + q.show.longDay(q.today)
-	for k := range p.Days {
-		day := k - p.Days + 1
-		d := q.date(day)
-		p.from = append(p.from, day)
-		p.Slots = append(p.Slots, slot{Label: q.weekdayAndDay(day), Today: day == 0, Partial: day == 0})
-		switch {
-		case p.Days == 7:
-			p.Ticks = append(p.Ticks, tick{k, shortWeekday(d)})
-		case p.Days == 30 && -day%7 == 0, p.Days == 90 && -day%21 == 0:
-			p.Ticks = append(p.Ticks, tick{k, q.show.day(d)})
-		}
-	}
-	return p
-}
-
-func (p period) first() int { return p.from[0] }
-
-// Title and Range head the charts, so that it is clear what the switch beside them changes.
-func (p period) Title() string {
-	if p.Weekly {
-		return "The last year"
-	}
-	return "The last " + periodNames[p.Days]
-}
-
-// Name is for texts such as "the 30 days before".
-func (p period) Name() string {
-	if p.Weekly {
-		return "year"
-	}
-	return periodNames[p.Days]
-}
-
-// Choices are the links of the switch.
-func (p period) Choices() []choice {
-	var out []choice
-	for _, n := range []int{7, 30, 90, 365} {
-		out = append(out, choice{fmt.Sprintf("?days=%d#period", n), periodNames[n], n == p.Days})
-	}
-	return out
-}
-
-type choice struct {
-	Address, Text string
-	On            bool
-}
-
-// each calculates one figure per slot from the days in it.
-func (p period) each(d days, today bool, f func([]figure) float64) []float64 {
-	out := make([]float64, len(p.from))
-	for i, first := range p.from {
-		next := 1
-		if i+1 < len(p.from) {
-			next = p.from[i+1]
-		}
-		var in []figure
-		for day := first; day < next; day++ {
-			if v, ok := d[day]; ok && (today || day != 0) {
-				in = append(in, v)
-			}
-		}
-		out[i] = none
-		if len(in) > 0 {
-			out[i] = f(in)
-		}
-	}
-	return out
 }
 
 func mean(in []figure) float64 {
@@ -172,10 +74,10 @@ func compare(a, b float64) int {
 
 // part returns the figures of some days. Today is left out for totals, it would pull the
 // average down.
-func (m metric) part(d days, from, to int) []figure {
+func (q query) part(m metric, d days, from, to int) []figure {
 	var out []figure
 	for day := from; day <= to; day++ {
-		if f, ok := d[day]; ok && (day != 0 || !m.growing()) {
+		if f, ok := d[day]; ok && !q.unfinished(m, day) {
 			out = append(out, f)
 		}
 	}
@@ -189,6 +91,7 @@ func (m metric) growing() bool { return m.Total && m.Page != "sleep" }
 type details struct {
 	Say    string // the sentence at the top, empty with too little data
 	Period period
+	Past   bool   // the period is over
 	Main   *chart // the one that matters most
 	Charts []*chart
 	Cards  []card
@@ -209,10 +112,14 @@ type loaded struct {
 	normal map[string]map[int]usual
 	trends map[string]float64
 	latest map[string]int
+	any    bool // data exists, maybe outside of the period
 }
 
 func (q query) load(form url.Values, names ...string) (l loaded, err error) {
-	l.query, l.period = q, q.period(form)
+	if l.query, l.period, l.any, err = q.period(form, names...); err != nil {
+		return l, err
+	}
+	q = l.query // from here on, day 0 is the last one of the period
 	from := l.first()
 	// The sentence at the top is about the last two weeks, whatever the period is.
 	if l.daily, err = q.daily(min(2*from-1, -14), 0, names...); err != nil {
@@ -231,7 +138,7 @@ func (q query) load(form url.Values, names ...string) (l loaded, err error) {
 // summary is the average of the period and how it differs from the period before.
 func (l loaded) summary(name string) *headline {
 	m, from := l.show.metric(name), l.first()
-	now, before := m.part(l.daily[name], from, 0), m.part(l.daily[name], 2*from-1, from-1)
+	now, before := l.part(m, l.daily[name], from, 0), l.part(m, l.daily[name], 2*from-1, from-1)
 	if len(now) == 0 {
 		return nil
 	}
@@ -244,7 +151,7 @@ func (l loaded) summary(name string) *headline {
 	}
 	// Half a period against a full one would say more about the gaps than about the person.
 	if len(before) >= 3 && 2*len(before) >= len(now) && 2*len(now) >= len(before) {
-		h.Text += ", " + m.difference(mean(now), mean(before)) + " the " + l.Name() + " before"
+		h.Text += ", " + m.difference(mean(now), mean(before)) + " the " + l.Name + " before"
 	}
 	return h
 }
@@ -287,15 +194,15 @@ func (l loaded) plot(m metric, kind string) plot {
 			p.Slots[i].Partial = false
 		}
 	}
-	if l.Weekly {
-		p.First = "Week"
+	if l.grouped() {
+		p.First = capital(l.Unit)
 	}
 	return p
 }
 
 func (l loaded) values(name string) []float64 {
 	m := l.show.metric(name)
-	out := l.each(l.daily[name], !l.Weekly || !m.growing(), mean)
+	out := l.each(l.daily[name], !l.grouped() || !l.unfinished(m, 0), mean)
 	for i := range out {
 		out[i] = m.shown(out[i]) // no data stays no data
 	}
@@ -332,9 +239,9 @@ func (l loaded) bars(name string) *chart {
 	return l.finish(p, name)
 }
 
-// column names a figure in the table. In a year it is an average.
+// column names a figure in the table. In a long period it is an average.
 func (l loaded) column(name string) string {
-	if l.Weekly {
+	if l.grouped() {
 		return name + ", average a day"
 	}
 	return name
@@ -342,13 +249,13 @@ func (l loaded) column(name string) string {
 
 func (l loaded) line(name string) *chart {
 	m := l.show.metric(name).raw()
-	if m.Sparse && !l.Weekly {
+	if m.Sparse && !l.grouped() {
 		return l.dots(name)
 	}
 	p := l.plot(m, "line")
 	p.Series = []series{{m.Name, "s1", l.values(name)}}
 	if m.Sparse {
-		p.Gap = max(2, l.usualGap(name)/7)
+		p.Gap = l.usualGap(name)
 		// A line would be in pieces.
 		if n := len(slices.DeleteFunc(l.values(name), missing)); 5*n < 4*len(l.from) {
 			p.Kind = "dots"
@@ -404,7 +311,7 @@ func (l loaded) smoothed(name string) []series {
 	return []series{{m.Name, "pale", values}, {"7-day average", "s2", smooth}}
 }
 
-// usualGap is how many days without a measurement are worth a mark: three times what is
+// usualGap is how many slots without a measurement are worth a mark: three times what is
 // usual for this metric.
 func (l loaded) usualGap(name string) int {
 	n, first, last := 0, 1, 1
@@ -423,7 +330,14 @@ func (l loaded) usualGap(name string) int {
 	if n < 2 {
 		return len(l.from)
 	}
-	return max(3, 3*(last-first)/(n-1))
+	gap := 3 * (last - first) / (n - 1)
+	switch l.Unit {
+	case "week":
+		return max(2, gap/7)
+	case "month":
+		return max(2, gap/30)
+	}
+	return max(3, gap)
 }
 
 func all(v []float64, is func(float64) bool) bool {
@@ -431,7 +345,7 @@ func all(v []float64, is func(float64) bool) bool {
 }
 
 func (l loaded) page(charts ...*chart) *details {
-	return &details{Period: l.period, Charts: slices.DeleteFunc(charts, func(c *chart) bool { return c == nil }), Any: len(l.latest) > 0}
+	return &details{Period: l.period, Past: l.past, Charts: slices.DeleteFunc(charts, func(c *chart) bool { return c == nil }), Any: l.any}
 }
 
 // hrv returns the kind of heart rate variability that this person has. Apple measures
@@ -457,8 +371,11 @@ func heartPage(q query, form url.Values) (any, error) {
 		variability.Title = "Heart rate variability"
 	}
 	d := l.page(l.line("resting_heart_rate"), variability, l.heartRange(), l.bloodPressure(), l.line("vo2_max"))
+	if l.past {
+		return d, nil // the sentence and the last 24 hours are about the present
+	}
 	d.Say = glue(sayPulse(l.daily["resting_heart_rate"], l.normal["resting_heart_rate"]))
-	d.Main, err = q.lastHours()
+	d.Main, err = l.lastHours()
 	return d, err
 }
 
@@ -482,16 +399,13 @@ func (l loaded) bloodPressure() *chart {
 	p := l.plot(m, "range")
 	p.Title, p.RangeName, p.Low, p.High = "Blood pressure", "Lower to upper value", lower, upper
 	p.Gap = l.usualGap("blood_pressure_systolic")
-	if l.Weekly {
-		p.Gap = max(2, p.Gap/7)
-	}
 	c := p.draw()
 	if c == nil {
 		return nil
 	}
 	from := l.first()
-	c.Headline = &headline{m.plain(mean(m.part(l.daily["blood_pressure_systolic"], from, 0))) + " / " +
-		m.plain(mean(m.part(l.daily["blood_pressure_diastolic"], from, 0))), m.Unit, "on average"}
+	c.Headline = &headline{m.plain(mean(l.part(m, l.daily["blood_pressure_systolic"], from, 0))) + " / " +
+		m.plain(mean(l.part(m, l.daily["blood_pressure_diastolic"], from, 0))), m.Unit, "on average"}
 	return c
 }
 
@@ -642,6 +556,7 @@ func sleepPage(q query, form url.Values) (any, error) {
 	if err != nil {
 		return nil, err
 	}
+	q = l.query
 	nights, err := q.nights(l.first(), 0)
 	if err != nil {
 		return nil, err
@@ -649,14 +564,15 @@ func sleepPage(q query, form url.Values) (any, error) {
 	target := 0.0 // stays so if the insight is off
 	var regular, week *float64
 	err = q.tx.QueryRow(q.ctx, `SELECT coalesce((SELECT (result->>'target_min')::float8 FROM insight WHERE name = 'sleep_target' ORDER BY day DESC LIMIT 1), 0),
-		(SELECT (result->>'index')::float8 FROM insight WHERE name = 'sleep_regularity' AND subject = 'sleep' AND day > $1::date - 4 ORDER BY day DESC LIMIT 1),
+		(SELECT (result->>'index')::float8 FROM insight WHERE name = 'sleep_regularity' AND subject = 'sleep' AND day BETWEEN $1::date - 3 AND $1 ORDER BY day DESC LIMIT 1),
 		(SELECT (result->>'week_difference_min')::float8 FROM insight WHERE name = 'sleep_target' AND subject = 'sleep' AND day > $1::date - 4 ORDER BY day DESC LIMIT 1)`,
 		q.today).Scan(&target, &regular, &week)
 	if err != nil {
 		return nil, err
 	}
 	d := l.page(l.asleep(nights, target), l.bedtimes(nights), l.line("sleep_score"))
-	if day, ok := l.latest["sleep_duration"]; ok {
+	// The last night, but for a period that is over only one that belongs to it.
+	if day, ok := l.latest["sleep_duration"]; ok && (!l.past || day >= l.first()) {
 		last := nights
 		if day < l.first() {
 			if last, err = q.nights(day, day); err != nil {
@@ -666,10 +582,15 @@ func sleepPage(q query, form url.Values) (any, error) {
 		if d.Night, err = q.night(last, day); err != nil {
 			return nil, err
 		}
+		if d.Night != nil && l.past {
+			d.Night.When = "Night to " + weekday(l.date(day)) + ", " + l.show.longDate(l.date(day))
+		}
 	}
-	d.Say = glue(sayTarget(week))
-	if d.Say == "" {
-		d.Say = glue(sayNights(l.daily["sleep_duration"]))
+	if !l.past {
+		d.Say = glue(sayTarget(week))
+		if d.Say == "" {
+			d.Say = glue(sayNights(l.daily["sleep_duration"]))
+		}
 	}
 	if regular != nil {
 		d.Regular = number(max(*regular, 0), 0)
@@ -680,13 +601,14 @@ func sleepPage(q query, form url.Values) (any, error) {
 // asleep stacks the stages of each night. Nights without stages have one plain part.
 func (l loaded) asleep(nights []session, target float64) *chart {
 	const name = "sleep_duration"
+	ended := map[int][]session{}
+	for _, s := range nights {
+		ended[s.Day] = append(ended[s.Day], s)
+	}
 	parts := map[string]days{"deep": {}, "light": {}, "rem": {}, "sleeping": {}}
 	for day, total := range l.daily[name] {
 		sum, sums := 0.0, map[string]float64{}
-		for _, s := range nights {
-			if s.Day != day {
-				continue
-			}
+		for _, s := range ended[day] {
 			for stage, m := range s.Stages {
 				if c := stageClass(stage); c != "" && c != "awake" {
 					sums[c] += m
@@ -787,6 +709,7 @@ func activityPage(q query, form url.Values) (any, error) {
 	if err != nil {
 		return nil, err
 	}
+	q = l.query
 	load, err := l.trainingLoad()
 	if err != nil {
 		return nil, err
@@ -801,7 +724,9 @@ func activityPage(q query, form url.Values) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	d.Say = glue(saySteps(l.daily["steps"], trainedDays(all, -7, -1)))
+	if !l.past {
+		d.Say = glue(saySteps(l.daily["steps"], trainedDays(all, -7, -1)))
+	}
 	list := slices.DeleteFunc(all, func(s session) bool { return s.Day < l.first() })
 	d.Any = d.Any || len(list) > 0
 	d.Calendar = l.calendar(list)
@@ -811,7 +736,7 @@ func activityPage(q query, form url.Values) (any, error) {
 	}
 	shown := list[skip:min(skip+workoutsPerPage, len(list))]
 	d.Workouts = &workoutList{Total: len(list), First: skip + 1, Last: skip + len(shown)}
-	link := func(skip int) string { return fmt.Sprintf("?days=%d&skip=%d#workouts", l.Days, skip) }
+	link := func(skip int) string { return l.Address(l.chosen) + fmt.Sprintf("&skip=%d#workouts", skip) }
 	if skip > 0 {
 		d.Workouts.Newer = link(max(skip-workoutsPerPage, 0))
 	}
@@ -819,7 +744,7 @@ func activityPage(q query, form url.Values) (any, error) {
 		d.Workouts.Older = link(skip + workoutsPerPage)
 	}
 	when := func(t time.Time) string { return shortWeekday(t) + " " + l.show.day(t) + ", " + l.show.time(t) }
-	if l.Weekly {
+	if l.grouped() || l.past {
 		when = func(t time.Time) string { return shortWeekday(t) + " " + l.show.date(t) }
 	}
 	d.Workouts.Rows, err = q.workoutRows(shown, when)
@@ -869,58 +794,68 @@ func (l loaded) active() *chart {
 			sum[day] = figure{Value: sum[day].Value + f.Value}
 		}
 	}
-	if in := metrics["moderate_activity"].part(sum, l.first(), 0); len(in) > 0 {
+	if in := l.part(metrics["moderate_activity"], sum, l.first(), 0); len(in) > 0 {
 		c.Headline = &headline{duration(mean(in)), "", "a day on average"}
 	}
 	return c
 }
 
-// trainingLoad has one bar per full week. Without a maximum heart rate there is none.
+// trainingLoad has one bar per full week that ended in the period. Without a maximum heart
+// rate there is none.
 func (l loaded) trainingLoad() (*chart, error) {
-	if l.Days < 30 {
+	if l.Days < 28 {
 		return nil, nil
 	}
-	rows, _ := l.tx.Query(l.ctx, `SELECT day - $1::date, (result->>'load')::float8 FROM insight
-		WHERE name = 'training_load' AND subject = 'week' AND day > $2::date - 7 AND result ? 'load' ORDER BY day`, l.today, l.date(l.first()))
-	loads := map[int]float64{}
+	rows, _ := l.tx.Query(l.ctx, `SELECT day - $1::date + 6, (result->>'load')::float8 FROM insight
+		WHERE name = 'training_load' AND subject = 'week' AND day BETWEEN $2::date - 6 AND $1::date - 6 AND result ? 'load'`, l.today, l.date(l.first()))
+	loads := days{} // by the Sunday on which the week ends
 	var day int
 	var v float64
 	if _, err := pgx.ForEachRow(rows, []any{&day, &v}, func() error {
-		loads[day] = v
+		loads[day] = figure{Value: v}
 		return nil
 	}); err != nil || len(loads) == 0 {
 		return nil, err
 	}
-	// These weeks are stored and always start on Monday.
-	monday := -sinceMonday(l.today) - 7 // of the last full week
-	p := plot{Title: "Training load", Hue: "activity", Kind: "bars", First: "Week", Axis: short, Format: func(v float64) string { return number(v, 0) }}
-	weeks := (-l.first()-1)/7 + 1
-	values := []float64{}
-	last := none
-	for k := range weeks {
-		day := monday - 7*(weeks-1-k)
-		p.Slots = append(p.Slots, slot{Label: "Week of " + l.show.date(l.date(day))})
-		v, ok := loads[day]
-		if !ok {
-			v = none
-		}
-		last = v
-		values = append(values, v)
-		if d := l.date(day); weeks <= 5 || weeks <= 13 && (weeks-1-k)%4 == 0 || weeks > 13 && d.Day() <= 7 && d.Month()%2 == 1 {
-			text := l.show.day(d)
+	// These weeks are stored and always start on Monday. The one of today is not over.
+	last := -sinceMonday(l.today) - 1
+	if l.past {
+		last = -sinceMonday(l.date(1))
+	}
+	p := plot{Title: "Training load", Hue: "activity", Kind: "bars", Axis: short, Format: func(v float64) string { return number(v, 0) }}
+	name, values := p.Title, []float64{}
+	if l.Unit == "month" {
+		p.Slots, p.Ticks, p.First = l.Slots, l.Ticks, "Month"
+		name, values = name+", average a week", l.each(loads, true, mean)
+	} else {
+		p.First = "Week"
+		weeks := (last-l.first())/7 + 1
+		for k := range weeks {
+			sunday := last - 7*(weeks-1-k)
+			d := l.date(sunday - 6)
+			p.Slots = append(p.Slots, slot{Label: "Week of " + l.show.date(d)})
+			values = append(values, loads.value(sunday))
+			text := ""
 			if weeks > 13 {
-				text = shortMonth(d)
+				text = monthTick(d, l.Days)
+			} else if weeks <= 5 || (weeks-1-k)%4 == 0 {
+				text = l.show.day(d)
 			}
-			p.Ticks = append(p.Ticks, tick{k, text})
+			if text != "" {
+				p.Ticks = append(p.Ticks, tick{k, text})
+			}
 		}
 	}
-	p.Series = []series{{"Training load", "s1", values}}
+	p.Series = []series{{name, "s1", values}}
 	c := p.draw()
 	if c == nil {
 		return nil, nil
 	}
-	if !missing(last) {
-		c.Headline = &headline{number(last, 0), "points", "in the last full week"}
+	if v := loads.value(last); !missing(v) {
+		c.Headline = &headline{number(v, 0), "points", "in the last full week"}
+		if l.past {
+			c.Headline.Text = "in the week of " + l.show.longDate(l.date(last-6))
+		}
 	}
 	c.Notes = []string{"Minutes in each pulse zone, where harder zones count more. Compare your own weeks, not people."}
 	return c, nil
@@ -1129,7 +1064,7 @@ func bodyPage(q query, form url.Values) (any, error) {
 		}
 	}
 	day, ok := l.latest["weight"]
-	if ok && day > -7 {
+	if ok && day > -7 && !l.past {
 		d.Say = glue(sayWeight(l.show.metric("weight"), l.daily["weight"][day].Value, l.normal["weight"], l.trends["weight"]))
 	}
 	if len(d.Charts) > 0 {
@@ -1139,10 +1074,7 @@ func bodyPage(q query, form url.Values) (any, error) {
 		d.Main.Notes = nil // the sentence says the same
 	}
 	if len(d.Cards) > 0 {
-		t := cardTable{Title: "These values as a table", First: "Day"}
-		if l.Weekly {
-			t.First = "Week"
-		}
+		t := cardTable{Title: "These values as a table", First: capital(l.Unit)}
 		d.Table = t.fill(l.Slots, d.Cards)
 	}
 	return d, nil
@@ -1219,8 +1151,8 @@ func (l loaded) card(name string, day int) card {
 	}
 	if l.unfinished(m, day) {
 		c.When = "Today so far"
-	} else if day == 0 {
-		c.When = "" // the page says which day it is
+	} else if day == 0 && l.Days == 0 {
+		c.When = "" // the page of a day says which one it is
 	}
 	kind := "line"
 	if m.Total {

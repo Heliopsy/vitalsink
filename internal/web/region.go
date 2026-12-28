@@ -47,6 +47,17 @@ func (r region) day(t time.Time) string { s, _ := r.layouts(); return t.Format(s
 func (r region) longDate(t time.Time) string { _, l := r.layouts(); return t.Format(l.Date) }
 func (r region) longDay(t time.Time) string  { _, l := r.layouts(); return t.Format(l.Day) }
 
+// span writes the first and last day of a period, with the year where it is needed.
+func (r region) span(from, to time.Time) string {
+	switch {
+	case from.Equal(to):
+		return r.longDate(to)
+	case from.Year() == to.Year() && (r.Dates == "" || r.Dates == "words"):
+		return r.longDay(from) + " to " + r.longDate(to)
+	}
+	return r.longDate(from) + " to " + r.longDate(to)
+}
+
 func (r region) time(t time.Time) string {
 	if r.Twelve {
 		return t.Format("3:04 PM")

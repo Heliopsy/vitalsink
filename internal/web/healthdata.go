@@ -200,6 +200,18 @@ func (q query) latest(names ...string) (map[string]int, error) {
 	return out, err
 }
 
+// earliest returns the first day with data of any of the metrics.
+func (q query) earliest(names ...string) (day int, found bool, err error) {
+	var first *int
+	err = q.tx.QueryRow(q.ctx, `SELECT min(x.day) - $1::date FROM metric m CROSS JOIN LATERAL (
+			SELECT day FROM summary s WHERE s.metric_id = m.id AND s.hour_at IS NULL ORDER BY day LIMIT 1) x
+		WHERE m.name = ANY($2)`, q.today, names).Scan(&first)
+	if err != nil || first == nil {
+		return 0, false, err
+	}
+	return *first, true, nil
+}
+
 // usual is the normal range of one metric, from the insight of that name.
 type usual struct {
 	Low, Median, High float64

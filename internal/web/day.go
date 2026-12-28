@@ -157,7 +157,7 @@ func (q query) covering(address string, now time.Time) string {
 			return fmt.Sprintf("%s?days=%d", address, n)
 		}
 	}
-	return ""
+	return address + "?" + ownDates(q.date(-29), q.today)
 }
 
 func (l loaded) sayToday() string {

@@ -127,7 +127,7 @@ func TestPagesAreSelfContained(t *testing.T) {
 	}
 	anna := s.as(t, "anna")
 	pages := []string{"/login"}
-	for _, l := range (visitor{Admin: true}).Links() {
+	for _, l := range (visitor{Admin: true}).Links("") {
 		pages = append(pages, l.Address)
 	}
 	outside := regexp.MustCompile(`(?i)(src|href|action|url)\s*[=(]\s*["']?\s*(https?:)?//|<style|\sstyle=|\son[a-z]+=|<script(?: [^>]*)?>[^<]`)

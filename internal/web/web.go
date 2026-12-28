@@ -157,6 +157,7 @@ type view struct {
 	Title, Page   string
 	Visitor       *visitor
 	Notice, Error string
+	Keep          string // the period, for the links to the other chart pages
 	Data          any
 }
 
@@ -269,13 +270,18 @@ func (v visitor) location() *time.Location {
 	return l
 }
 
-// Links returns the menu for the template.
-func (v visitor) Links() []Link {
+// Links returns the menu for the template. The chart pages keep the period.
+func (v visitor) Links(keep string) []Link {
 	l := []Link{{"today", "/", "Today"}, {"heart", "/heart", "Heart"}, {"sleep", "/sleep", "Sleep"},
 		{"activity", "/activity", "Activity"}, {"body", "/body", "Body"}, {"compare", comparePath, "Compare"}, {"devices", "/devices", "Devices"},
 		{"settings", "/settings", "Settings"}}
 	if v.Admin {
 		l = append(l, Link{"people", "/people", "People"})
+	}
+	for i := range l {
+		if keep != "" && slices.Contains([]string{"heart", "sleep", "activity", "body", "compare"}, l[i].Page) {
+			l[i].Address += "?" + keep
+		}
 	}
 	return slices.Clip(l)
 }

@@ -60,11 +60,22 @@
 {{define "workout-rows"}}<ul class="workouts">{{range .}}<li>{{template "icon" .Icon}}<div class="what"><a href="{{.Address}}">{{.Name}}</a><span class="hint">{{.When}}</span></div>
 <dl><div><dt>Time</dt><dd>{{.Time}}</dd></div>{{with .Distance}}<div><dt>Distance</dt><dd>{{.}}</dd></div>{{end}}{{with .Pulse}}<div class="pulse"><dt>Average pulse</dt><dd>{{.}}</dd></div>{{end}}</dl></li>{{end}}</ul>{{end}}
 
+{{/* The period of all below it. The dates are a plain form, so they work without a script. */}}
 {{define "periods"}}<header class="span" id="period"><div><h2>{{.Title}}</h2><p class="hint">{{.Range}}</p></div>
-<nav class="periods" aria-label="Period of everything below">{{range .Choices}}<a href="{{.Address}}"{{if .On}} aria-current="true"{{end}}>{{.Text}}</a>{{end}}</nav></header>{{end}}
+<nav class="periods" aria-label="Period of everything below">{{range .Choices}}<a href="{{.Address}}"{{if .On}} aria-current="true"{{end}}>{{.Text}}</a>{{end}}</nav>
+<div class="days moves">{{with .Earlier}}<a rel="prev" href="{{$.Address .}}#period">Earlier</a>{{end}}
+<details class="own"><summary{{if .Own}} class="on"{{end}}>Choose dates</summary>
+<form method="get" action="#period">{{with .Metric}}<input type="hidden" name="metric" value="{{.}}">{{end}}
+<label>First day<input type="date" name="from" value="{{.From}}" max="{{.Last}}" required></label>
+<label>Last day<input type="date" name="to" value="{{.To}}" max="{{.Last}}" required></label>
+<button>Show</button></form></details>
+{{with .Later}}<a rel="next" href="{{$.Address .}}#period">Later</a>{{end}}</div>
+{{with .Correction}}<p class="quiet-line" role="status">{{.}}</p>{{end}}</header>{{end}}
+
+{{define "nothing-here"}}<p class="nothing">Nothing was measured in this period. {{.Hint}}</p>{{end}}
 
 {{define "charts"}}{{if .Charts}}<div class="charts">{{range .Charts}}{{template "chart" .}}{{end}}</div>
-{{else if .Main}}{{else if .Any}}<p class="nothing">Nothing was measured in this period. Try a longer one.</p>
+{{else if .Main}}{{else if .Any}}{{template "nothing-here" .Period}}
 {{else}}{{template "nothing-yet"}}{{end}}{{end}}
 
 {{define "nothing-yet"}}<section class="empty"><h2>No data here yet</h2><p>Your devices have not sent anything for this page.</p><p><a class="button" href="/devices">Go to your devices</a></p></section>{{end}}

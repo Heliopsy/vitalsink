@@ -105,6 +105,23 @@ a.tile:hover { box-shadow: var(--shade), 0 0 0 2px color-mix(in srgb, var(--hue)
 .periods a { flex: 1; display: grid; place-items: center; min-height: 2.4rem; padding: 0 .4rem; border-radius: 2rem; color: var(--soft); text-decoration: none; font-size: .85rem; font-weight: 500; white-space: nowrap; }
 .periods a:hover { color: var(--text); }
 .periods a[aria-current] { background: light-dark(var(--card), #3b4252); color: var(--text); box-shadow: var(--shade); font-weight: 600; }
+.moves { position: relative; flex-wrap: wrap; }
+.own summary { display: inline-flex; align-items: center; gap: .5rem; min-height: 2.5rem; padding: 0 1rem; border-radius: 2rem; background: var(--card); box-shadow: var(--shade); font-size: .85rem; font-weight: 500; white-space: nowrap; cursor: pointer; list-style: none; }
+.own summary::-webkit-details-marker { display: none; }
+.own summary::after { content: ""; width: .4rem; height: .4rem; margin-top: -.2rem; border: solid; border-width: 0 2px 2px 0; rotate: 45deg; }
+.own summary:hover { background: color-mix(in srgb, var(--soft) 14%, var(--card)); }
+.own summary.on { background: var(--accent); color: var(--on-accent); }
+.own form { position: absolute; z-index: 2; right: 0; top: calc(100% + .4rem); width: min(24rem, 100vw - 2 * var(--gap)); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .9rem; padding: 1.1rem; background: var(--card); border: 1px solid var(--line); border-radius: 1.2rem; box-shadow: 0 1rem 3rem #0b102030; }
+.own label { font-size: .85rem; }
+.own input { min-width: 0; padding-inline: .7rem; }
+.own button { grid-column: 1 / -1; }
+.span .quiet-line { flex: 1 1 100%; }
+.span > :first-child { flex: 1 1 14rem; }
+/* On a line of its own, so that the dates open below their button and inside the page. */
+@media (max-width: 74rem) {
+  .moves { flex: 1 1 100%; }
+  .own form { right: auto; left: 0; }
+}
 
 /* Charts */
 .charts { display: grid; gap: var(--gap); grid-template-columns: minmax(0, 1fr); }
