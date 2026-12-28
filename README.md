@@ -16,7 +16,7 @@ vitalsink is a self-hosted service for one household. It collects data from Garm
 
 - **All your devices in one place.** Garmin, Samsung, Pixel and Apple watches, phones, scales, Home Assistant and your own scripts. [Connect](docs/connect.md)
 - **It fills itself.** Data arrives in the background, and Garmin also brings its history. No manual exports.
-- **Old data too.** Upload an export from Google Takeout, Samsung Health, Apple Health or Xiaomi Mi Fitness. [Bring in old data](docs/backfill.md)
+- **Old data too.** Upload an export from Google Takeout, Samsung Health, Apple Health, Xiaomi Mi Fitness or Zepp Life. [Bring in old data](docs/backfill.md)
 - **Nothing counted twice.** Two watches on one day give one set of steps, not the sum. Each device's own values stay available.
 - **See which device differs.** Compare two devices side by side, for any metric. [Compare](docs/web-app.md)
 - **What is normal for you.** Your own usual range, trends and unusual days, instead of general advice. [Insights](docs/insights.md)
@@ -35,7 +35,7 @@ vitalsink is a self-hosted service for one household. It collects data from Garm
 | Garmin: hourly sync and import of the history, with a personal key | [Garmin](docs/garmin.md) |
 | Android, including Samsung Health, through the open source app HealthLog Sync | [Android](docs/android.md) |
 | iPhone and Apple Watch, through the open source app Health Bridge | [iPhone](docs/iphone.md) |
-| Past years from Google Takeout, Samsung Health, Apple Health and Xiaomi, as a file | [Old data](docs/backfill.md) |
+| Past years from Google Takeout, Samsung Health, Apple Health, Xiaomi and Zepp Life, as a file | [Old data](docs/backfill.md) |
 | Home Assistant: walking pads, treadmills, scales and other sensors | [Integration](https://github.com/Heliopsy/vitalsink-homeassistant) |
 | Your own scripts and devices | [Generic format](docs/generic-format.md) |
 | Normal ranges, trends, unusual days, training load, sleep regularity | [Insights](docs/insights.md) |

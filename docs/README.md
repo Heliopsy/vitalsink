@@ -11,7 +11,7 @@
 | [Architecture](architecture.md) | Parts and how data flows |
 | [Data model](data-model.md) | Tables, corrections, summaries |
 | [Insights](insights.md) | Formulas, minimum data, limits and their sources |
-| [Old data](backfill.md) | Bring in past years from Google, Samsung, Apple, Xiaomi, Garmin or an old phone |
+| [Old data](backfill.md) | Bring in past years from Google, Samsung, Apple, Xiaomi, Zepp Life, Garmin or an old phone |
 | [Sources](sources.md) | What each source gives, and what it does not |
 | [Generic format](generic-format.md) | Upload from scripts and other tools |
 | [iPhone](iphone.md) | Connect Apple Health, what the app sends, known gaps |

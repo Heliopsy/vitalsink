@@ -13,12 +13,27 @@ You can upload a file twice: only what is new is added. If a phone, Garmin and a
 | Samsung Health | In the app: **More options**, **Settings**, **Download personal data**, **Download**. Then in **My Files**, **Download**, **Samsung Health**: hold the folder with the date, **More**, **Compress** | Samsung does not say | Never, it is on the phone |
 | Apple Health | Health app: **Summary**, your picture or initials, **Export All Health Data** | Apple does not say | Never |
 | Xiaomi Mi Fitness | [Xiaomi account](https://account.xiaomi.com/), **Privacy**, **Manage your data**, **Mi Fitness**, **Download**. Open the file with the password from the email, and make a new ZIP file without one | Often minutes, others report up to 15 working days | Others report 7 days |
-| Zepp Life | First move it to Mi Fitness: **Profile**, **Third-party data**, **Zepp Life**, **Transfer** | About 10 minutes | |
+| Zepp Life, once Mi Fit | [Privacy page of Huami](https://user.huami.com/privacy2/index.html), **Export data**, all types and all dates. Open the file with its password, for example with 7-Zip, and make a new ZIP file without one. Or [move the data to Mi Fitness](#zepp-life) | Others report minutes | Huami does not say |
 | Garmin | No file: [connect it](garmin.md), the history comes by itself | Half an hour per year | |
 | Android phone in use | No file: [connect it](android.md) and allow **past data** | Hours | |
 | Old Android phone | See [below](#an-old-android-phone) | Minutes | Never |
 
 Upload the file as you got it. If Google makes several, upload one after the other. A single night can lose its stages if they are in another file: choose the largest size so that there is only one.
+
+### Zepp Life
+
+Zepp Life is the older app for Mi Band and Xiaomi scales. Its data is at Huami, not in the file of Mi Fitness. There are two ways, and you need only one:
+
+1. **Get the file from Huami**, as in the table. Choose **Export data**, not the entries that clear data or delete the account.
+2. **Move the data to Mi Fitness**, then get the file of Mi Fitness. Install both apps and sign in to Zepp Life. In Mi Fitness, open **Profile**, **Third-party data**, **Zepp Life**, **Transfer**. A page of huami.com opens: tap **Open** there, not **Download**.
+
+Where people get stuck:
+
+| What happens | What to do | How sure |
+|---|---|---|
+| **Manage your data** in the Xiaomi account does not list Mi Fitness. Zepp Life is only among the apps with access to the account | The data is still in Zepp Life: take one of the two ways. Do not remove the access before the move | Seen by one person. That removing it would stop the move is assumed |
+| **Download** on the page of huami.com leads in circles | Install Zepp Life first, then tap **Open**. It starts Zepp Life, which passes the data to Xiaomi | Tried by one person |
+| Signing in with Google on huami.com says that the account is not registered (0117) | Sign in the way you do in Zepp Life. If that is a Xiaomi account, choose Xiaomi | The message was seen by one person. That Xiaomi is the right choice then is assumed |
 
 ## What you will see
 
@@ -29,6 +44,7 @@ Upload the file as you got it. If Google makes several, upload one after the oth
 | Samsung Health | Steps, distance, floors, energy, heart rate with curves, HRV, oxygen, breathing rate, skin temperature, stress, energy score, sleep with stages and score, workouts with route, weight, body composition, height, water, blood pressure, blood sugar, body temperature | Food, cycle, ECG |
 | Apple Health | Steps, distance, floors, energy, heart rate, resting heart rate, HRV, oxygen, breathing rate, VO2 max, weight and body composition, height, blood pressure, blood sugar, body temperature, water, sleep with stages, workouts with route and curve | ECG, documents of doctors, cycle, mindfulness, food, exercise minutes |
 | Xiaomi Mi Fitness | Steps, distance, heart rate, resting heart rate, oxygen, stress, weight, body fat, sleep with stages and score, workouts as summaries | Calories, VO2 max, blood pressure, training load |
+| Zepp Life | Steps and distance per day, heart rate measured by hand, weight, body fat, body water, bone mass, nights with minutes of deep, light and REM sleep, workouts as summaries | Heart rate of the whole day, steps per minute, sleep per minute, calories, muscle, visceral fat, naps, body measurements |
 
 After reading, the page has two lists:
 
@@ -74,6 +90,7 @@ Checked on 2026-12-28 and 2026-12-29. **No reader has been tried with a real fil
 - **Samsung:** the structure was compared with published files. Curves are only described, and tested as invented files. Not confirmed: the names of the tables for blood pressure, blood sugar and body temperature, and the columns for VO2 max and skin temperature.
 - **Apple:** descriptions and small samples only.
 - **Xiaomi:** descriptions of real exports by others only.
+- **Zepp Life:** descriptions of real exports by others, and programs that read them. Nobody here has seen a real file, and nobody has tried the steps on the page of Huami to the end.
 
 If something is missing or wrong, please report the names in the two lists, never the values.
 
@@ -92,6 +109,12 @@ If something is missing or wrong, please report the names in the two lists, neve
 | Xiaomi: password, 7 days, 15 working days | One description of a real export: [openmemeband](https://github.com/TouchTechClub/openmemeband) |
 | Xiaomi: tables, units, times | The same, [open-health-sync](https://github.com/soma-intelligence/open-health-sync), [MiFitness-Migrator](https://github.com/iamvady/MiFitness-Migrator), [mibandsync](https://github.com/matyasmatta/mibandsync), [newlife-dashboard](https://github.com/camphora0810/newlife-dashboard) |
 | Xiaomi: codes of the sleep stages | The first two only. One compared them with the totals of a real export |
+| Zepp Life: the page, all types and dates, 7-Zip | [zepp-life-takeout](https://github.com/difeid/zepp-life-takeout), [Zeitgeber](https://github.com/jimliddle/Zeitgeber). They do not agree with [others](https://github.com/ZhannaM85/turtle-steps-to-the-goal/issues/365) on whether the password is on the page or in the email |
+| Zepp Life: folders and columns | [xiaomi-mi-fit-data-export](https://github.com/zoilomora/xiaomi-mi-fit-data-export), [liftlog](https://github.com/chandlereskey/liftlog), older columns: [mi-band-data-interpreter](https://github.com/ViniciosLugli/mi-band-data-interpreter), [mi-band-sleep-data-plotter](https://github.com/stephaneseng/mi-band-sleep-data-plotter) |
+| Zepp Life: metres, kg, percent, minutes, days in local time, other times in UTC | At least two of [zepp-life-takeout](https://github.com/difeid/zepp-life-takeout), which compared days and nights with a second source, [healthOS](https://github.com/alexshibu1/healthOS), [maxhealth](https://github.com/pete-maxhealth/maxhealth), [health-dashboard](https://github.com/fcardia/health-dashboard), [Exploring-my-MiFit-Data](https://github.com/Emmanuelbett67/Exploring-my-MiFit-Data), [Zeitgeber](https://github.com/jimliddle/Zeitgeber) |
+| Zepp Life: codes of workouts 1, 6, 9 and 14 | [open-fit-project](https://github.com/mstraa/open-fit-project), which checked the speeds, [zepp-life-takeout](https://github.com/difeid/zepp-life-takeout), [zepp-mcp](https://github.com/DhavalBhimani44/zepp-mcp), [zepp-life-mcp](https://github.com/kubulashvili/zepp-life-mcp) |
+| Zepp Life: not certain, so not shown | The time zone of the heart rate of the whole day and of everything per minute, whether calories include those at rest, whether muscle is in percent or kg, naps. Other codes of workouts, on which the sources disagree, are shown with their number |
+| Zepp Life: nights one day too early in some files | [health-dashboard](https://github.com/fcardia/health-dashboard) and [Zeitgeber](https://github.com/jimliddle/Zeitgeber). Both saw it, but blame different tables. [healthOS](https://github.com/alexshibu1/healthOS) had a file without it |
 | Health Connect: export and import | [Google](https://support.google.com/android/answer/15323271), and the source code of Android 15 and 16 (`DatabaseMerger.java`) |
 
 Only facts about the files were taken from these programs, no code.
