@@ -245,6 +245,7 @@ func TestMissedJobRunsAfterStart(t *testing.T) {
 		within(t, 10*time.Second, "the first run", func() bool { return runs.Load() == 1 })
 		stop(t, first)
 		k.start(t, pool, daily)
+		// River needs about 5 seconds to take over, Temporal up to stepTimeout.
 		within(t, 10*time.Second, "a run after the restart", func() bool { return runs.Load() == 2 })
 	})
 }

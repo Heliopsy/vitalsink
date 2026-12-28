@@ -62,7 +62,8 @@ Job names, intervals, times and three fixed texts, such as `failed, see the log 
 
 - Each job is a schedule named `vitalsink-<job>`. On start, the service creates or updates them, starts each job once and deletes the schedules of jobs that no longer exist.
 - A failed job is tried again after 5 seconds, then after longer and longer times, at most its interval or one hour.
-- When a copy of the service dies, its jobs start again after about 20 seconds.
+- After a quick restart, the first run of a job can come about 3 seconds later than usual. That happens when Temporal had just given the stopping service a step to do, and has to wait before it gives it to the new one.
+- When a copy of the service dies, its jobs start again after about 25 seconds.
 - A lock in PostgreSQL makes sure that a job never runs twice at once, whatever Temporal decides.
 - While Temporal is unreachable, uploads are stored as usual, but jobs wait. `status` says so and names the reason, and the log says it too. The service keeps trying, so jobs go on up to a minute after Temporal is back.
 - A schedule that you paused in Temporal stays paused, but the job still runs once at each start of the service.

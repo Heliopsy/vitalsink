@@ -38,6 +38,10 @@ const (
 	heartbeatTimeout = 20 * time.Second
 	heartbeatEvery   = 5 * time.Second
 	statusTimeout    = 5 * time.Second
+	// A step of the workflow takes milliseconds. A stopping service can take one with it, and
+	// the server hands it out again only after this time. Its default of 10 seconds would
+	// delay the first run after a quick restart.
+	stepTimeout = 3 * time.Second
 )
 
 // Temporal lets a Temporal server decide when jobs start. The server learns only names,
@@ -205,6 +209,7 @@ func schedule(ctx context.Context, s client.ScheduleClient, c client.Client, lis
 		spec := client.ScheduleSpec{Intervals: []client.ScheduleIntervalSpec{{Every: j.Every}}}
 		action := &client.ScheduleWorkflowAction{
 			ID: id, Workflow: temporalWorkflow, Args: []any{j.Name, j.Every}, TaskQueue: temporalQueue,
+			WorkflowTaskTimeout: stepTimeout,
 		}
 		// After an outage of the server, one missed run is made up for. It accepts no less than 10 seconds.
 		catchup := max(j.Every, 10*time.Second)
