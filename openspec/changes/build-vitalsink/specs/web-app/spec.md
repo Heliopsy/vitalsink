@@ -48,11 +48,11 @@ People SHALL be able to pair a phone, revoke a device, connect or disconnect Gar
 - **THEN** it is checked, stored encrypted and never shown again
 
 ### Requirement: Size of the data
-The devices page SHALL show for each connection, also blocked and disconnected ones, how much space its stored original messages take after compression, and the total for the person. It SHALL say what this number leaves out. Opening the page SHALL NOT read the messages themselves.
+The devices page SHALL show for each connection, also blocked and disconnected ones, about how much space its data takes with everything made from it, and the total for the person. Estimates SHALL be marked as such and be at most a third off with the usual kinds of data. Beside the total it SHALL show the exact size of the original messages after compression. Opening the page SHALL NOT read the messages or count the readings.
 
 #### Scenario: Several connections
 - **WHEN** a person has a phone, a script and Garmin that sent data
-- **THEN** each shows its own size, and the total is their sum
+- **THEN** each shows its own size, and the total covers all of them
 
 #### Scenario: Not connected any more
 - **WHEN** a device was blocked or Garmin was disconnected
@@ -65,6 +65,14 @@ The devices page SHALL show for each connection, also blocked and disconnected o
 #### Scenario: Nothing stored
 - **WHEN** nothing has arrived yet
 - **THEN** the page says so instead of showing a zero
+
+#### Scenario: Two devices of one kind
+- **WHEN** two devices of one kind are connected
+- **THEN** they share the space of the values by how many each has sent, or show only the size of their messages if that is not known
+
+#### Scenario: No honest estimate
+- **WHEN** the daily summaries behind the estimate are missing for many days or for a metric
+- **THEN** only the size of the messages is shown, and the page says that the values need more
 
 #### Scenario: Message that waits
 - **WHEN** a message is stored but not read yet, or could not be read

@@ -51,7 +51,7 @@ type device struct {
 	LastData, LastContact    string // empty: never
 	Since                    string // how long ago the last data came
 	Paired                   string
-	Size                     string // of its originals
+	Size                     string // of its data
 	Warning                  string
 	Unreadable               bool // the last message could not be used
 	created                  time.Time
@@ -127,7 +127,8 @@ type devicesPage struct {
 	Lead         string
 	Active, Past []device
 	Garmin       *garminState // nil if it is not connected
-	Total        string       // size of all originals
+	Messages     string       // size of all originals, empty if nothing is stored
+	Total        string       // about everything, empty if it cannot be estimated
 }
 
 var deviceNotices = map[string]string{
@@ -164,7 +165,11 @@ func (a *app) devicesPage(w http.ResponseWriter, r *http.Request, v visitor, sta
 			return err
 		}
 		held, err := holdings(r.Context(), tx, v)
-		p.addSizes(held, v)
+		if err != nil {
+			return err
+		}
+		e, err := estimate(r.Context(), tx, v)
+		p.addSizes(held, e, v)
 		return err
 	})
 	if err != nil {

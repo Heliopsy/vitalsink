@@ -32,10 +32,12 @@
 {{if .Past}}<details class="past"><summary>Blocked, expired or not connected ({{len .Past}})</summary>
 <ul class="links">{{range .Past}}
 <li><div class="what"><strong>{{.Label}}</strong><span class="hint">{{with .Kind}}{{.}}, {{end}}{{.State}}</span></div>
-<div class="when"><span class="hint">{{if .LastData}}last data {{.LastData}}{{else}}never sent anything{{end}}</span>{{if .LastData}}<span class="hint">stored: {{.Size}}</span>{{end}}</div></li>{{end}}</ul>
+<div class="when"><span class="hint">{{if .LastData}}last data {{.LastData}}{{else if .ID}}never sent anything{{else}}its messages were deleted{{end}}</span>{{if or .LastData (not .ID)}}<span class="hint">stored: {{.Size}}</span>{{end}}</div></li>{{end}}</ul>
 </details>{{end}}
 
-{{if or .Active .Garmin .Past}}<p class="hint intro"><strong>Stored in total: {{.Total}}.</strong> The messages as they arrived, compressed. Values and summaries made from them are not counted and can take many times as much.</p>{{end}}
+{{if or .Active .Garmin .Past}}<p class="hint intro">{{if .Total}}<strong>All your data takes {{.Total}} on the server.</strong> {{with .Messages}}{{.}} of it are the original messages. The rest are{{else}}It holds{{end}} the values read from them, ready for the charts.
+{{- else if .Messages}}<strong>The original messages take {{.Messages}}.</strong> The values read from them need more space. How much cannot be said right now.
+{{- else}}Nothing is stored yet.{{end}}</p>{{end}}
 {{end}}{{end}}
 
 {{define "garmin-row"}}<li{{if .Warnings}} class="wrong"{{end}}>
