@@ -1,27 +1,25 @@
 ## Why
 
-The first version collects, stores and charts data. Comparable tools also offer ways to get old data in, get data out, and hear about problems.
+The first version collects, stores and charts data. Comparable tools also offer ways to get data out and to hear about problems.
 
 ## Status
 
-Proposal only. Starts after `build-vitalsink` works with real data. The capabilities are independent and can be built one at a time, in the order below.
+Proposal only. Starts after `build-vitalsink` works with real data. Importing old data has become a change of its own, `add-history-import`. The capabilities are independent and can be built one at a time, in the order below.
 
 ## What Changes
 
 1. Export everything a tenant has.
-2. Import history from Apple Health and Health Connect export files.
-3. Alerts for sources that stopped, keys about to expire and unusual days.
-4. Read-only API for other programs.
-5. Direct Google Health connection, for Fitbit data without an Android phone.
-6. Manual entries such as blood pressure.
-7. Read-only AI access over MCP, off by default.
+2. Alerts for sources that stopped, keys about to expire and unusual days.
+3. Read-only API for other programs.
+4. Direct Google Health connection, for Fitbit data without an Android phone.
+5. Manual entries such as blood pressure.
+6. Read-only AI access over MCP, off by default.
 
 ## Capabilities
 
 ### New Capabilities
 
 - `data-export`: complete export per tenant
-- `history-import`: import of export files
 - `alerts`: notifications about problems and unusual days
 - `read-api`: read-only API
 - `google-health`: direct Google Health connection
