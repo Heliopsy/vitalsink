@@ -8,17 +8,18 @@ import (
 // Chart is a chart as the web app has drawn it: x goes from 0 to 1, y is in units of its
 // Height. The classes are the ones of charts.css.
 type Chart struct {
-	Kind   string // bars, line, dots or range
-	Height float64
-	Grid   []Mark
-	Labels []Mark // below, X only
-	Bars   []Bar
-	Bands  []Path
-	Lines  []Path
-	Dots   []Mark
-	Values []Mark // written beside their place
-	Target *Mark
-	Legend []Key
+	Caption string // what the chart shows, above it
+	Kind    string // bars, line, dots or range
+	Height  float64
+	Grid    []Mark
+	Labels  []Mark // below, X only
+	Bars    []Bar
+	Bands   []Path
+	Lines   []Path
+	Dots    []Mark
+	Values  []Mark // written beside their place
+	Target  *Mark
+	Legend  []Key
 }
 
 // Mark is a place, with words or a class.
@@ -65,6 +66,11 @@ const small = 27.0 // the size of the letters in a chart
 
 func (d *drawing) chart(in rect, c Chart) error {
 	in.H = min(in.H, 760)
+	if c.Caption != "" {
+		d.write(text, 30, in.X, in.Y+24, left, c.Caption, plain(d.soft))
+		in.Y += 56
+		in.H -= 56
+	}
 	if len(c.Legend) > 0 {
 		in.H -= d.legend(in, c.Legend, c.Kind)
 	}
@@ -106,7 +112,11 @@ func (d *drawing) chart(in rect, c Chart) error {
 		r := rect{from.X, from.Y, to.X - from.X, max(to.Y-from.Y, 3)}
 		s := r.round(min(10, r.W/2))
 		if c.Kind == "bars" { // it stands on the line, or on another bar
-			s = r.standing(min(10, r.W/2.5))
+			corner := min(10, r.W/2.5)
+			if len(c.Legend) > 1 {
+				corner = 3
+			}
+			s = r.standing(corner)
 		}
 		d.fill(s, plain(d.class(b.Class, c.Kind)))
 	}
@@ -165,7 +175,13 @@ func (d *drawing) legend(in rect, keys []Key, kind string) float64 {
 		if x+34+w > in.X+in.W {
 			break
 		}
-		d.fill(shape{circle(point{x + 10, y - 9}, 10)}, plain(d.class(k.Class, kind)))
+		if k.Class == "dash" {
+			for i := range 2 {
+				d.fill(rect{x - 2 + 15*float64(i), y - 11, 10, 4}.round(1), plain(d.text))
+			}
+		} else {
+			d.fill(shape{circle(point{x + 10, y - 9}, 10)}, plain(d.class(k.Class, kind)))
+		}
 		d.write(text, small, x+32, y, left, k.Text, plain(d.soft))
 		x += 32 + w + 36
 	}

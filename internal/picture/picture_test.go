@@ -6,8 +6,6 @@ import (
 	"fmt"
 	"image/png"
 	"math"
-	"os"
-	"path/filepath"
 	"testing"
 )
 
@@ -65,7 +63,6 @@ func samples(t testing.TB) map[string]Card {
 	}
 }
 
-// With PICTURES=<directory> the pictures are written there, to look at them.
 func TestSamples(t *testing.T) {
 	for name, c := range samples(t) {
 		for _, o := range []Options{{}, {Dark: true}, {Tall: true}, {Dark: true, Tall: true}} {
@@ -80,11 +77,6 @@ func TestSamples(t *testing.T) {
 			}
 			if b.Len() > 1<<20 {
 				t.Errorf("%s: %d bytes", name, b.Len())
-			}
-			if dir := os.Getenv("PICTURES"); dir != "" {
-				if err := os.WriteFile(filepath.Join(dir, fmt.Sprintf("%s-dark=%t-tall=%t.png", name, o.Dark, o.Tall)), b.Bytes(), 0o600); err != nil {
-					t.Fatal(err)
-				}
 			}
 		}
 	}
@@ -107,4 +99,65 @@ func chunks(b []byte) (names []string) {
 		b = b[12+n:]
 	}
 	return names
+}
+
+// spec: web-app/Private pictures
+func TestNoMetadata(t *testing.T) {
+	for name, c := range samples(t) {
+		var b bytes.Buffer
+		if err := PNG(&b, c, Options{}); err != nil {
+			t.Fatal(err)
+		}
+		for _, k := range chunks(b.Bytes()) {
+			if k != "IHDR" && k != "IDAT" && k != "IEND" {
+				t.Errorf("%s: chunk %s", name, k)
+			}
+		}
+	}
+}
+
+func TestTextStaysInTheCard(t *testing.T) {
+	long := "Ж" + string(bytes.Repeat([]byte("W"), 500))
+	c := samples(t)["workout"]
+	c.Title, c.Value, c.Unit, c.Text, c.Name, c.Date = long, long, "kilometers", long+" "+long, long, long
+	c.Facts[0] = Fact{long, long, "min"}
+	for _, o := range []Options{{}, {Tall: true}} {
+		clean, err := draw(Card{}, o)
+		if err != nil {
+			t.Fatal(err)
+		}
+		full, err := draw(c, o)
+		if err != nil {
+			t.Fatal(err)
+		}
+		w, h := o.Size()
+		for y := range h {
+			for _, x := range []int{int(edge) / 2, w - int(edge)/2} {
+				if clean.img.RGBAAt(x, y) != full.img.RGBAAt(x, y) {
+					t.Fatalf("%v: something is drawn at %d, %d", o, x, y)
+				}
+			}
+		}
+	}
+}
+
+func TestWritable(t *testing.T) {
+	for name, want := range map[string]string{
+		"Nana": "Nana", "Нана 🦊": "Нана", "👩‍💻 Zoë❤️": "Zoë", "Ελένη": "Ελένη", "": "", "🦊": "", "سارة": "", "小明 Li": "", "1️⃣ first": "1 first",
+	} {
+		if got, ok := Writable(name); got != want || ok != (want != "") {
+			t.Errorf("%q: %q, %t", name, got, ok)
+		}
+	}
+}
+
+func TestBrokenPathsAreRefused(t *testing.T) {
+	for _, d := range []string{"L1 1", "M1", "M1 1X2 2", "M1 1L", "M0 0A1 1 0 2 0 3 3", "M1 1L1e9999"} {
+		if _, err := parsePath(d); err == nil {
+			t.Errorf("%q was read", d)
+		}
+	}
+	if got, err := parsePath(""); err != nil || len(got) != 0 {
+		t.Errorf("nothing: %v, %v", got, err)
+	}
 }

@@ -144,10 +144,14 @@ func draw(c Card, o Options) (*drawing, error) {
 
 func (d *drawing) ground() {
 	w, h := d.Size()
+	var ramp [1024]color.NRGBA // more steps than the colours have
+	for i := range ramp {
+		ramp[i] = mix(d.from, d.to, float64(i)/float64(len(ramp)))
+	}
 	for y := range h {
 		row := d.img.Pix[d.img.PixOffset(0, y):]
 		for x := range w {
-			c := mix(d.from, d.to, (float64(x)/float64(w)+float64(y)/float64(h))/2)
+			c := ramp[(x*h+y*w)*len(ramp)/(2*w*h)]
 			row[4*x], row[4*x+1], row[4*x+2], row[4*x+3] = c.R, c.G, c.B, 255
 		}
 	}
@@ -296,6 +300,9 @@ func (d *drawing) body(in rect, c Card) error {
 
 func (d *drawing) facts(in rect, facts []Fact) float64 {
 	const row = 128.0
+	if !d.Tall { // there is no room for a second row
+		facts = facts[:min(len(facts), 3)]
+	}
 	columns := min(len(facts), 3)
 	if len(facts) == 4 {
 		columns = 2

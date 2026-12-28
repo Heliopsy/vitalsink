@@ -18,7 +18,7 @@ func plain(c color.NRGBA) paint { return func(int, int) color.NRGBA { return c }
 // mix goes from a to b, like color-mix in CSS.
 func mix(a, b color.NRGBA, part float64) color.NRGBA {
 	part = min(max(part, 0), 1)
-	n := int32(part * (1 << 16)) // whole numbers, because this runs for every pixel
+	n := int32(part * (1 << 16))                                                                       // whole numbers, because this runs for every pixel
 	f := func(x, y uint8) uint8 { return uint8((int32(x)<<16 + (int32(y)-int32(x))*n + 1<<15) >> 16) } //nolint:gosec // between two bytes
 	return color.NRGBA{f(a.R, b.R), f(a.G, b.G), f(a.B, b.B), f(a.A, b.A)}
 }
