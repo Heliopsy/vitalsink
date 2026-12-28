@@ -39,6 +39,10 @@ The first line says whether something needs attention. Below it is each phone, s
 - **Ways that are turned off** stay visible and say what to change, such as `VITALSINK_ADAPTERS` or a missing HTTPS address.
 - **Needs a look:** a phone that sent nothing for 2 days, a device that sent nothing in the first day, a message that could not be read, or a problem with Garmin. A script can be silent as long as it wants.
 - **Block:** the device can never send again. Its data stays. Pair it again to undo this.
+- **Stored:** how much space the messages of each connection take, as they arrived and compressed, and the total. 1 MB is a million bytes.
+  - **Not counted:** values, summaries and indexes made from the messages. A value belongs to a source such as a watch, not to the connection that sent it, so it cannot be split exactly. With invented data, one value took about 440 bytes including its indexes, and all values about 20 times as much as the messages.
+  - Blocked devices and a disconnected Garmin account stay in the list and in the total, because their data stays.
+  - The number falls when you choose to delete old originals.
 - **Garmin:** enter, replace or forget a [Garmin key](garmin.md), or fetch at once with **Fetch now**. It works only if `VITALSINK_GARMIN_SECRET` is set, which `just up` does. The page shows when data was last fetched, how far the history is and whether the key ends soon.
 
 ### Sync history

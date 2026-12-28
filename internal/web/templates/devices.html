@@ -10,7 +10,7 @@
 {{with .Garmin}}{{if .Warnings}}{{template "garmin-row" .}}{{end}}{{end}}
 {{range .Active}}<li{{if .Warning}} class="wrong"{{end}}>
 <div class="what"><strong>{{.Label}}</strong><span class="hint">{{.Kind}}</span></div>
-<div class="when">{{if .LastData}}<strong>{{.Since}}</strong><span class="hint">last data {{.LastData}}</span>{{else}}<strong class="none">No data yet</strong><span class="hint">paired {{.Paired}}</span>{{end}}</div>
+<div class="when">{{if .LastData}}<strong>{{.Since}}</strong><span class="hint">last data {{.LastData}}</span><span class="hint">stored: {{.Size}}</span>{{else}}<strong class="none">No data yet</strong><span class="hint">paired {{.Paired}}</span>{{end}}</div>
 {{if .Warning}}<p class="warning">{{.Warning}}{{if .LastContact}} Last contact {{.LastContact}}.{{end}}</p>{{end}}
 <div class="acts">{{if or .Warning (not .LastData)}}<a href="/devices/check/{{.ID}}">What to check</a>{{end}}
 {{if .Unreadable}}<a href="/devices/history?show=problems">See what failed</a>{{end}}
@@ -29,16 +29,18 @@
 <li class="do"><h2>See it arrive</h2><p>A page tells you when the first data is here, and what to check if it is not.</p></li>
 </ol>{{end}}
 
-{{if .Past}}<details class="past"><summary>Blocked or expired ({{len .Past}})</summary>
+{{if .Past}}<details class="past"><summary>Blocked, expired or not connected ({{len .Past}})</summary>
 <ul class="links">{{range .Past}}
-<li><div class="what"><strong>{{.Label}}</strong><span class="hint">{{.Kind}}, {{.State}}</span></div>
-<div class="when"><span class="hint">{{if .LastData}}last data {{.LastData}}{{else}}never sent anything{{end}}</span></div></li>{{end}}</ul>
+<li><div class="what"><strong>{{.Label}}</strong><span class="hint">{{with .Kind}}{{.}}, {{end}}{{.State}}</span></div>
+<div class="when"><span class="hint">{{if .LastData}}last data {{.LastData}}{{else}}never sent anything{{end}}</span>{{if .LastData}}<span class="hint">stored: {{.Size}}</span>{{end}}</div></li>{{end}}</ul>
 </details>{{end}}
+
+{{if or .Active .Garmin .Past}}<p class="hint intro"><strong>Stored in total: {{.Total}}.</strong> The messages as they arrived, compressed. Values and summaries made from them are not counted and can take many times as much.</p>{{end}}
 {{end}}{{end}}
 
 {{define "garmin-row"}}<li{{if .Warnings}} class="wrong"{{end}}>
 <div class="what"><strong>Garmin</strong><span class="hint">Garmin Connect, with your key</span></div>
-<div class="when">{{if .LastData}}<strong>{{.Since}}</strong><span class="hint">fetched {{.LastData}}</span>{{else}}<strong class="none">No data yet</strong><span class="hint">the first fetch takes up to 5 minutes</span>{{end}}</div>
+<div class="when">{{if .LastData}}<strong>{{.Since}}</strong><span class="hint">fetched {{.LastData}}</span><span class="hint">stored: {{.Size}}</span>{{else}}<strong class="none">No data yet</strong><span class="hint">the first fetch takes up to 5 minutes</span>{{end}}</div>
 {{range .Warnings}}<p class="warning">{{.}}</p>{{end}}
 <p class="hint full">History: {{.History}}. Key ends on {{.KeyEnds}}.</p>
 <div class="acts">{{if .Due}}<span class="hint">Fetching now or within 5 minutes</span>{{else}}<form method="post" action="/devices/garmin/fetch"><button class="quiet">Fetch now</button></form>{{end}}

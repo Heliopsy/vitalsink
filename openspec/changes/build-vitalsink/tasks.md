@@ -75,6 +75,7 @@ After the first phone works.
 - [x] 8.20 Publish a public image for amd64 and arm64 with each version
 - [x] 8.21 Show what several devices measured side by side
 - [x] 8.22 Let people choose between the official Android app and their own build
+- [x] 8.23 Show how much space each connection takes up
 - [x] 8.24 Let people choose any dates for the charts
 
 ## 9. Insights

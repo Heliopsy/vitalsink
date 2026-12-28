@@ -47,6 +47,29 @@ People SHALL be able to pair a phone, revoke a device, connect or disconnect Gar
 - **WHEN** a person enters a Garmin key
 - **THEN** it is checked, stored encrypted and never shown again
 
+### Requirement: Size of the data
+The devices page SHALL show for each connection, also blocked and disconnected ones, how much space its stored original messages take after compression, and the total for the person. It SHALL say what this number leaves out. Opening the page SHALL NOT read the messages themselves.
+
+#### Scenario: Several connections
+- **WHEN** a person has a phone, a script and Garmin that sent data
+- **THEN** each shows its own size, and the total is their sum
+
+#### Scenario: Not connected any more
+- **WHEN** a device was blocked or Garmin was disconnected
+- **THEN** the size of its data is still shown and counted in the total
+
+#### Scenario: Two people
+- **WHEN** another person has stored data too
+- **THEN** it changes no number on the page
+
+#### Scenario: Nothing stored
+- **WHEN** nothing has arrived yet
+- **THEN** the page says so instead of showing a zero
+
+#### Scenario: Message that waits
+- **WHEN** a message is stored but not read yet, or could not be read
+- **THEN** its size is counted
+
 ### Requirement: Own settings
 People SHALL be able to change their password, source order, insights and retention.
 
