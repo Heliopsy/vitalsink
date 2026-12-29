@@ -175,6 +175,8 @@ func TestDataTypesAreIndependent(t *testing.T) {
 	w.bodies[weight] = `{"dailyWeightSummaries":[{"summaryDate":"` + day(1) + `","allWeightMetrics":[
 		{"timestampGMT":` + stampOf(day(1)) + `,"weight":72500.0,"bodyFat":18.5,"boneMass":3100}]}]}`
 	w.exec(t, "UPDATE garmin_account SET last_success_at = now() - interval '1 hour'")
+	// Just after midnight, an hour ago was yesterday, and the sync asks for one day more.
+	w.bodies["/weight-service/weight/range/"+day(4)+"/"+day(0)+"?includeAll=true"] = w.bodies[weight]
 	w.sync(t)
 	w.want(t, "body_fat=18.5 bone_mass=3.1 weight=72.5", `SELECT string_agg(name || '=' || value, ' ' ORDER BY name) FROM reading
 		JOIN metric m ON m.id = metric_id WHERE name ~ 'weight|body_fat|bone'`)
