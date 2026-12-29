@@ -408,3 +408,7 @@ dd { margin: 0; font-weight: 600; }
   .ground svg { --dot: 2.6; }
   .ruler text { font-size: 34px; }
 }
+
+/* Your week */
+.block h2 a { color: inherit; }
+@media (max-width: 39.99rem) { .day.week { grid-template-columns: minmax(0, 1fr); } }

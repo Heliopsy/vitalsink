@@ -23,6 +23,7 @@ type todayView struct {
 	Worth         []hint
 	Compared      bool // enough data to find something unusual
 	Week          *week
+	Recap         *recap
 	Links         *links
 	Empty         bool
 	Waiting       bool
@@ -139,6 +140,9 @@ func todayPage(q query, form url.Values) (any, error) {
 		return nil, err
 	}
 	d.Week = l.week()
+	if d.Recap, err = q.recap(); err != nil {
+		return nil, err
+	}
 	if d.Worth, d.Compared, err = q.worth(); err != nil {
 		return nil, err
 	}
@@ -342,18 +346,27 @@ func compareWeeks(name string, m metric, now, before []figure) (weekRow, bool) {
 		return r, true
 	}
 	r.Compared = true
-	a, b := m.plain(mean(now)), m.plain(mean(before))
-	switch {
-	case a == b:
-		r.Text = "About the same"
-	case mean(now) > mean(before):
-		r.Text = m.gap(mean(now), mean(before)) + " more" + each
-	case m.minutes():
-		r.Text = m.gap(mean(now), mean(before)) + " less" + each
-	default:
-		r.Text = m.gap(mean(now), mean(before)) + " fewer" + each
-	}
+	r.Text = m.moreOrLess(mean(now), mean(before), each)
 	return r, true
+}
+
+// moreOrLess says how two figures of a week differ.
+func (m metric) moreOrLess(now, before float64, each string) string {
+	if m.plain(now) == m.plain(before) {
+		return "About the same"
+	}
+	word := " more"
+	switch {
+	case !m.Total && now < before:
+		word = " lower"
+	case !m.Total:
+		word = " higher"
+	case now < before && (m.minutes() || m.Unit != ""):
+		word = " less"
+	case now < before:
+		word = " fewer"
+	}
+	return m.gap(now, before) + m.ending() + word + each
 }
 
 // Values that move together

@@ -1,0 +1,17 @@
+{{define "head"}}{{template "health-head"}}{{end}}
+{{define "content"}}{{with .Data}}<header class="opening day week{{if not .Say}} bare{{end}}">
+<h1>Your week<span class="date">{{.Range}}</span></h1>
+<nav class="days" aria-label="Other weeks">{{with .Earlier}}<a rel="prev" href="{{.}}">Earlier<span class="hidden"> week</span></a>{{end}}{{with .Later}}<a rel="next" href="{{.}}">Later<span class="hidden"> week</span></a>{{end}}{{with .Share}}<a class="share-all" href="{{.Address}}">{{template "icon" "share"}}<span>Share</span></a>{{end}}</nav>
+{{with .Say}}<p class="say">{{.}}</p>{{end}}</header>
+{{if not .Any}}{{template "nothing-yet"}}
+{{else if not .Here}}<section class="empty"><h2>Nothing was recorded in this week</h2><p><a href="/week">Go to the last full week</a></p></section>
+{{else}}
+{{if .Few}}<p class="nothing">There is too little data to compare this week with others.</p>{{end}}
+{{with .Charts}}<div class="charts">{{range .}}{{template "chart" .}}{{end}}</div>{{end}}
+<div class="pair">
+<section class="block"><h2>Against your usual week</h2><p class="hint">Usual is the middle one of up to 8 weeks before. A comparison needs {{.Least}} days with data, and {{.LeastWeeks}} such weeks before.</p>{{template "week-rows" .Rows}}</section>
+{{if or .Best .Records .Workouts}}<div>{{with .Best}}<section class="block c-activity"><h2>Best of this week</h2><ul class="records">{{range .}}{{template "record" .}}{{end}}</ul></section>{{end}}
+{{with .Records}}<section class="block c-activity"><h2>All-time records of this week</h2><ul class="records">{{range .}}{{template "record" .}}{{end}}</ul><p class="hint">As of today. <a href="/all-time">See all records</a></p></section>{{end}}
+{{with .Workouts}}<section class="block c-activity"><h2>Workouts</h2>{{template "workout-rows" .}}</section>{{end}}</div>{{end}}
+</div>
+{{end}}{{end}}{{end}}

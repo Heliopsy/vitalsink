@@ -12,6 +12,7 @@
 <p><a href="/devices/import">Bring in data from past years</a></p>{{end}}
 </section>
 {{else}}
+{{with .Recap}}<section class="block c-activity"><h2><a href="/week">Your week, {{.Range}}</a></h2><p>{{.Say}}</p></section>{{end}}
 {{with .Sleep}}<section class="card hero night c-sleep{{if not .Night}} plain{{end}}">
 <div class="now"><h2>{{if .Address}}<a href="{{.Address}}">{{template "icon" "sleep"}}Sleep</a>{{else}}{{template "icon" "sleep"}}Sleep{{end}}</h2>{{template "now" .}}{{with .Night}}<p class="hint">{{.From}} to {{.To}}</p>{{end}}</div>
 {{with .Night}}{{if .Lanes}}{{template "lanes" .}}{{end}}{{end}}
@@ -23,8 +24,7 @@
 {{if .Workouts}}<section class="block c-activity" id="training"><h2>{{if .Past}}Training on this day{{else}}Training today{{end}}</h2>{{template "workout-rows" .Workouts}}</section>{{end}}
 <div class="pair">
 {{with .Week}}<section class="block"><h2>The week at a glance</h2><p class="hint">{{.Range}} against the 7 days before. Averages of the days with data.{{with .Few}} A comparison needs {{.}} days with data in both weeks.{{end}}</p>
-<ul class="weeks">{{range .Rows}}<li class="c-{{.Hue}}"><h3>{{template "icon" .Icon}}{{.Name}}</h3><p class="{{if .Compared}}gap{{else}}hint{{end}}">{{.Text}}</p>
-<dl>{{range $i, $b := .Bars}}<div{{if $i}} class="earlier"{{end}}><dt>{{.Name}}</dt><dd>{{.Value}} <span class="hint">{{.Days}}</span></dd>{{with .Width}}<dd class="length" aria-hidden="true"><svg width="100%" height="6"><rect width="{{.}}" height="6" rx="1.5"/></svg></dd>{{end}}</div>{{end}}</dl></li>{{end}}</ul>
+{{template "week-rows" .Rows}}
 </section>{{end}}
 <div>
 <section class="block worth"><h2>{{if .Past}}Unusual on this day{{else}}Worth a look{{end}}</h2>

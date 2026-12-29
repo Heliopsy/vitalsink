@@ -295,7 +295,7 @@ func (v visitor) location() *time.Location {
 // Links returns the menu for the template. The chart pages keep the period.
 func (v visitor) Links(keep string) []Link {
 	l := []Link{{"today", "/", "Today"}, {"heart", "/heart", "Heart"}, {"sleep", "/sleep", "Sleep"},
-		{"activity", "/activity", "Activity"}, {"body", "/body", "Body"}, {"ever", everPath, "All time"}, {"map", mapPath, "Map"},
+		{"activity", "/activity", "Activity"}, {"body", "/body", "Body"}, {"week", weekPath, "Your week"}, {"ever", everPath, "All time"}, {"map", mapPath, "Map"},
 		{"compare", comparePath, "Compare"}, {"devices", "/devices", "Devices"},
 		{"settings", "/settings", "Settings"}}
 	if v.Admin {

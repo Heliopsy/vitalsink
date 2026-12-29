@@ -162,6 +162,9 @@ var shareLoaders = map[string]func(query, url.Values) (any, error){
 func (a *app) findShared(q query, form url.Values) (*shareable, error) {
 	of, what := form.Get("of"), form.Get("what")
 	if f := flexes[of]; f != nil {
+		if of == "week" {
+			q = q.on(form.Get("day")) // the day after the week, for an earlier one
+		}
 		return f(a, q)
 	}
 	if of == "workout" {

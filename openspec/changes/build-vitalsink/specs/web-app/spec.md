@@ -540,6 +540,29 @@ The system SHALL show the routes of all workouts on one map, grouped by area and
 - **WHEN** the browser runs no scripts
 - **THEN** all routes of the choice are visible, and only the timeline control and the zoom are missing
 
+### Requirement: Summary of a week
+The system SHALL show a full week, Monday to Sunday in the time zone of the person: sleep, steps, distance on foot, active minutes, resting pulse and workouts, each beside what is usual in the weeks before. Without a date it SHALL show the last full week. Every day and workout SHALL count once, also with several devices. The page SHALL state facts only, without advice or judgement.
+
+#### Scenario: Usual week
+- **WHEN** a week and at least 3 of the 8 weeks before it have 4 days with data
+- **THEN** each figure is compared with the middle one of these weeks
+
+#### Scenario: Too little data
+- **WHEN** there are fewer days or weeks
+- **THEN** the figure is shown, the page says that it was not compared, and how much data that needs
+
+#### Scenario: Week that is not over
+- **WHEN** the address names the present week, a later one or no real date
+- **THEN** the last full week is shown
+
+#### Scenario: Record
+- **WHEN** a day of the week still holds an all-time record
+- **THEN** the page names it
+
+#### Scenario: A week has just ended
+- **WHEN** a person opens Today from Monday to Wednesday, and the last week can be compared
+- **THEN** one sentence about the last week leads to its page
+
 ### Requirement: All-time figures
 The system SHALL show what a person has done since their first data: sums, records with their day, milestones, each sport and each year. Every day and workout SHALL count once, also with several devices. An estimate SHALL be marked as one.
 

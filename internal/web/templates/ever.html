@@ -1,5 +1,4 @@
 {{define "head"}}{{template "health-head"}}{{end}}
-{{define "record"}}<li>{{template "icon" .Icon}}<div class="what">{{with .Name}}<span>{{.}}</span>{{end}}<b>{{.Value}}{{with .Unit}} <span class="unit">{{.}}</span>{{end}}</b><a class="hint" href="{{.Address}}">{{.When}}</a></div></li>{{end}}
 {{define "sums"}}{{if .Rows}}<section class="block"><h2>{{.Title}}</h2><div class="scroll" tabindex="0" role="region" aria-label="{{.Title}}"><table class="sums">
 <thead><tr><th scope="col">{{.First}}</th>{{range .Columns}}<th scope="col">{{.}}</th>{{end}}</tr></thead>
 <tbody>{{range .Rows}}<tr><th scope="row">{{.Name}}</th>{{range .Cells}}<td>{{.}}</td>{{end}}</tr>{{end}}</tbody></table></div></section>{{end}}{{end}}

@@ -27,6 +27,7 @@ func (a *app) healthRoutes() {
 	a.page("GET /activity/{id}", a.workoutPage)
 	a.page("GET "+mapPath, a.mapPage)
 	a.page("GET "+everPath, a.everPage)
+	a.page("GET "+weekPath, a.weekPage)
 }
 
 func (a *app) healthPage(pattern, title, page string, load func(query, url.Values) (any, error)) {

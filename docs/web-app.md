@@ -87,6 +87,15 @@ The first line says whether something needs attention. Below it is each phone, s
 - **On foot** leaves out days with more than 1.3 m for each step, because Garmin adds bike rides to the distance of a day.
 - **Heartbeats** are an estimate: the average pulse of each day with a pulse, times its minutes. **Mount Everest** counts 3 m for a floor.
 
+## Your week
+
+**Your week**, in the menu behind your name, shows the last full week, Monday to Sunday, beside your usual week. From Monday to Wednesday, **Today** has a link to it, once there is a usual week. `/week` always opens the last full week, and `/week?week=2026-12-21` the one with that day.
+
+- **Usual** is the middle one of up to 8 weeks before. That needs 4 days with data in the week, and 3 such weeks before it. Otherwise the page says that nothing was compared.
+- **Sleep, steps, distance on foot, active minutes and resting pulse** are averages of the days with data. Workouts are sums. A day without a workout counts as a day without training if a device was used, otherwise as unknown.
+- **All-time records of this week** are those that still stand today.
+- **Share** makes the same picture as [My last 7 days](#share-a-picture), for the week that is shown.
+
 ## Compare devices
 
 **Compare**, in the menu behind your name, is for people with more than one device, for example a Garmin and a Samsung watch, or an iPhone and an Android phone. It lists every value that more than one source measured.
@@ -200,6 +209,7 @@ Each page opens with one sentence from your own data. The rules are fixed, and w
 | Heart | The middle resting pulse of the last 7 days with the normal range from before | 4 of 7 days |
 | Sleep | The last 7 nights with your sleep target, or with the week before if that insight is off | 5 of 7 nights, or 4 in both weeks |
 | Activity | Days with training in the last 7, and steps with the week before | 1 workout, or 4 days in both weeks |
+| Your week | Sleep and steps with the usual week. Without one, only the averages | 4 days, and 3 weeks before to compare |
 | Body | The [trend](insights.md#trend) of the weight, otherwise the latest weight with its normal range | A weight in the last 7 days |
 
 Differences too small to matter count as the same: 10 minutes of sleep, 5% of the steps, 2 beats per minute, half a kilogram. These limits are our choice.

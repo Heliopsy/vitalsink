@@ -31,7 +31,10 @@ const (
 
 type everFact struct{ Name, Value, Unit, Text string }
 
-type everRecord struct{ Icon, Name, Value, Unit, When, Address string }
+type everRecord struct {
+	Icon, Name, Value, Unit, When, Address string
+	day                                    int
+}
 
 type everRow struct {
 	Name  string
@@ -91,41 +94,52 @@ func (q query) sleepTarget() (target float64, err error) {
 	return target, err
 }
 
+// history is everything there is about the days and workouts of a person.
+type history struct {
+	daily  map[string]days
+	list   []session // newest first
+	first  int       // the first day with data, 1 if there is none
+	target float64   // minutes of sleep
+}
+
+func (q query) history(more ...string) (h history, err error) {
+	names := append([]string{"steps", "distance", "floors", "active_energy", "sleep_duration", "resting_heart_rate", "heart_rate"}, more...)
+	if h.daily, err = q.daily(everyDay, 0, names...); err != nil {
+		return h, err
+	}
+	onFoot(h.daily["distance"], h.daily["steps"])
+	if h.list, err = q.workouts(everyDay, 0); err != nil {
+		return h, err
+	}
+	if len(h.list) > 0 {
+		if err := q.addTotals(h.list); err != nil {
+			return h, err
+		}
+	}
+	if h.target, err = q.sleepTarget(); err != nil {
+		return h, err
+	}
+	h.first = 1
+	for _, d := range h.daily {
+		for day := range d {
+			h.first = min(h.first, day)
+		}
+	}
+	for _, w := range h.list {
+		h.first = min(h.first, w.Day)
+	}
+	return h, nil
+}
+
 func (q query) ever() (d everView, err error) {
-	names := []string{"steps", "distance", "floors", "active_energy", "sleep_duration", "resting_heart_rate", "heart_rate"}
-	daily, err := q.daily(everyDay, 0, names...)
-	if err != nil {
+	h, err := q.history()
+	if err != nil || h.first > 0 {
 		return d, err
 	}
-	onFoot(daily["distance"], daily["steps"])
-	list, err := q.workouts(everyDay, 0)
-	if err != nil {
-		return d, err
-	}
-	if len(list) > 0 {
-		if err := q.addTotals(list); err != nil {
-			return d, err
-		}
-	}
-	target, err := q.sleepTarget()
-	if err != nil {
-		return d, err
-	}
-	first := 1
-	for _, n := range names {
-		for day := range daily[n] {
-			first = min(first, day)
-		}
-	}
-	for _, w := range list {
-		first = min(first, w.Day)
-	}
-	if first > 0 {
-		return d, nil
-	}
+	daily, list, first := h.daily, h.list, h.first
 	d.Any, d.Since = true, q.show.longDate(q.date(first))
 	q.everFacts(&d, daily, list)
-	q.everRecords(&d, daily, list, first, target)
+	d.Records = q.everRecords(h)
 	q.everMilestones(&d, daily, list)
 	q.everSports(&d, list)
 	q.everYears(&d, daily, list)
@@ -179,16 +193,17 @@ func far(meters float64) string {
 	return "as far as " + number(meters/marathon, 1) + " marathons"
 }
 
-func (q query) everRecords(d *everView, daily map[string]days, list []session, first int, target float64) {
-	add := func(icon, name, value, unit, when, address string) {
-		d.Records = append(d.Records, everRecord{icon, name, value, unit, when, address})
+func (q query) everRecords(h history) (out []everRecord) {
+	daily, list := h.daily, h.list
+	add := func(day int, icon, name, value, unit, when, address string) {
+		out = append(out, everRecord{icon, name, value, unit, when, address, day})
 	}
 	for _, r := range []struct{ metric, name string }{{"steps", "Most steps in a day"}, {"distance", "Farthest on foot in a day"}, {"floors", "Most floors in a day"}, {"sleep_duration", "Longest sleep"}} {
 		if x := daily[r.metric]; len(x) >= everLeast {
 			if best, value := x.most(); value > 0 {
 				m := q.show.metric(r.metric)
 				t := q.date(best)
-				add(m.Icon, r.name, m.plain(value), m.Unit, q.show.longDate(t), dayAddress(t))
+				add(best, m.Icon, r.name, m.plain(value), m.Unit, q.show.longDate(t), dayAddress(t))
 			}
 		}
 	}
@@ -199,7 +214,7 @@ func (q query) everRecords(d *everView, daily map[string]days, list []session, f
 				low, value = day, f.Value
 			}
 		}
-		add("heart", "Lowest resting pulse", number(value, 0), "bpm", q.show.longDate(q.date(low)), dayAddress(q.date(low)))
+		add(low, "heart", "Lowest resting pulse", number(value, 0), "bpm", q.show.longDate(q.date(low)), dayAddress(q.date(low)))
 	}
 	of := func(icon, name string, get func(session) float64, write func(float64) (string, string)) {
 		best := -1
@@ -211,7 +226,7 @@ func (q query) everRecords(d *everView, daily map[string]days, list []session, f
 		if best >= 0 {
 			value, unit := write(get(list[best]))
 			w := list[best]
-			add(icon, name, value, unit, activityName(w.Activity)+", "+q.show.longDate(w.From), fmt.Sprintf("/activity/%d", w.ID))
+			add(w.Day, icon, name, value, unit, activityName(w.Activity)+", "+q.show.longDate(w.From), fmt.Sprintf("/activity/%d", w.ID))
 		}
 	}
 	of("activity", "Longest workout", session.minutes, func(v float64) (string, string) { return duration(v), "" })
@@ -225,12 +240,13 @@ func (q query) everRecords(d *everView, daily map[string]days, list []session, f
 		icon, name, metric, unit string
 		least                    float64
 	}{{"activity", "Most days in a row with " + number(stepStreak, 0) + " steps", "steps", "day", stepStreak},
-		{"sleep", "Most nights in a row with " + duration(target) + " of sleep", "sleep_duration", "night", target}} {
-		if from, n := longestStreak(daily[r.metric], first, r.least); n >= streakLeast {
+		{"sleep", "Most nights in a row with " + duration(h.target) + " of sleep", "sleep_duration", "night", h.target}} {
+		if from, n := longestStreak(daily[r.metric], h.first, r.least); n >= streakLeast {
 			value, word, _ := strings.Cut(plural(n, r.unit), " ")
-			add(r.icon, r.name, value, word, q.between(from, from+n-1), dayAddress(q.date(from+n-1)))
+			add(from+n-1, r.icon, r.name, value, word, q.between(from, from+n-1), dayAddress(q.date(from+n-1)))
 		}
 	}
+	return out
 }
 
 // everMilestones finds the days on which round sums were reached.
@@ -267,7 +283,7 @@ func (q query) everMilestones(d *everView, daily map[string]days, list []session
 			sum += c.in[day].Value / c.divide
 			for next < len(c.marks) && sum >= c.marks[next] {
 				t := q.date(day)
-				all = append(all, reached{day, everRecord{c.icon, "", number(c.marks[next], 0), c.unit, q.show.longDate(t), dayAddress(t)}})
+				all = append(all, reached{day, everRecord{c.icon, "", number(c.marks[next], 0), c.unit, q.show.longDate(t), dayAddress(t), day}})
 				next++
 			}
 		}

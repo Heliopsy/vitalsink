@@ -50,6 +50,9 @@ func (a *app) flexWeek(q query) (*shareable, error) {
 		return nil, err
 	}
 	s := &shareable{When: q.between(-7, -1), Card: picture.Card{Icon: a.pictures.icons["activity"], Area: "activity", Title: "My last 7 days"}}
+	if q.past {
+		s.Title = "My week"
+	}
 	row := func(icon, area, name, value string) {
 		s.Rows = append(s.Rows, picture.Row{Icon: a.pictures.icons[icon], Area: area, Name: name, Value: value})
 	}
