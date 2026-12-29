@@ -5,6 +5,7 @@
 | [Install](install.md) | Start it with Podman |
 | [Private network](network.md) | HTTPS for phones, checks of ports and outbound traffic |
 | [Web app](web-app.md) | Sign in, pair devices, settings, people |
+| [Street map](map.md) | Put streets under your routes, from your own server |
 | [Connecting clients](connect.md) | What was tried on which system, sources of the steps, how to add a client |
 | [Backups](backup.md) | Nightly backup, copy, restore, what to keep |
 | [Android phone](android.md) | Get the app, pair it, what it sends |

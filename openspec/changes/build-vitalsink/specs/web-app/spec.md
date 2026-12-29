@@ -579,6 +579,25 @@ The system SHALL show a full week, Monday to Sunday in the time zone of the pers
 - **WHEN** a person opens Today from Monday to Wednesday, and the last week can be compared
 - **THEN** one sentence about the last week leads to its page
 
+### Requirement: Streets from the own server
+If the operator provides a map file, the system SHALL show streets under the routes of the map and of a workout. Everything needed for this SHALL come from the own server, only for signed-in people, and no address SHALL say which place somebody looks at. The routes, the choices and the timeline SHALL work as without streets, and the origin of the map data SHALL be named on the map.
+
+#### Scenario: Map file
+- **WHEN** the file covers the area of the routes
+- **THEN** the routes lie on streets, and a click on one opens its workout
+
+#### Scenario: No map file
+- **WHEN** there is no file, it cannot be used, or it does not cover the area
+- **THEN** the page shows the drawing without streets and loads nothing for them
+
+#### Scenario: Browser without graphics
+- **WHEN** the browser runs no scripts or cannot draw the map
+- **THEN** the drawing without streets stays
+
+#### Scenario: Not signed in
+- **WHEN** somebody without a session asks for the map file
+- **THEN** they get nothing of it
+
 ### Requirement: All-time figures
 The system SHALL show what a person has done since their first data: sums, records with their day, milestones, each sport and each year. Every day and workout SHALL count once, also with several devices. An estimate SHALL be marked as one.
 

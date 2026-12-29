@@ -101,6 +101,7 @@ type trackView struct {
 	Low, High     string   // the values of the first and last colour
 	Swatches      []string // classes
 	Choices       []choice
+	Streets       *streetView
 }
 
 type trackPoint struct {
@@ -186,7 +187,7 @@ func (w workout) along() []trackPoint {
 }
 
 // track draws the route. rest are the places of a source that keeps them without times.
-func (w workout) track(show region, by string, rest []place) *trackView {
+func (w workout) track(show region, by string, rest []place, streets *streets) *trackView {
 	points := w.along()
 	if len(points) < 2 {
 		points = nil
@@ -257,5 +258,9 @@ func (w workout) track(show region, by string, rest []place) *trackView {
 		}
 	}
 	v.Lines = lineOf(g, points, class)
+	if v.Streets = streets.under(g, 0.5, show); v.Streets != nil {
+		// Its lines are not those of the drawing, which leaves out more points.
+		v.Streets.Lines = lineOf(v.Streets.ground, points, class)
+	}
 	return v
 }

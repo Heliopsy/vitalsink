@@ -15,8 +15,8 @@ import (
 	"github.com/heliopsy/vitalsink/internal/cities"
 )
 
-// The map of all routes. It has no streets, because these would have to come from a server
-// that then knows where the person was.
+// The map of all routes. It has streets only from a file on this server, because another
+// server would then know where the person was.
 
 const mapPath = "/map"
 
@@ -112,7 +112,8 @@ func areas(list []route) []area {
 
 type mapRoute struct {
 	Address, Label, Class, D string
-	Month                    int // counted from the first one on the map
+	Line                     string // for the map with streets
+	Month                    int    // counted from the first one on the map
 }
 
 type mapCity struct {
@@ -134,6 +135,7 @@ type mapView struct {
 	Chart         *chart
 	Rows          []workoutRow
 	More          int
+	Streets       *streetView
 }
 
 func mapAddress(year, area string) string {
@@ -153,7 +155,7 @@ func mapAddress(year, area string) string {
 func (a *app) mapPage(w http.ResponseWriter, r *http.Request, v visitor) error {
 	var d mapView
 	err := a.in(r.Context(), v, func(tx pgx.Tx) (err error) {
-		d, err = newQuery(r.Context(), tx, v).mapView(r.URL.Query())
+		d, err = newQuery(r.Context(), tx, v).mapView(r.URL.Query(), a.streets())
 		return err
 	})
 	if err != nil {
@@ -162,7 +164,7 @@ func (a *app) mapPage(w http.ResponseWriter, r *http.Request, v visitor) error {
 	return a.render(w, http.StatusOK, view{Title: "Map", Page: "map", Visitor: &v, Data: d})
 }
 
-func (q query) mapView(form url.Values) (d mapView, err error) {
+func (q query) mapView(form url.Values, streets *streets) (d mapView, err error) {
 	all, err := q.routes()
 	if err != nil || len(all) == 0 {
 		return d, err
@@ -216,7 +218,7 @@ func (q query) mapView(form url.Values) (d mapView, err error) {
 	}
 	list := in(places[chosen].Routes, year)
 	d.Count = len(list)
-	q.draw(&d, list)
+	q.draw(&d, list, streets)
 
 	rest := make([]session, len(list))
 	for i, r := range list {
@@ -245,13 +247,14 @@ func monthsBetween(a, b time.Time) int {
 }
 
 // draw puts the routes on the map and counts them for each month.
-func (q query) draw(d *mapView, list []route) {
+func (q query) draw(d *mapView, list []route, streets *streets) {
 	shapes := make([][]place, len(list))
 	for i, r := range list {
 		shapes[i] = r.Places
 	}
 	g := around(shapes...)
 	d.Width, d.Height, d.Ruler = g.Width, g.Height, g.ruler(q.show)
+	d.Streets = streets.under(g, 0.2, q.show)
 	first, last := list[len(list)-1].From, list[0].From
 	months := monthsBetween(first, last) + 1
 	count := make([]float64, months)
@@ -260,9 +263,15 @@ func (q query) draw(d *mapView, list []route) {
 		for k, p := range r.Places {
 			points[k] = trackPoint{place: p}
 		}
-		shape := ""
-		for _, l := range lineOf(g, points, func(trackPoint) string { return "" }) {
+		plain := func(trackPoint) string { return "" }
+		shape, fine := "", ""
+		for _, l := range lineOf(g, points, plain) {
 			shape += l.D
+		}
+		if d.Streets != nil {
+			for _, l := range lineOf(d.Streets.ground, points, plain) {
+				fine += l.D
+			}
 		}
 		month := monthsBetween(first, r.From)
 		count[month]++
@@ -272,7 +281,7 @@ func (q query) draw(d *mapView, list []route) {
 		// The newer half of the routes gets the stronger colours, whatever the time between.
 		age := 1 + (len(list)-1-i)*mapAges/len(list)
 		d.Routes = append(d.Routes, mapRoute{fmt.Sprintf("/activity/%d", r.ID), activityName(r.Activity) + ", " + q.show.longDate(r.From),
-			fmt.Sprintf("w%d", age), shape, month})
+			fmt.Sprintf("w%d", age), shape, fine, month})
 	}
 	south, west := g.corner(0, g.Height)
 	north, east := g.corner(g.Width, 0)

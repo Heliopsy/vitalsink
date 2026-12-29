@@ -78,7 +78,7 @@ The first line says whether something needs attention. Below it is each phone, s
 - **Area and year:** routes far apart are on maps of their own, named after the nearest city. The numbers say how many routes there are.
 - **Timeline:** **Play** adds the routes month by month, and the slider goes to any month. Darker lines are newer, in dark mode lighter ones.
 - **Zoom** with the buttons, two fingers, or Ctrl and the mouse wheel. A click on a route opens its workout, whose page has the same route coloured by speed or pulse.
-- **No streets:** they would have to come from a map server, which would then know where you were. The names of cities are part of vitalsink.
+- **Streets** appear if the server has a [map file](map.md) for this area. Then Ctrl and the wheel still zoom, and on a phone two fingers move the map. Without a file there are only the routes, because another map server would learn where you were. The names of cities are part of vitalsink.
 - **Missing routes:** some sources send none. On Android, allow **exercise routes** for HealthLog Sync in Health Connect.
 - Unlike a [shared picture](#share-a-picture), these pages show where a route begins and ends. Only you can open them.
 

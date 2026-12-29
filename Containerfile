@@ -11,7 +11,7 @@ RUN GOOS=$TARGETOS GOARCH=$TARGETARCH go list -deps -f '{{with .Module}}{{if not
     while read -r path dir; do \
         mkdir -p "/licenses/$path" && find "$dir" -maxdepth 1 -type f \( -iname 'licen[cs]e*' -o -iname 'copying*' -o -iname 'notice*' \) -exec cp {} "/licenses/$path/" \; ; \
         [ -n "$(ls "/licenses/$path")" ] || echo "This version comes without a licence file, see https://$path" > "/licenses/$path/NOTE"; \
-    done && mkdir /licenses/go && cp /usr/local/go/LICENSE /licenses/go/ && cp LICENSE internal/web/static/inter-OFL.txt /licenses/
+    done && mkdir /licenses/go && cp /usr/local/go/LICENSE /licenses/go/ && cp LICENSE internal/web/static/inter-OFL.txt internal/web/static/*-LICENSE.txt /licenses/
 
 # A new volume takes over the owner of the directory that it covers.
 RUN mkdir -p /empty/imports

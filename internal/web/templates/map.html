@@ -1,16 +1,16 @@
-{{define "head"}}{{template "health-head"}}<script src="{{asset "map.js"}}" defer></script>{{end}}
+{{define "head"}}{{template "health-head"}}<script src="{{asset "map.js"}}" defer></script>{{with .Data.Streets}}{{template "streets-head" .}}{{end}}{{end}}
 {{define "content"}}<header class="opening c-activity"><h1>{{template "icon" "map"}}Map</h1>{{with .Data.Say}}<p class="say">{{.}}</p>{{end}}</header>
 {{with .Data}}{{if .Any}}
 {{with .Areas}}<nav class="pick sports" aria-label="Area">{{range .}}<a href="{{.Address}}"{{if .On}} aria-current="true"{{end}}>{{.Text}} <span>{{.Count}}</span></a>{{end}}</nav>{{end}}
 {{with .Years}}<nav class="pick sports" aria-label="Year">{{range .}}<a href="{{.Address}}"{{if .On}} aria-current="true"{{end}}>{{.Text}} <span>{{.Count}}</span></a>{{end}}</nav>{{end}}
 <section class="card way-card map c-activity"><h2 class="hidden">All routes</h2>
-<div class="ground"><svg viewBox="0 0 {{.Width}} {{.Height}}" aria-label="Map of {{.Count}} routes, north is up. The list below has the newest of them." role="group">
-{{range .Routes}}<a href="{{.Address}}" data-month="{{.Month}}" tabindex="-1" aria-hidden="true"><title>{{.Label}}</title><path class="touch" d="{{.D}}"/><path class="way {{.Class}}" d="{{.D}}"/></a>{{end}}
+<div class="ground"{{with .Streets}} data-lat="{{.Lat}}" data-lon="{{.Lon}}" data-east="{{.East}}" data-north="{{.North}}" data-unit="{{.Unit}}"{{end}}><svg viewBox="0 0 {{.Width}} {{.Height}}" aria-label="Map of {{.Count}} routes, north is up. The list below has the newest of them." role="group">
+{{range .Routes}}<a href="{{.Address}}" data-month="{{.Month}}" tabindex="-1" aria-hidden="true"><title>{{.Label}}</title><path class="touch" d="{{.D}}"/><path class="way {{.Class}}" d="{{.D}}"{{with .Line}} data-line="{{.}}"{{end}}/></a>{{end}}
 {{range .Cities}}<g class="city" aria-hidden="true"><circle cx="{{.X}}" cy="{{.Y}}"/><text x="{{.X}}" y="{{.Y}}" dx=".6em" dy=".35em">{{.Name}}</text></g>{{end}}</svg>
 <p class="scale" aria-hidden="true" data-length="{{.Ruler.End}}">{{.Ruler.Text}}</p></div>
 {{if .Months}}<div class="timeline" data-months="{{.Months}}" hidden><button type="button" class="play">Play</button><input type="range" min="0" step="1" aria-label="Show routes up to this month"><output></output></div>{{end}}
 <ul class="legend"><li>Oldest<span class="swatches" aria-hidden="true"><i class="w1"></i><i class="w2"></i><i class="w3"></i><i class="w4"></i><i class="w5"></i></span>Newest</li></ul>
-<p class="hint">Choose a route to open its workout. There are no streets, because loading them would tell another server where you were. Names of cities: <a href="https://www.geonames.org" rel="noreferrer">GeoNames</a>.</p></section>
+<p class="hint">Choose a route to open its workout. {{if .Streets}}The streets come from your own server, so no other one learns where you were.{{else}}There are no streets, because loading them would tell another server where you were.{{end}} Names of cities: <a href="https://www.geonames.org" rel="noreferrer">GeoNames</a>.</p></section>
 {{with .Chart}}<div class="charts">{{template "chart" .}}</div>{{end}}
 <section class="block c-activity"><h2>Routes on this map</h2>{{template "workout-rows" .Rows}}{{with .More}}<p class="hint">And {{.}} older. Choose a year to see them.</p>{{end}}</section>
 {{else}}<section class="empty"><h2>No routes yet</h2><p>Workouts that a watch or phone recorded with GPS appear here. On Android, allow exercise routes for HealthLog Sync in Health Connect.</p><p><a class="button" href="/activity">Go to your activity</a></p></section>{{end}}{{end}}{{end}}

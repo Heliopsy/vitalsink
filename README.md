@@ -102,4 +102,4 @@ More in [Security](docs/security.md).
 
 vitalsink is not a medical device and gives no medical advice. It is not affiliated with any company named here.
 
-vitalsink is an open source product of [Heliopsy](https://heliopsy.cc), under the [MIT license](LICENSE). The typeface Inter in the web app is under the [SIL Open Font License](internal/web/static/inter-OFL.txt). The names of cities are from [GeoNames](https://www.geonames.org) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)).
+vitalsink is an open source product of [Heliopsy](https://heliopsy.cc), under the [MIT license](LICENSE). The typeface Inter in the web app is under the [SIL Open Font License](internal/web/static/inter-OFL.txt). The optional street map is drawn by [MapLibre GL JS](internal/web/static/maplibre-gl-LICENSE.txt) and [pmtiles](internal/web/static/pmtiles-LICENSE.txt). The names of cities are from [GeoNames](https://www.geonames.org) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)).

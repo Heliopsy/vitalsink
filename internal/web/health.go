@@ -26,6 +26,7 @@ func (a *app) healthRoutes() {
 	a.healthPage("GET /body", "Body", "body", bodyPage)
 	a.page("GET /activity/{id}", a.workoutPage)
 	a.page("GET "+mapPath, a.mapPage)
+	a.page("GET "+streetPath, a.streetFile)
 	a.page("GET "+everPath, a.everPage)
 	a.page("GET "+weekPath, a.weekPage)
 }
@@ -1019,7 +1020,7 @@ func (a *app) workoutPage(w http.ResponseWriter, r *http.Request, v visitor) err
 		return a.render(w, http.StatusNotFound, view{Title: "Not found", Page: "error", Visitor: &v, Error: "There is no such workout."})
 	}
 	d := found.view(v.show)
-	d.Track = found.track(v.show, r.URL.Query().Get("colour"), rest)
+	d.Track = found.track(v.show, r.URL.Query().Get("colour"), rest, a.streets())
 	offerShare("workout", url.Values{"id": {r.PathValue("id")}}, &d)
 	d.Day = "/?day=" + found.From.Format(time.DateOnly)
 	return a.render(w, http.StatusOK, view{Title: d.Name, Page: "workout", Visitor: &v, Data: d})

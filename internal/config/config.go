@@ -25,6 +25,8 @@ type Config struct {
 
 	ImportDir string // VITALSINK_IMPORT_DIR, where uploaded files with old data wait. Empty turns uploads off
 
+	MapFile string // VITALSINK_MAP_FILE, a PMTiles file with streets. Without it the maps have none
+
 	JobEngine string   // VITALSINK_JOB_ENGINE, river (default) or temporal
 	Temporal  Temporal // used only if that engine is selected
 }
@@ -71,6 +73,7 @@ func Load() (Config, error) {
 		{"VITALSINK_SSO_NAME", "Single sign-on", &c.SSO.Name},
 		{"VITALSINK_SSO_SCOPES", "openid profile groups", &c.SSO.Scopes},
 		{"VITALSINK_IMPORT_DIR", "", &c.ImportDir},
+		{"VITALSINK_MAP_FILE", "", &c.MapFile},
 		{"VITALSINK_JOB_ENGINE", "", &c.JobEngine},
 		{"VITALSINK_TEMPORAL_ADDRESS", "", &c.Temporal.Address},
 		{"VITALSINK_TEMPORAL_NAMESPACE", "default", &c.Temporal.Namespace},

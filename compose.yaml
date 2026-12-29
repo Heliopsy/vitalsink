@@ -61,9 +61,13 @@ services:
       VITALSINK_ADAPTERS: ${VITALSINK_ADAPTERS:-}
       VITALSINK_GARMIN_SECRET_FILE: /run/secrets/garmin_secret
       VITALSINK_IMPORT_DIR: /var/lib/vitalsink/imports
+      # Optional, see docs/map.md. Without the file, the maps have no streets.
+      VITALSINK_MAP_FILE: /var/lib/vitalsink/map/streets.pmtiles
     secrets: [app_url, garmin_secret]
-    # Uploaded export files wait here until they are read, then they are deleted.
-    volumes: [imports:/var/lib/vitalsink/imports]
+    volumes:
+      # Uploaded export files wait here until they are read, then they are deleted.
+      - imports:/var/lib/vitalsink/imports
+      - ./map:/var/lib/vitalsink/map:ro
     ports: ["127.0.0.1:${VITALSINK_PORT:-8080}:8080"]
     depends_on:
       migrate: {condition: service_completed_successfully}

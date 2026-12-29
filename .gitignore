@@ -13,3 +13,4 @@ compose.override.yaml
 .worktrees/
 .playwright-mcp/
 .DS_Store
+/map/

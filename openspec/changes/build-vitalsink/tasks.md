@@ -87,6 +87,11 @@ After the first phone works.
 - [x] 8.29 Give Home Assistant its own steps under Connect something
 - [x] 8.30 Let people list the workouts of one sport
 - [x] 8.31 Show the route of a workout, a map of all routes with a timeline, and all-time figures
+- [x] 8.32 Show a summary of the last full week beside the usual one, with a link from Today
+- [x] 8.33 Let people write notes on days, and mark them in the charts and dashboards
+- [x] 8.34 Use the names of the web app in the dashboards
+- [x] 8.35 Tell people about silent sources, Garmin keys and the new week with Web Push, and offer to install the app
+- [x] 8.36 Show streets under the routes from a map file on the own server
 
 ## 9. Insights
 

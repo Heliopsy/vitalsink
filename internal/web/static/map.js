@@ -121,6 +121,7 @@ if (svg) {
         if (month <= at) count++;
       }
       range.setAttribute("aria-valuetext", months[at]);
+      svg.dispatchEvent(new Event("month"));
       says.textContent = `${months[at]}: ${count} ${count === 1 ? "route" : "routes"}`;
     };
     let timer = 0;

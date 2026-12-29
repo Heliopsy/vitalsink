@@ -4,6 +4,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 umask 077
 mkdir -p secrets
+(umask 022 && mkdir -p map) # for a street map, see docs/map.md
 chmod 700 secrets
 
 # The containers run as other users, so they need read access to the files.
