@@ -314,6 +314,7 @@ func TestExportKnowsEveryTable(t *testing.T) {
 		"upload_answer": "our own answers", "garmin_run": "when Garmin was asked", "garmin_account": "state of the connection",
 		"garmin_kind": "how far the history has been fetched", "changed_day": "work to do, for programs that read",
 		"workout_heart_rate": "calculated from the curve of the session", "region_setting": "how pages look",
+		"alert_setting": "which messages are sent", "alert_state": "what was told already", "push_key": "access", "push_device": "access",
 		"credential": "exported as device", "session_stage": "exported as stage",
 		"pairing_code": "access", "garmin_key": "access", "web_login": "access", "web_session": "access",
 	}

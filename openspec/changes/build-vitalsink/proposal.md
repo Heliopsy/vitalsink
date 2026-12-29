@@ -30,6 +30,7 @@ Health data is spread over Garmin, Samsung, Google and Apple, and no existing se
 - `android-ingest`: the server side of HealthLog Sync
 - `iphone-ingest`: the server side of Health Bridge
 - `dashboards`: Grafana access limited to one tenant
+- `alerts`: messages to phones and computers when something needs attention
 - `web-app`: daily view, devices and settings in the browser
 - `single-sign-on`: optional dashboard sign-in through an identity provider
 - `operations`: deployment, network exposure and backups

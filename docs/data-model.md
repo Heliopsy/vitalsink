@@ -24,6 +24,10 @@
 | `nickname` | What a person is called on their own pages and shared pictures. No row means the user name |
 | `day_note` | What a person wrote about one or more of their days, up to 80 characters |
 | `combined_day`, `combined_hour` | Views that show one source |
+| `alert_setting` | Which [messages](web-app.md#messages) a person wants. No row means none |
+| `alert_state` | What was noticed and told already, so that nothing is told twice |
+| `push_device` | Browsers that get messages. Their address and keys are encrypted |
+| `push_key` | The encrypted key pair with which messages of a person are signed |
 | `retention` | How many days a tenant keeps originals and readings. No row means forever |
 | `expired_day` | Days per source and metric whose readings were deleted. With `has_readings`, a day that a new time zone would have mixed with one of these |
 | `expired_record` | Newest version of a deleted record, if an older one is still hidden on another day |

@@ -35,5 +35,16 @@ func (a *app) homeRoutes() error {
 		_, _ = w.Write(manifest)
 		return nil
 	})
+	// At the top, because a worker is only responsible for addresses below its own.
+	worker, err := files.ReadFile("static/worker.js")
+	if err != nil {
+		return err
+	}
+	a.open("GET /worker.js", func(w http.ResponseWriter, _ *http.Request) error {
+		w.Header().Set("Content-Type", "text/javascript; charset=utf-8")
+		w.Header().Set("Cache-Control", "no-cache")
+		_, _ = w.Write(worker)
+		return nil
+	})
 	return nil
 }

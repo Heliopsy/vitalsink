@@ -1,17 +1,18 @@
-## Purpose
-Tell the operator or a person when something needs attention, without revealing health data.
-
 ## ADDED Requirements
 
-### Requirement: Selectable alerts
-A tenant SHALL be able to turn on alerts for silent sources, expiring keys, failed backups and unusual days. All SHALL be off by default.
+### Requirement: Alerts for the operator
+A tenant SHALL be able to turn on alerts for failed backups and for keys that end soon, next to those that exist. Both SHALL be off by default.
 
-#### Scenario: Source stops
-- **WHEN** a source is stale
-- **THEN** one alert is sent, and one more when it recovers
+#### Scenario: Backup fails
+- **WHEN** no backup worked for 48 hours
+- **THEN** one alert is sent, and one more when a backup works again
 
-### Requirement: Private messages
-Alerts SHALL NOT contain health values unless the tenant allows it.
+#### Scenario: Key ends soon
+- **WHEN** a Garmin key ends within 14 days
+- **THEN** one alert is sent
+
+### Requirement: Alerts for unusual days
+A tenant SHALL be able to turn on alerts for unusual days. Such an alert SHALL NOT contain the value.
 
 #### Scenario: Unusual day
 - **WHEN** an unusual heart rate day is found

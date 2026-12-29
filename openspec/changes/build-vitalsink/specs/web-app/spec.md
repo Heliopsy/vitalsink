@@ -245,7 +245,23 @@ The app SHALL show the stored links between metrics with the number of days behi
 - **THEN** the page says so and invents none
 
 ### Requirement: On the home screen
-Phones SHALL be able to add the app to the home screen. The app SHALL NOT keep health data on the phone for use without a connection.
+Phones and computers SHALL be able to install the app on the home screen. Where the browser allows it, a button SHALL do so, and otherwise the app SHALL show the steps. The app SHALL NOT keep health data on the phone for use without a connection.
+
+#### Scenario: Browser can install
+- **WHEN** the browser offers to install the app and a person chooses the button
+- **THEN** the browser asks for confirmation and installs it
+
+#### Scenario: iPhone
+- **WHEN** a person opens the settings on an iPhone
+- **THEN** they see the steps for the home screen, and that messages need it
+
+#### Scenario: Without HTTPS
+- **WHEN** the page was opened without HTTPS from another machine
+- **THEN** it says that installing needs the https address
+
+#### Scenario: Installed already
+- **WHEN** the installed app is open
+- **THEN** it does not offer to install itself
 
 #### Scenario: Server away
 - **WHEN** the app is opened from the home screen and the server cannot be reached

@@ -66,6 +66,11 @@ func Run(ctx context.Context, cfg config.Config) error {
 	}
 	if cfg.GarminSecret != "" {
 		list = append(list, garmin.New(in, box).Jobs()...)
+		alerts, err := web.Alerts(pool, cfg)
+		if err != nil {
+			return errors.Join(err, ln.Close())
+		}
+		list = append(list, jobs.Job{Name: "alerts", Every: 5 * time.Minute, Run: alerts})
 	}
 	if cfg.ImportDir != "" {
 		inbox, err := imports.NewInbox(cfg.ImportDir, in)

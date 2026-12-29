@@ -110,7 +110,7 @@ On the phone, open `https://<name>/healthz` with the VPN on. It shows `ok`. With
 just check-traffic 60
 ```
 
-This records for 60 minutes and lists every host outside that the containers contacted, with name, address and port. Without a number it takes 10 minutes. Start a sync meanwhile. Expected are Garmin and what you configured, such as an identity provider. It needs `tcpdump` but no root.
+This records for 60 minutes and lists every host outside that the containers contacted, with name, address and port. Without a number it takes 10 minutes. Start a sync meanwhile. Expected are Garmin, what you configured, such as an identity provider, and the [message services of browsers](security.md#messages-to-browsers) if somebody turned messages on. It needs `tcpdump` but no root.
 
 - Only the containers are watched. The backup copy, image downloads and Tailscale run on the host and do not appear.
 - The name comes from the DNS answer seen during the recording. For an older connection it says `name not seen`.

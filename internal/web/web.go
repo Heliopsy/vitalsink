@@ -32,9 +32,10 @@ import (
 var files embed.FS
 
 // Nothing from another host, no inline script or style, and no other site may frame a page.
-// No service worker either, because it could keep health data on the phone.
+// The only service worker is static/worker.js. It shows messages and cannot keep a page, because it
+// has neither a "fetch" handler nor a cache. A test checks that.
 const policy = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; " +
-	"connect-src 'self'; font-src 'self'; manifest-src 'self'; worker-src 'none'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"
+	"connect-src 'self'; font-src 'self'; manifest-src 'self'; worker-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"
 
 // Forms are small. Uploads of health data have their own addresses.
 const maxForm = 64 << 10
@@ -113,6 +114,9 @@ func Routes(mux *http.ServeMux, pool *pgxpool.Pool, cfg config.Config, in *inges
 	a.compareRoutes()
 	a.settingRoutes()
 	a.noteRoutes()
+	if err := a.alertRoutes(); err != nil {
+		return err
+	}
 	a.peopleRoutes()
 	return a.shareRoutes()
 }

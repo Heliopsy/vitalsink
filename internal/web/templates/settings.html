@@ -1,4 +1,4 @@
-{{define "head"}}<link rel="stylesheet" href="{{asset "settings.css"}}">{{end}}
+{{define "head"}}<link rel="stylesheet" href="{{asset "settings.css"}}"><script src="{{asset "alerts.js"}}" defer></script>{{end}}
 {{define "content"}}
 {{with .Data}}
 <header class="head"><h1>Settings</h1>
@@ -10,6 +10,8 @@
 <li><a href="#region">Region and format</a></li>
 <li><a href="#sources">Which device to show</a></li>
 <li><a href="#insights">Insights</a></li>
+<li><a href="#alerts">Messages</a></li>
+<li><a href="#install">Install as an app</a></li>
 <li><a href="#download">Download your data</a></li>
 <li><a href="#apps">Connected apps</a></li>
 <li><a href="#keep">Keep or delete data</a></li>
@@ -79,6 +81,45 @@
 <p class="hint" id="rate-hint">{{.MinRate}} to {{.MaxRate}}. Use a measured value if you have one. Without it there are no heart rate zones and no training load.</p></div></div>
 <div><button>Save insights</button></div>
 </form>
+</section>
+
+<section class="chapter" aria-labelledby="alerts" data-alerts>
+<h2 id="alerts">Messages</h2>
+{{if .Alerts.Possible}}{{with .Alerts}}<p>vitalsink can tell you on your phone or computer when something needs a look. Everything is off until you choose it.</p>
+<form method="post" action="/settings/alerts" class="stack">
+<fieldset class="choices switches">
+<legend>Tell me when</legend>
+<label class="choice"><input type="checkbox" name="on" value="silent"{{if .Silent}} checked{{end}}><span>A source stopped sending<span class="hint">Once when it is silent for much longer than usual, and once when it sends again.</span></span></label>
+<label class="choice"><input type="checkbox" name="on" value="garmin"{{if .Garmin}} checked{{end}}><span>Garmin needs a new key<span class="hint">When the key has ended or Garmin refuses it.</span></span></label>
+<label class="choice"><input type="checkbox" name="on" value="week"{{if .Week}} checked{{end}}><span>Your week is ready<span class="hint">On Monday from 8 in the morning.</span></span></label>
+</fieldset>
+<div><button>Save messages</button></div>
+</form>
+<h3>Browsers that get messages</h3>
+{{if .Devices}}<ul class="jobs">{{range .Devices}}
+<li data-browser="{{.Hash}}"><div><strong>{{.Name}}<span data-this hidden> (this one)</span></strong><span class="hint">since {{.Added}}</span>{{with .Problem}}<span class="missing">{{.}}</span>{{end}}</div>
+<form method="post" action="/settings/alerts/devices/remove"><input type="hidden" name="device" value="{{.ID}}"><button class="quiet" aria-label="Remove {{.Name}}, since {{.Added}}">Remove</button></form></li>{{end}}
+</ul>
+<form method="post" action="/settings/alerts/test"><button class="quiet">Send a test</button></form>
+{{else}}<p>None yet, so nothing is sent.</p>{{end}}{{end}}
+{{if .Trusted}}<p class="caution" data-alerts-say role="status" hidden></p>
+<div><button type="button" data-alerts-on hidden>Get messages in this browser</button></div>
+<noscript><p class="caution">Turning messages on in a browser needs JavaScript.</p></noscript>
+{{else}}<p class="caution">Browsers allow messages only over HTTPS. Open vitalsink with its https address to turn them on.</p>{{end}}
+<p class="hint">A message names the source, never a health value. It travels encrypted through the message service of your browser, which is run by Google, Mozilla, Apple or Microsoft. They cannot read it, but they see that this server sent something to your browser and when. A browser keeps getting messages after you sign out, until you remove it here.</p>
+{{else}}<p>This server cannot send messages, because it has no secret to protect their keys. The person who runs it finds help in <code>docs/web-app.md</code>.</p>{{end}}
+</section>
+
+<section class="chapter" aria-labelledby="install">
+<h2 id="install">Install as an app</h2>
+<p data-installed hidden>You are using the installed app.</p>
+<div class="stack" data-install>
+<p>vitalsink then has its own icon and opens without the bars of the browser. No app store is involved, and no health data is kept on the phone.</p>
+{{if .Trusted}}<div><button type="button" data-install-now hidden>Install</button></div>
+<details><summary>iPhone and iPad</summary><ol><li>Open this page in Safari.</li><li>Tap <strong>Share</strong>, then <strong>Add to Home Screen</strong>.</li><li>Open vitalsink from the home screen and sign in once more.</li></ol><p class="hint">Messages work on an iPhone only this way, from iOS 16.4 on.</p></details>
+<details><summary>Android</summary><ol><li>Open this page in Chrome.</li><li>Open the menu with the three dots and tap <strong>Add to Home screen</strong>, then <strong>Install</strong>.</li></ol></details>
+<details><summary>Computer</summary><p>Chrome and Edge show an install button in the address bar. In Safari on a Mac, choose <strong>File</strong>, <strong>Add to Dock</strong>.</p></details>
+{{else}}<p class="caution">Browsers install an app only over HTTPS. Open vitalsink with its https address first.</p>{{end}}</div>
 </section>
 
 <section class="chapter" aria-labelledby="download">

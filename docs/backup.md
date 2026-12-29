@@ -10,7 +10,7 @@ Set this up before you connect a real phone. `just restore-test` proves on your 
 |---|---|---|---|
 | Private backup key | On another device, see below | In a password manager and on paper. **Never on the vitalsink machine or next to the backups** | The backups are useless, nobody can open them |
 | Backup files | `backups/` | On another device, see [copy](#copy-to-another-device) | Health data is lost. A phone can only send again what it still has |
-| `secrets/garmin_secret`, once you use [Garmin](garmin.md) | By `just up` | With the private backup key | Only the Garmin keys must be entered again. All other data is fine |
+| `secrets/garmin_secret`, once you use [Garmin](garmin.md) | By `just up` | With the private backup key | Only the Garmin keys must be entered again, and messages turned on again in each browser. All other data is fine |
 | Passwords in `secrets/` | By `just up` | Not needed for a restore | A new install makes new ones |
 | `secrets/android/`, if you built the Android app | See [Android](android.md) | Like a password | The app must be installed and paired again |
 | `.env` | By you | A copy is handy | Set ports, adapters and the backup target again |

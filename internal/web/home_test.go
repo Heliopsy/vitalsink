@@ -49,11 +49,22 @@ func TestHomeScreen(t *testing.T) {
 		if touch == nil || nobody.get(touch[1]).Status != http.StatusOK {
 			t.Error("no icon for iPhones")
 		}
-		// Without a connection nothing earlier can be shown: the browser stores no page, and
-		// the policy refuses a service worker, which could.
-		if page.Header.Get("Cache-Control") != "no-store" || !strings.Contains(page.Header.Get("Content-Security-Policy"), "worker-src 'none'") {
+		// Without a connection nothing earlier can be shown: the browser stores no page.
+		if page.Header.Get("Cache-Control") != "no-store" {
 			t.Errorf("a page can stay on the phone: %v", page.Header)
 		}
+	}
+	// A service worker could keep pages. Ours must stay without everything that this needs.
+	worker := nobody.get("/worker.js")
+	if worker.Status != http.StatusOK || !strings.HasPrefix(worker.Header.Get("Content-Type"), "text/javascript") {
+		t.Fatalf("worker: %d %s", worker.Status, worker.Header.Get("Content-Type"))
+	}
+	code := regexp.MustCompile(`(?m)^\s*//.*$`).ReplaceAllString(worker.Body, "")
+	if m := regexp.MustCompile(`(?i)fetch|cache|indexedDB|importScripts|XMLHttpRequest`).FindString(code); m != "" {
+		t.Errorf("the worker uses %q", m)
+	}
+	if got := regexp.MustCompile(`addEventListener\("(\w+)"`).FindAllStringSubmatch(code, -1); len(got) != 2 || got[0][1] != "push" || got[1][1] != "notificationclick" {
+		t.Errorf("the worker listens to %v", got)
 	}
 }
 

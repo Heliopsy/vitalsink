@@ -128,6 +128,7 @@ Jobs run inside the service, on a queue in PostgreSQL, or on [Temporal](job-engi
 | `insights` | 5 minutes | Finds patterns in the summaries and workouts that changed |
 | `read-old-again` | 5 minutes | After an update that reads more, parses the stored originals again, for all people. Later it finds nothing to do. Three years of Garmin data (5,475 invented answers) took 25 seconds in a test |
 | `waiting-messages` | 5 minutes | Parses messages that a crash left behind, and failed ones that somebody wants to have read again |
+| `alerts` | 5 minutes | Sends the [messages](web-app.md#messages) that people turned on. Only with `VITALSINK_GARMIN_SECRET` |
 | `retention` | 1 day | Deletes old data of tenants that asked for it |
 
 - Each job runs soon after the service starts, then at its interval. A second copy of the service does not run it twice at once.

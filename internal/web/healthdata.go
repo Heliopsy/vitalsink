@@ -578,26 +578,20 @@ func (q query) pulseOf(source int64, from, to time.Time) ([]moment, error) {
 
 // problems returns what stops new data from arriving, in short sentences.
 func (q query) problems() ([]string, error) {
-	names, err := phones(q.ctx, q.tx)
+	now := time.Now()
+	list, err := supplies(q.ctx, q.tx, visitor{TimeZone: q.zone.String(), show: q.show}, now)
 	if err != nil {
 		return nil, err
 	}
 	var out []string
-	// Late compared with how often the source usually sends. After a month it is no news any
-	// more, most likely the device is no longer used.
-	rows, _ := q.tx.Query(q.ctx, `SELECT o.provider, o.device, o.app, x.last - $1::date
-		FROM (SELECT source_id, max(day) AS last, (max(day) - min(day))::float8 / nullif(count(DISTINCT day) - 1, 0) AS gap
-			FROM summary WHERE hour_at IS NULL AND day > $1::date - 60 GROUP BY source_id) x
-		JOIN source o ON o.id = x.source_id
-		WHERE $1::date - x.last > greatest(2, 2 * x.gap) AND $1::date - x.last <= 30 ORDER BY x.last DESC`, q.today)
-	var o summary.Source
-	var day int
-	_, err = pgx.ForEachRow(rows, []any{&o.Provider, &o.Device, &o.App, &day}, func() error {
-		out = append(out, stop(fmt.Sprintf("Nothing new from %s since %s", names.short(o), q.show.longDay(q.date(day)))))
-		return nil
-	})
-	if err != nil {
-		return nil, err
+	for _, s := range list {
+		switch {
+		case !s.Stale || s.Old:
+		case s.Daily:
+			out = append(out, stop(fmt.Sprintf("Nothing new from %s since %s", s.Name, q.show.longDay(s.Last))))
+		default:
+			out = append(out, fmt.Sprintf("%s is silent, its last data came %s.", s.Name, ago(now.Sub(s.Last))))
+		}
 	}
 	var paused bool
 	var ends time.Time

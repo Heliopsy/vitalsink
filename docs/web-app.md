@@ -23,8 +23,12 @@ Devices, settings and people are in the menu behind your name. The five health p
 
 Open the [private HTTPS address](network.md) on the phone and sign in. It then opens like an app, without the bars of the browser.
 
+Use **Install as an app** in the menu behind your name. In Chrome, Edge and their relatives it installs at once. Elsewhere it leads to the steps:
+
 - **iPhone:** in Safari, tap **Share**, then **Add to Home Screen**.
 - **Android:** in Chrome, open the menu and tap **Add to Home screen**.
+
+Browsers allow this only over HTTPS.
 
 The phone keeps no health data for later. If the server cannot be reached, the page does not open.
 
@@ -130,6 +134,7 @@ A device that is connected in two ways is two sources here, for example "Garmin 
 - **Password:** at least 12 characters. All other sessions end.
 - **Which device to show:** for each value that more than one source measured, for example steps from one watch and sleep from another. On a day on which it has no data, the next one in the list is shown. The others stay stored. You can also choose it on the **Compare** page. Automatic means the normal order.
 - **Insights:** turn each one on or off, set the sleep target and the maximum heart rate, see [Insights](insights.md).
+- **Messages:** what your phone or computer tells you, see [Messages](#messages).
 - **Download your data:** one ZIP file with all your health data. `README.txt` in it explains the files, units and times.
   - **For a spreadsheet:** `daily-summaries.csv`, `readings.csv`, `sleep.csv` and `workouts.csv`, without what a device deleted or corrected. A name that starts like a formula gets a `'` in front.
   - **Everything:** `complete.jsonl`, the same as [the export on the server](operating.md#export) but without the content of the originals, and `originals/` with each message exactly as it arrived: from every source, also those that could not be read and data that no page shows.
@@ -141,6 +146,28 @@ A device that is connected in two ways is two sources here, for example "Garmin 
 - **Connected apps:** tokens for other programs you choose, which read your data through the [read API](read-api.md). Give each a name and choose how long it works: no end, 30, 90 or 365 days. The token is shown once. The list shows when each was created, last used and ends, and **Revoke** stops it at once. A token can read all your health data but change nothing. Up to 20 can work at the same time.
 - **Keep or delete data:** everything is kept forever unless you change this. The app first shows what would be deleted now and asks for confirmation. See [deleting old data](operating.md#deleting-old-data).
 - **State of the server:** the last backup and background jobs that fail. It is the same for everybody. Administrators can start background work here at once, except the job that deletes old data.
+
+## Messages
+
+Under **Settings**, **Messages**, each person chooses what vitalsink tells them. All of it is off at first. Then press **Get messages in this browser** on each phone or computer that should get them, and **Send a test**. An iPhone needs [the home screen](#on-the-home-screen) first, from iOS 16.4 on.
+
+| Message | When |
+|---|---|
+| A source stopped sending | Once when it is silent for twice as long as its usual longest break of a day, but at least 12 hours. Once more when it sends again |
+| Garmin needs a new key | Once when the key has ended or Garmin refuses it |
+| Your week is ready | Monday from 8 in the morning, in your time zone, if the last 7 days have data |
+
+- **Usual** comes from the last 60 days. With fewer than 3 days, phones get 2 days and scripts are not watched yet. The server waits another hour before it says anything, so that a restart causes no false alarm.
+- **A watch behind a phone** is watched by day: later than twice its usual distance between days with data, and more than 2 days. If the phone itself is silent, only the phone is named.
+- **Never watched:** files with old data, blocked devices, and what was silent for more than 30 days.
+- **Today** always says which source is silent, without any setting and without a message.
+- A message never has a health value. It names the source and when it last sent, and also appears on a locked screen.
+- Messages travel through the service of the browser's maker, see [Security](security.md#messages-to-browsers). If that service refuses one, the list says so.
+- They are sent about every 5 minutes, and tried again if no service can be reached. A device that is off gets them within a day, or not at all.
+- After signing out, a browser still gets messages. Remove it from the list to stop that. Up to 10 browsers per person.
+- The server needs the secret that also protects Garmin keys, `VITALSINK_GARMIN_SECRET`. `just up` makes it. If it changes, turn messages on again in each browser.
+
+**State:** encryption matches the example of the standard, and the rest was tested against an invented service. No message has reached a real phone yet.
 
 ## Share a picture
 
@@ -234,7 +261,7 @@ Differences too small to matter count as the same: 10 minutes of sleep, 5% of th
 - A Garmin key goes to Garmin for the check and is then stored encrypted. The service can read it, because it fetches with it, but no page shows it.
 - Nothing is loaded from other hosts, and forms of other sites are refused.
 - A download contains only what row-level security shows that person. Tokens, password hashes, sessions and the Garmin key are not in it.
-- Browsers are told to store no page, and the policy of the pages refuses a service worker. The icons and the manifest for the home screen are open to everybody and hold nothing personal.
+- Browsers are told to store no page. The only service worker shows [messages](#messages). It sees no page and has no store. The icons and the manifest for the home screen are open to everybody and hold nothing personal.
 
 ## Limits
 

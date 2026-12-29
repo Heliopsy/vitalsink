@@ -52,9 +52,22 @@ While running, vitalsink contacts only:
 - An identity provider, if you set one: the [web app](web-sso.md) and [Grafana](single-sign-on.md) ask it at sign-in.
 - A [Temporal server](job-engine.md), if the operator selected one.
 - Your identity provider, if you turned on [single sign-on](web-sso.md). Only when somebody uses that button.
+- The message services of browsers, for people who turned on [messages](#messages-to-browsers): hosts of Google, Mozilla, Apple and Microsoft.
 - The target for copies of the [backup](backup.md), if you set one. The host sends these, not a container.
 
 `just check-traffic` [lists what the containers contact](network.md#outbound-traffic). Installing downloads images and Go modules.
+
+### Messages to browsers
+
+[Messages](web-app.md#messages) are off until a person turns them on in a browser. The browser then names an address at the service of its maker, and vitalsink sends there.
+
+- **Allowed hosts:** `fcm.googleapis.com`, `*.push.services.mozilla.com`, `*.push.apple.com` and `*.notify.windows.com`, by HTTPS on port 443 only. Any other address is refused, and redirects are not followed.
+- **What the service learns:** that this server, with its internet address, sent a message to this browser, when, and roughly how long it is. It cannot read the message, which is encrypted for the browser (RFC 8291).
+- **What a message says:** the name of a source and when it last sent, never a health value.
+- **Who sends:** each person has a key pair of their own, so the services cannot tell from it who shares a server. As contact, which the standard asks for, they get the address of this project, nothing about you.
+- **Stored:** the key pair, the address and the keys of the browser are encrypted with AES-256-GCM, with a key derived from `secrets/garmin_secret`.
+
+If your firewall blocks these hosts, everything else goes on working.
 
 ## Known limits
 

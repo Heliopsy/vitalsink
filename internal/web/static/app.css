@@ -104,6 +104,7 @@ a:hover { text-decoration-thickness: 2px; }
 .stack { display: grid; gap: .8rem; }
 .row { display: flex; flex-wrap: wrap; gap: .6rem 1rem; align-items: center; }
 .hint { color: var(--soft); font-size: .85rem; }
+[hidden] { display: none !important; }
 .notice, .error { padding: .8rem 1.1rem; border-radius: 1rem; background: color-mix(in srgb, currentColor 9%, var(--card)); font-weight: 600; }
 .notice { color: var(--good); }
 .error { color: var(--bad); }

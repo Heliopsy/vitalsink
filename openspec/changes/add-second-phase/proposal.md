@@ -9,7 +9,7 @@ Proposal only. Starts after `build-vitalsink` works with real data. Importing ol
 ## What Changes
 
 1. Export everything a tenant has.
-2. Alerts for sources that stopped, keys about to expire and unusual days.
+2. More alerts: failed backups, keys about to expire and unusual days. Those for silent sources, Garmin keys and the week are built.
 3. Direct Google Health connection, for Fitbit data without an Android phone.
 4. Manual entries such as blood pressure.
 5. Read-only AI access over MCP, off by default.
@@ -20,7 +20,6 @@ Proposal only. Starts after `build-vitalsink` works with real data. Importing ol
 ### New Capabilities
 
 - `data-export`: complete export per tenant
-- `alerts`: notifications about problems and unusual days
 - `google-health`: direct Google Health connection
 - `manual-entry`: values typed in by hand
 - `ai-access`: read-only MCP server
@@ -28,7 +27,7 @@ Proposal only. Starts after `build-vitalsink` works with real data. Importing ol
 
 ### Modified Capabilities
 
-None.
+- `alerts`: failed backups, keys that end soon and unusual days
 
 ## Impact
 

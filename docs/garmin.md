@@ -169,7 +169,7 @@ The date alone does not pause anything. Garmin's answer decides, in case the dat
 
 ## Encryption
 
-Keys are encrypted with AES-256-GCM. The secret for that is in `secrets/garmin_secret`, made by `just up`, and never in the database. Keep a copy apart from the database backups. If it is lost, enter the keys again; no health data is lost.
+Keys are encrypted with AES-256-GCM. The secret for that is in `secrets/garmin_secret`, made by `just up`, and never in the database. Keep a copy apart from the database backups. It also protects what [messages](web-app.md#messages) need. If it is lost, enter the keys again and turn messages on again in each browser; no health data is lost.
 
 The 24-hour tokens that Garmin gives for a key are only held in memory.
 

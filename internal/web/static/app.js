@@ -77,3 +77,34 @@ if (chapters.length) {
   addEventListener("hashchange", mark);
   mark();
 }
+
+// Installing as an app. Chrome and its relatives offer it to the page, for others the settings
+// have the steps. Nothing about it is shown inside the installed app.
+if (matchMedia("(display-mode: standalone)").matches || navigator.standalone) {
+  for (const e of document.querySelectorAll("[data-install]")) e.hidden = true;
+  for (const e of document.querySelectorAll("[data-installed]")) e.hidden = false;
+}
+let offer;
+const offered = () => {
+  for (const b of document.querySelectorAll("button[data-install-now]")) b.hidden = !offer;
+};
+addEventListener("beforeinstallprompt", (e) => {
+  e.preventDefault();
+  offer = e;
+  offered();
+});
+addEventListener("appinstalled", () => {
+  offer = undefined;
+  offered();
+});
+for (const b of document.querySelectorAll("[data-install-now]")) {
+  b.addEventListener("click", async (e) => {
+    if (!offer) return; // a link then leads to the steps
+    e.preventDefault();
+    const o = offer; // works only once
+    offer = undefined;
+    o.prompt();
+    await o.userChoice;
+    offered();
+  });
+}

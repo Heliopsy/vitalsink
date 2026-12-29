@@ -109,28 +109,35 @@ type settingsPage struct {
 	Jobs                              []jobProblem
 	CanRun                            []jobChoice // only for administrators
 
+	Alerts  alertsForm
+	Trusted bool // over HTTPS, which messages and installing need
+
 	Apps      []appChoice
 	Lifetimes []lifetime
 	MaxApps   int
 }
 
 var settingNotices = map[string]string{
-	"nickname":    "Your nickname is saved.",
-	"region":      "Your region and format are saved.",
-	"zone":        "Your time zone is changed. Past days are calculated again, which takes some minutes.",
-	"password":    "Your password is changed. Everywhere else you are signed out.",
-	"sources":     "Your choice of source is saved.",
-	"insights":    "Your insight settings are saved. New results follow within a few minutes.",
-	"retention":   "Your choice is saved.",
-	"job":         "The job is started, unless it runs already. Reload this page to see when it last worked.",
-	"app-revoked": "The token is revoked. The app can no longer read your data.",
+	"nickname":     "Your nickname is saved.",
+	"alerts":       "Your choice of messages is saved.",
+	"alert-device": "This browser gets messages now. Send a test to see one.",
+	"alert-gone":   "This browser gets no more messages.",
+	"alert-test":   "The test message is on its way.",
+	"region":       "Your region and format are saved.",
+	"zone":         "Your time zone is changed. Past days are calculated again, which takes some minutes.",
+	"password":     "Your password is changed. Everywhere else you are signed out.",
+	"sources":      "Your choice of source is saved.",
+	"insights":     "Your insight settings are saved. New results follow within a few minutes.",
+	"retention":    "Your choice is saved.",
+	"job":          "The job is started, unless it runs already. Reload this page to see when it last worked.",
+	"app-revoked":  "The token is revoked. The app can no longer read your data.",
 }
 
 func (a *app) settingsPage(w http.ResponseWriter, r *http.Request, v visitor, status int, problem string) error {
 	ctx := r.Context()
 	p := settingsPage{MinPassword: minPassword, MaxPassword: maxPassword,
 		MinSleep: insights.MinSleepTarget / 60, MaxSleep: insights.MaxSleepTarget / 60, DefaultSleep: insights.DefaultSleepTarget / 60,
-		MinRate: insights.MinHeartRate, MaxRate: insights.MaxHeartRate, MinDays: retention.MinDays, MaxDays: retention.MaxDays}
+		MinRate: insights.MinHeartRate, MaxRate: insights.MaxHeartRate, MinDays: retention.MinDays, MaxDays: retention.MaxDays, Trusted: trusted(r)}
 	if problem != "" {
 		p.Tried = r.URL.Path
 	}
@@ -172,6 +179,9 @@ func (a *app) settingsPage(w http.ResponseWriter, r *http.Request, v visitor, st
 		}
 		p.Originals, p.Readings = optional(keep.Originals), optional(keep.Readings)
 		p.OriginalsText, p.ReadingsText = kept(keep.Originals), kept(keep.Readings)
+		if err := p.alerts(ctx, tx, v, a.cfg); err != nil {
+			return err
+		}
 		if err := p.apps(tx, r, v); err != nil {
 			return err
 		}
@@ -276,6 +286,7 @@ var jobTitles = map[string]string{
 	"waiting-messages": "Reading messages that were left waiting",
 	"read-old-again":   "Reading older messages again after an update",
 	"retention":        "Deleting old data",
+	"alerts":           "Sending messages",
 	"garmin-sync":      "Fetching from Garmin",
 	"garmin-import":    "Importing the Garmin history",
 	"garmin-more":      "Fetching the rest from Garmin",
