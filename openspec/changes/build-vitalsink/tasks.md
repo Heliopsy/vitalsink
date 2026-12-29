@@ -86,6 +86,7 @@ After the first phone works.
 - [x] 8.28 Let people choose a nickname, and share cards as pictures
 - [x] 8.29 Give Home Assistant its own steps under Connect something
 - [x] 8.30 Let people list the workouts of one sport
+- [x] 8.31 Ask Garmin for the pulse of days that it put away
 
 ## 9. Insights
 

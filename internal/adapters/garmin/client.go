@@ -84,6 +84,10 @@ func (c *client) get(ctx context.Context, tenantID, key, path string, query url.
 
 // find also tells whether Garmin said "not found" instead of giving an empty answer.
 func (c *client) find(ctx context.Context, tenantID, key, path string, query url.Values) (body []byte, missing bool, err error) {
+	return c.request(ctx, http.MethodGet, tenantID, key, path, query)
+}
+
+func (c *client) request(ctx context.Context, method, tenantID, key, path string, query url.Values) (body []byte, missing bool, err error) {
 	for renewed := false; ; renewed = true {
 		bearer, err := c.bearer(ctx, tenantID, key)
 		if err != nil {
@@ -93,7 +97,7 @@ func (c *client) find(ctx context.Context, tenantID, key, path string, query url
 		if len(query) > 0 {
 			target += "?" + query.Encode()
 		}
-		body, err := c.send(ctx, http.MethodGet, target, "Bearer "+bearer)
+		body, err := c.send(ctx, method, target, "Bearer "+bearer)
 		f, ok := errors.AsType[*failure](err)
 		switch {
 		case ok && f.status == http.StatusNotFound:
@@ -185,7 +189,7 @@ func (c *client) send(ctx context.Context, method, target, authorization string)
 				return nil, &failure{code: "rate_limited", status: res.StatusCode, stop: true, until: until}
 			}
 			continue
-		case res.StatusCode != http.StatusOK && res.StatusCode != http.StatusNoContent:
+		case res.StatusCode < 200 || res.StatusCode > 299:
 			return nil, &failure{code: "http_" + strconv.Itoa(res.StatusCode), status: res.StatusCode}
 		case ctx.Err() != nil:
 			return nil, ctx.Err()

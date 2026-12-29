@@ -36,6 +36,7 @@ Without containers, run `vitalsink migrate` first, with `VITALSINK_MIGRATE_URL`.
 | `dashboards sync` | Creates or repairs the dashboards of all tenants |
 | `garmin connect <tenant>` | Enters or replaces a Garmin key, see [Garmin](garmin.md) |
 | `garmin disconnect <tenant>` | Forgets the key. The data stays |
+| `garmin reload <tenant> <day> [<last day>]` | Asks Garmin to bring back the [pulse of older days](garmin.md#pulse-of-older-days) |
 | `web password <tenant>` | Sets and prints a new password for the [web app](web-app.md) |
 | `web admin <tenant> on\|off` | Decides who may add people there |
 | `help`, `version` | Work without a database |
