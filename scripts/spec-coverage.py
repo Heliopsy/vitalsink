@@ -5,7 +5,7 @@ import sys
 
 root = pathlib.Path(__file__).resolve().parent.parent
 specs = {}
-for base in ("openspec/specs", "openspec/changes/build-vitalsink/specs", "openspec/changes/add-history-import/specs"):
+for base in ("openspec/specs", "openspec/changes/build-vitalsink/specs", "openspec/changes/add-history-import/specs", "openspec/changes/add-read-api/specs"):
     for path in sorted((root / base).glob("*/spec.md")):
         # Removed requirements need no test.
         text = re.sub(r"(?ms)^## REMOVED.*?(?=^## |\Z)", "", path.read_text(encoding="utf-8"))
