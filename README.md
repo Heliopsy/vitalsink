@@ -97,7 +97,7 @@ More in [Security](docs/security.md).
 
 - [Documentation](docs/README.md)
 - [The plan](openspec/changes/build-vitalsink/proposal.md) and [its tasks](openspec/changes/build-vitalsink/tasks.md)
-- Ideas for later: [second phase](openspec/changes/add-second-phase/proposal.md), [Oura, WHOOP, Polar, Withings, Strava](openspec/changes/add-cloud-providers/proposal.md), [health records](openspec/changes/add-health-records/proposal.md)
+- Ideas for later: [copies of backups in object storage](openspec/changes/add-remote-backup/proposal.md), [marking wrong values](openspec/changes/add-corrections/proposal.md), [own goals and streaks](openspec/changes/add-personal-goals/proposal.md), [second phase with choosing what to import](openspec/changes/add-second-phase/proposal.md), [Oura, WHOOP, Polar, Withings, Strava](openspec/changes/add-cloud-providers/proposal.md), [health records](openspec/changes/add-health-records/proposal.md)
 - [Contributing](CONTRIBUTING.md) and [reporting a security problem](SECURITY.md)
 
 vitalsink is not a medical device and gives no medical advice. It is not affiliated with any company named here.

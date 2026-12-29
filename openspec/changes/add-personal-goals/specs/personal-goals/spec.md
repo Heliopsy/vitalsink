@@ -1,0 +1,36 @@
+## Purpose
+Let people follow goals they set themselves, with any device.
+
+## ADDED Requirements
+
+### Requirement: Own goals
+A person SHALL be able to set a goal for steps, sleep, active minutes and workouts, per day or per week where that makes sense. No goal SHALL be set by default, except the sleep target that insights use already.
+
+#### Scenario: Three workouts a week
+- **WHEN** a person sets a goal of three workouts a week and has done two
+- **THEN** Today shows two of three
+
+#### Scenario: Own goal and goal of the watch
+- **WHEN** a person has a goal for steps and the watch has one too
+- **THEN** their own is shown, and the one of the watch stays on the Activity page with its name
+
+### Requirement: Goals change from a day on
+A new goal SHALL count from the day it is set. Earlier days SHALL keep the goal they had.
+
+#### Scenario: Higher goal
+- **WHEN** a person raises the step goal
+- **THEN** days that reached the old goal still count as reached
+
+### Requirement: Streaks
+The system SHALL show the current and the longest row of days or weeks in which a goal was reached. The day or week that is still going on SHALL NOT end a row. A day without any data SHALL NOT count as reached and SHALL be named as the reason if it ended the row.
+
+#### Scenario: Watch was off
+- **WHEN** a row ends on a day without data
+- **THEN** the page says that there was no data on that day
+
+### Requirement: No pressure
+Goals SHALL NOT cause messages, advice or judgement. A person SHALL be able to turn off each goal at any time.
+
+#### Scenario: Goal missed
+- **WHEN** a person misses a goal
+- **THEN** the figures are shown as on any other day, without a remark
