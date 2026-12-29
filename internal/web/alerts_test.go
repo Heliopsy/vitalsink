@@ -154,6 +154,11 @@ func TestChooseMessages(t *testing.T) {
 	}
 	second := anna.subscribe("curl")
 	phone.answers(http.StatusGone)
+	if anna.post("/settings/alerts/test", nil); !strings.Contains(anna.get("/settings").Body, "does not know this browser yet") {
+		t.Error("a browser that has just subscribed is not kept for another try")
+	}
+	second.answers(0)
+	s.run(t, "anna", "UPDATE push_device SET created_at = created_at - interval '2 hours' WHERE tenant_id = $person")
 	if r := anna.post("/settings/alerts/test", nil); r.Status != http.StatusSeeOther || len(second.answers(0)) != 1 {
 		t.Errorf("one of two browsers has gone: %d", r.Status)
 	}

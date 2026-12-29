@@ -117,6 +117,8 @@ func (a *app) alertRoutes() error {
 		switch {
 		case err != nil:
 			return err
+		case o == (outcome{}):
+			return a.settingsPage(w, r, v, http.StatusBadGateway, "This browser no longer takes messages, so it was removed. Turn messages on again there.")
 		case o.delivered == 0:
 			return a.settingsPage(w, r, v, http.StatusBadGateway, "The test message could not be sent. The list under Messages says why.")
 		}
@@ -164,6 +166,8 @@ func alertProblem(code string) string {
 		return ""
 	case "unreachable":
 		return "The last message could not be sent: the server did not reach the message service of this browser."
+	case "not_ready":
+		return "The message service does not know this browser yet. Try again in a minute."
 	case "unreadable":
 		return "The secret of the server has changed. Remove this entry and turn messages on again there."
 	}
@@ -268,11 +272,12 @@ func (a alerts) send(ctx context.Context, tenant string, m push.Message) (o outc
 	type target struct {
 		ID     string
 		Sealed []byte
+		New    bool
 	}
 	var list []target
 	var sealed []byte
 	err = db.InTenant(ctx, a.pool, tenant, func(tx pgx.Tx) error {
-		rows, _ := tx.Query(ctx, "SELECT id::text, sealed FROM push_device ORDER BY created_at")
+		rows, _ := tx.Query(ctx, "SELECT id::text, sealed, created_at > now() - interval '1 hour' FROM push_device ORDER BY created_at")
 		if list, err = pgx.CollectRows(rows, pgx.RowToStructByPos[target]); err != nil || len(list) == 0 {
 			return err
 		}
@@ -296,6 +301,10 @@ func (a alerts) send(ctx context.Context, tenant string, m push.Message) (o outc
 		case err == nil:
 			results[t.ID] = ""
 			o.delivered++
+		case errors.Is(err, push.ErrGone) && t.New:
+			// Google was seen to know a browser only some seconds after it had subscribed.
+			results[t.ID] = "not_ready"
+			o.retry++
 		case errors.Is(err, push.ErrGone):
 			results[t.ID] = "gone"
 		case refused:

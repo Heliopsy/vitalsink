@@ -24,6 +24,7 @@ async function turnOn() {
   if ((await Notification.requestPermission()) !== "granted") {
     return say("This browser does not allow messages from vitalsink. Allow notifications for this page in the settings of the browser, then try again.");
   }
+  say("One moment. The first time can take up to a minute.");
   const key = await send("/settings/alerts/key", {});
   const worker = await navigator.serviceWorker.register("/worker.js");
   await navigator.serviceWorker.ready;
