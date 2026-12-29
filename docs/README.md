@@ -14,6 +14,7 @@
 | [Old data](backfill.md) | Bring in past years from Google, Samsung, Apple, Xiaomi, Zepp Life, Garmin or an old phone |
 | [Sources](sources.md) | What each source gives, and what it does not |
 | [Generic format](generic-format.md) | Upload from scripts and other tools |
+| [Read API](read-api.md) | Let another program read your data with a token, and keep it in sync |
 | [iPhone](iphone.md) | Connect Apple Health, what the app sends, known gaps |
 | [Garmin](garmin.md) | Enter and renew a key, what arrives, what is missing |
 | [Dashboards](dashboards.md) | Give people access, what the charts show, how they are kept apart |

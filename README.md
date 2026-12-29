@@ -39,6 +39,7 @@ vitalsink is a self-hosted service for one household. It collects data from Garm
 | Home Assistant: walking pads, treadmills, scales and other sensors | [Integration](https://github.com/Heliopsy/vitalsink-homeassistant) |
 | Your own scripts and devices | [Generic format](docs/generic-format.md) |
 | Normal ranges, trends, unusual days, training load, sleep regularity | [Insights](docs/insights.md) |
+| Read-only API for apps you choose, with a token per app and changes since the last pull | [Read API](docs/read-api.md) |
 | Grafana with ready dashboards, separate for each person | [Dashboards](docs/dashboards.md) |
 | Encrypted nightly backups, with a tested restore | [Backups](docs/backup.md) |
 | Optional: sign-in with Kanidm, Authentik and others | [Web app](docs/web-sso.md), [Grafana](docs/single-sign-on.md) |

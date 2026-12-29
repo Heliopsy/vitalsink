@@ -7,13 +7,14 @@ The service refuses to start with a role that could see every tenant.
 | Tenants | Row-level security in PostgreSQL. The service role owns nothing and cannot bypass it | Built |
 | Deleting | The service role cannot delete originals or readings. It can only call two functions that check the tenant's setting and the age themselves | Built |
 | Phones | One-time pairing code, then a revocable token per device, stored as a hash | Built |
+| Apps | A read-only token per app, made by the person in the web app, shown once and stored as a hash. Optional end, revocable, rate limited. Device tokens cannot read and app tokens cannot upload, see [Read API](read-api.md#tokens) | Built, tested with synthetic data |
 | Garmin key | Encrypted with AES-256-GCM. The key file `secrets/garmin_secret` is outside the database. The operator role can enter a key but not read it, not even encrypted | Built |
 | Web app | A password per person, stored as a slow salted hash, or [single sign-on](web-sso.md). Pages use the same limited role as the rest of the service, and load nothing from other hosts | Built |
 | Dashboards | One organization and one read-only database login per tenant, see [Dashboards](dashboards.md). Local accounts, or optional [OpenID Connect](single-sign-on.md) | Built |
 | Network | Ports on localhost only, `just check-ports` proves it. Phones connect through [private HTTPS](network.md) | Localhost built, HTTPS described but not tested with a phone |
 | Passwords | Files in `secrets/`, made by `just up`, never in git or container settings | Built |
 | Backups | [Encrypted every night](backup.md) with a public key. The private key is never on the machine. `just restore-test` tests the restore | Built, copy over ssh not tested |
-| Logs | Ids and counts, never values, keys or pairing codes | Built |
+| Logs | Ids and counts, never values, keys, tokens or pairing codes. The read API logs neither query strings nor answers | Built |
 
 ## Deleting health data
 
@@ -26,6 +27,18 @@ The service cannot change or delete frozen summaries, or reopen a deleted day.
 ## Downloading health data
 
 Each person can [download all their health data](web-app.md#settings) after signing in. The file is not encrypted and leaves the protection of the server. So whoever gets into an account can take all of its data at once, not only look at pages. vitalsink sends the file straight from the database and stores no copy.
+
+## Programs that read
+
+A person can give another program an [app token](read-api.md#tokens). Whoever holds it can read all health data of that person, at any time, until it ends or is revoked. That is as much as a [download](#downloading-health-data), but it keeps working. Each request runs under row-level security as that person, in a read-only transaction. vitalsink never calls the program: it asks, vitalsink answers.
+
+| Token | Stored as | Can | Cannot |
+|---|---|---|---|
+| Device | SHA-256 hash in `credential` | Upload to its adapter | Read, upload to another adapter |
+| App | SHA-256 hash in `app_token`, prefix `vsr_` | Read everything of its person under `/api/v1/read/` | Upload, change settings, read another person |
+| Web session | SHA-256 hash in `web_session` | Everything the person can do in the web app | Anything of another person |
+
+`authenticate_app` finds an app token before the tenant is known, like `authenticate_token` for devices. Only `web_revoke_app`, with the person's session, can revoke one, and nothing can bring it back. Requests are limited per presented token in memory: 60 at once, then one per second.
 
 ## Files with old data
 
@@ -47,5 +60,6 @@ While running, vitalsink contacts only:
 
 - Health readings are not encrypted inside the database. Encrypt the disk.
 - Whoever runs the server can read everyone's data.
-- Disabling someone in the identity provider does not stop their phone. Revoke its token too.
+- Disabling someone in the identity provider does not stop their phone or their apps. Revoke those tokens too.
+- A program that reads data keeps its copy. Revoking its token does not delete what it has already read.
 - A phone app from a store cannot be proven to match its public source.

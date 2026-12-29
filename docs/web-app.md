@@ -98,6 +98,7 @@ A device that is connected in two ways is two sources here, for example `health_
   - **Not encrypted.** Keep it in a safe place, or delete it after use.
   - **Size:** 118 MB and 22 seconds in a test with one invented year: 1 million readings and 35,000 messages.
   - If it breaks off, the browser reports an error and the file does not open. Start it again. One download per person runs at a time, and two for the whole server.
+- **Connected apps:** tokens for other programs you choose, which read your data through the [read API](read-api.md). Give each a name and choose how long it works: no end, 30, 90 or 365 days. The token is shown once. The list shows when each was created, last used and ends, and **Revoke** stops it at once. A token can read all your health data but change nothing. Up to 20 can work at the same time.
 - **Keep or delete data:** everything is kept forever unless you change this. The app first shows what would be deleted now and asks for confirmation. See [deleting old data](operating.md#deleting-old-data).
 - **State of the server:** the last backup and background jobs that fail. It is the same for everybody. Administrators can start background work here at once, except the job that deletes old data.
 
@@ -185,10 +186,10 @@ Differences too small to matter count as the same: 10 minutes of sleep, 5% of th
 ## Security
 
 - The pages use the limited role of the service. Row-level security in the database keeps people apart, not the pages.
-- Four things need a database function that checks the session itself: blocking a device, changing retention, changing the time zone and everything under People. The service has no right to do them otherwise.
+- Five things need a database function that checks the session itself: blocking a device, revoking an app token, changing retention, changing the time zone and everything under People. The service has no right to do them otherwise.
 - Passwords are stored as PBKDF2 hashes, sessions as SHA-256 hashes. A session ends after 30 days.
 - Wrong passwords are slowed down per name, up to 5 minutes, at the sign-in and when changing the password together.
-- A new code or password travels to the next page in an encrypted cookie. It ends after a minute, or when it is shown. The database has only the hash.
+- A new code, app token or password travels to the next page in an encrypted cookie. It ends after a minute, or when it is shown. The database has only the hash.
 - A Garmin key goes to Garmin for the check and is then stored encrypted. The service can read it, because it fetches with it, but no page shows it.
 - Nothing is loaded from other hosts, and forms of other sites are refused.
 - A download contains only what row-level security shows that person. Tokens, password hashes, sessions and the Garmin key are not in it.

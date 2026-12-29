@@ -4,6 +4,8 @@
 |---|---|
 | `tenant`, `credential` | People and their device tokens |
 | `pairing_code` | One-time codes, hashed |
+| `app_token` | Tokens of programs that [read](read-api.md) a person's data: name, scope `read`, hash, end, last use, revocation |
+| `changed_day` | Per metric and local day, the id of the transaction (`xid8`) that last changed its combined view. The summary job and a new order of sources write it, the [read API](read-api.md#staying-in-sync) reads it |
 | `source` | One provider, device and app |
 | `metric` | Name, unit and kind: sample, total or score |
 | `raw_message` | Originals, compressed by PostgreSQL, with adapter, message kind and device for replay, and with the day or activity that was asked for (`subject`) if we fetched them. Also what the last parsing found: how many readings, sleeps and workouts, unknown types, the number of rejected items and the readings that came too late. `stored_size` is the size of the compressed original, empty until the message is parsed or has failed |
@@ -44,7 +46,7 @@ The schema `river` belongs to the job engine and holds its queue. Jobs have no a
 
 The service role has rights on the parent tables only, so reading a partition directly is refused. Partitions have the same policies as their parent.
 
-The service has to resolve a token or pairing code before it knows the tenant. It does so only through the functions `authenticate_token` and `redeem_pairing_code`. They belong to `vitalsink_identity`, a role without login that can reach nothing but these two tables and the ids of tenants. `web_person` turns the exact name of one tenant into its id, for people whom an identity provider has signed in. The functions `tenants_to_summarise`, `tenants_with_retention`, `tenants_with_waiting_messages`, `tenants_with_garmin` and `tenants_for_insights` return those ids.
+The service has to resolve a token or pairing code before it knows the tenant. It does so only through the functions `authenticate_token`, `redeem_pairing_code` and, for apps, `authenticate_app`. They belong to `vitalsink_identity`, a role without login that can reach nothing but these tables and the ids of tenants. `web_person` turns the exact name of one tenant into its id, for people whom an identity provider has signed in. The functions `tenants_to_summarise`, `tenants_with_retention`, `tenants_with_waiting_messages`, `tenants_with_garmin` and `tenants_for_insights` return those ids.
 
 ## Dashboards
 
@@ -134,6 +136,12 @@ Limits:
 - After a change of the time zone, readings next to a deleted day can fall into it. They stay and are reported. Around a deleted or closed day, some hours can be missing from the daily figures or count on two days.
 - A closed day stays closed, also after changing back. Its readings are not deleted by retention.
 - If an older version of a record arrives for the first time after its newest version was deleted, and it belongs to another day, it counts as new.
+
+## Changed days
+
+`summary.Rebuild` upserts `(metric, day)` into `changed_day` for every day it calculates, in the same transaction, and `summary.SetOrder` does so for every day of the metric. The column holds `pg_current_xact_id()`. The change cursor of the [read API](read-api.md#staying-in-sync) holds `pg_current_snapshot()` of a pull. The days whose transaction that snapshot did not see, `NOT pg_visible_in_snapshot(changed_xid, snapshot)`, are all that changed since.
+
+Retention deleting readings does not mark a day: its figures stay as they were.
 
 ## Combined views
 
