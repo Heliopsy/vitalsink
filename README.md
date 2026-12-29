@@ -21,6 +21,9 @@ vitalsink is a self-hosted service for one household. It collects data from Garm
 - **See which device differs.** Compare two devices side by side, for any metric. [Compare](docs/web-app.md)
 - **What is normal for you.** Your own usual range, trends and unusual days, instead of general advice. [Insights](docs/insights.md)
 - **Any dates.** Last week, last summer or everything, on every chart.
+- **Your routes on a map.** All of them with a timeline, on streets that your own server draws. [Streets](docs/map.md)
+- **Your week, your records, your notes.** Last week beside a usual one, all-time records, and "sick" or "travel" marked in the charts. [Web app](docs/web-app.md)
+- **It says when something stops.** A message on your phone when a device goes silent, without any health values in it.
 - **Share a card.** Turn a run, a night or your week into a picture, with your nickname only if you want. Nothing gets published by itself.
 - **Yours to take away.** Every original is kept as it came. One click downloads all of it, with a guide to the files.
 - **Private.** Runs on your server, without telemetry or an account with us. Everyone in the household sees only their own data. [Privacy](#privacy)
@@ -31,7 +34,7 @@ vitalsink is a self-hosted service for one household. It collects data from Garm
 
 | Part | More |
 |---|---|
-| Web app: today, heart, sleep, activity, body, devices, settings | [Web app](docs/web-app.md) |
+| Web app: today, heart, sleep, activity, body, week, all time, map, notes, compare, devices | [Web app](docs/web-app.md) |
 | Garmin: hourly sync and import of the history, with a personal key | [Garmin](docs/garmin.md) |
 | Android, including Samsung Health, through the open source app HealthLog Sync | [Android](docs/android.md) |
 | iPhone and Apple Watch, through the open source app Health Bridge | [iPhone](docs/iphone.md) |
