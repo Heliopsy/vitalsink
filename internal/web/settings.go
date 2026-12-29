@@ -16,6 +16,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/heliopsy/vitalsink/internal/adapters/garmin"
 	"github.com/heliopsy/vitalsink/internal/identity"
 	"github.com/heliopsy/vitalsink/internal/insights"
 	"github.com/heliopsy/vitalsink/internal/jobs"
@@ -449,15 +450,55 @@ func metricTitle(name string) string {
 	return strings.ToUpper(name[:1]) + strings.ReplaceAll(name[1:], "_", " ")
 }
 
-// sourceTitle names a source. The parts come from uploads.
+// androidApps are the apps that often write into Health Connect. It names them by package.
+var androidApps = map[string]string{
+	"com.sec.android.app.shealth":           "Samsung Health",
+	"com.google.android.apps.fitness":       "Google Fit",
+	"com.fitbit.FitbitMobile":               "Fitbit",
+	"com.garmin.android.apps.connectmobile": "Garmin Connect",
+	"com.xiaomi.wearable":                   "Mi Fitness",
+	"com.xiaomi.hm.health":                  "Zepp Life",
+	"com.strava":                            "Strava",
+	"com.withings.wiscale2":                 "Withings",
+}
+
+// sourceTitle names a source with all that is known of it. The parts come from uploads.
 func sourceTitle(s summary.Source) string {
-	parts := slices.DeleteFunc([]string{s.Device, s.App, s.Provider}, func(p string) bool { return p == "" || p == "generic" && s.Device != "" })
+	parts := []string{s.Device}
+	app, known := androidApps[s.App]
+	if !known {
+		app = s.App
+	}
+	parts = append(parts, app)
+	switch {
+	case known: // says enough
+	case s.Provider == generic:
+		if s.Device == "" {
+			parts = append(parts, kindTitle(generic))
+		}
+	case s.Provider == garmin.Name:
+		parts = append(parts, "Garmin")
+	default:
+		parts = append(parts, kindTitle(adapterOf(s.Provider)))
+	}
+	parts = slices.DeleteFunc(parts, func(p string) bool { return p == "" })
 	return strings.Map(func(r rune) rune {
 		if unicode.IsPrint(r) {
 			return r
 		}
 		return -1
 	}, strings.Join(slices.Compact(parts), ", "))
+}
+
+// sourceName is the short name, for a sentence.
+func sourceName(s summary.Source) string {
+	if s.Device != "" {
+		return sourceTitle(summary.Source{Provider: generic, Device: s.Device})
+	}
+	if app, ok := androidApps[s.App]; ok {
+		return app
+	}
+	return sourceTitle(s)
 }
 
 // moveSource puts one source directly before another. Naming both makes it safe to repeat.

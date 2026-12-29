@@ -15,7 +15,8 @@ Checked on 2026-12-28. "Read only" means: checked against the official pages bel
 | Own script | Windows | The script ran in PowerShell 7.4 on Linux. The task was only checked for syntax. Not tried on Windows: Windows PowerShell 5.1, the encryption of the token and the Task Scheduler |
 | Home Assistant | 2026.12 | Tried in containers with an invented walking pad and scale: pairing, workouts, values, history. The forms were looked at in a browser. One real KingSmith WalkingPad was connected, and its older walks arrived |
 | iPhone, Apple Watch | iOS | Read only |
-| Samsung phone, Galaxy Watch, other Android phone | Android | Read only |
+| Samsung phone, Galaxy Watch | Android | Works with one real Galaxy S22 Ultra: pairing and sending. With access to past data, it also sent more than a year of older values |
+| Other Android phone | Android | One Pixel was paired. It had nothing in Health Connect, so nothing arrived |
 | Garmin with a key | any | Works with a real account: pairing with the key, hourly sync and import. VO2 max of walking arrived too, cycling and rowing were tested with invented answers only |
 | Garmin, Fitbit or Pixel Watch, Xiaomi, other watch or ring, scale | Android, iOS | Read only |
 

@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/heliopsy/vitalsink/internal/config"
+	"github.com/heliopsy/vitalsink/internal/summary"
 )
 
 // Days are counted from the present one of the person: n = 1 is yesterday.
@@ -112,6 +113,28 @@ func TestSigned(t *testing.T) {
 	} {
 		if c.got != c.want {
 			t.Errorf("%q instead of %q", c.got, c.want)
+		}
+	}
+}
+
+// spec: web-app/Compare sources
+func TestSourceNames(t *testing.T) {
+	for _, x := range []struct{ provider, device, app, title, name string }{
+		{"garmin", "", "", "Garmin", "Garmin"},
+		{"health-connect", "", "", "Android phone", "Android phone"},
+		{"health-connect", "", "com.sec.android.app.shealth", "Samsung Health", "Samsung Health"},
+		{"health-connect", "", "org.example", "org.example, Android phone", "org.example, Android phone"},
+		{"generic", "WALKINGPAD", "", "WALKINGPAD", "WALKINGPAD"},
+		{"generic", "", "", "Script or tool", "Script or tool"},
+		{"apple_health", "Watch", "", "Watch, iPhone", "Watch"},
+		{"samsung_health", "", "daily totals", "daily totals, Samsung Health file", "daily totals, Samsung Health file"},
+	} {
+		s := summary.Source{Provider: x.provider, Device: x.device, App: x.app}
+		if got := sourceTitle(s); got != x.title {
+			t.Errorf("%v: title %q", x, got)
+		}
+		if got := sourceName(s); got != x.name {
+			t.Errorf("%v: name %q", x, got)
 		}
 	}
 }

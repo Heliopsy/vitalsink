@@ -13,6 +13,8 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+
+	"github.com/heliopsy/vitalsink/internal/summary"
 )
 
 // metric says how a figure of the catalogue is named and written for people.
@@ -484,19 +486,20 @@ type workout struct {
 // workout returns false if the person has no workout with this id.
 func (q query) workout(id int64) (w workout, ok bool, err error) {
 	var totals, points, zones []byte
+	var o summary.Source
 	err = q.tx.QueryRow(q.ctx, `SELECT s.id, coalesce(s.activity, ''), local_day(s.start_at, s.offset_minutes, t.time_zone) - $2::date, `+localTimes+`, s.start_at, s.end_at,
-			coalesce(nullif(o.device, ''), nullif(o.app, ''), o.provider), s.details->'totals', s.details->'curve',
+			o.provider, o.device, o.app, s.details->'totals', s.details->'curve',
 			(SELECT i.result FROM insight i WHERE i.name = 'workout_zones' AND i.subject = s.id::text ORDER BY i.day DESC LIMIT 1)
 		FROM session s JOIN tenant t ON t.id = s.tenant_id JOIN source o ON o.tenant_id = s.tenant_id AND o.id = s.source_id
 		WHERE s.id = $1 AND s.kind = 'workout' AND s.deleted_at IS NULL`, id, q.today).
-		Scan(&w.ID, &w.Activity, &w.Day, &w.From, &w.To, &w.Start, &w.End, &w.Device, &totals, &points, &zones)
+		Scan(&w.ID, &w.Activity, &w.Day, &w.From, &w.To, &w.Start, &w.End, &o.Provider, &o.Device, &o.App, &totals, &points, &zones)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return w, false, nil
 	}
 	if err != nil {
 		return w, false, err
 	}
-	w.Totals = numbers(totals)
+	w.Totals, w.Device = numbers(totals), sourceName(o)
 	// A curve in an unknown form is shown as no curve.
 	if json.Unmarshal(points, &w.Points) != nil {
 		w.Points = nil
@@ -518,15 +521,15 @@ func (q query) problems() ([]string, error) {
 	var out []string
 	// Late compared with how often the source usually sends. After a month it is no news any
 	// more, most likely the device is no longer used.
-	rows, _ := q.tx.Query(q.ctx, `SELECT coalesce(nullif(o.device, ''), nullif(o.app, ''), o.provider), x.last - $1::date
+	rows, _ := q.tx.Query(q.ctx, `SELECT o.provider, o.device, o.app, x.last - $1::date
 		FROM (SELECT source_id, max(day) AS last, (max(day) - min(day))::float8 / nullif(count(DISTINCT day) - 1, 0) AS gap
 			FROM summary WHERE hour_at IS NULL AND day > $1::date - 60 GROUP BY source_id) x
 		JOIN source o ON o.id = x.source_id
 		WHERE $1::date - x.last > greatest(2, 2 * x.gap) AND $1::date - x.last <= 30 ORDER BY x.last DESC`, q.today)
-	var name string
+	var o summary.Source
 	var day int
-	_, err := pgx.ForEachRow(rows, []any{&name, &day}, func() error {
-		out = append(out, stop(fmt.Sprintf("Nothing new from %s since %s", name, q.show.longDay(q.date(day)))))
+	_, err := pgx.ForEachRow(rows, []any{&o.Provider, &o.Device, &o.App, &day}, func() error {
+		out = append(out, stop(fmt.Sprintf("Nothing new from %s since %s", sourceName(o), q.show.longDay(q.date(day)))))
 		return nil
 	})
 	if err != nil {
