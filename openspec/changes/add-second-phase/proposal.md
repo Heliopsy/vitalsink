@@ -13,6 +13,7 @@ Proposal only. Starts after `build-vitalsink` works with real data. Importing ol
 3. Direct Google Health connection, for Fitbit data without an Android phone.
 4. Manual entries such as blood pressure.
 5. Read-only AI access over MCP, off by default.
+6. Choosing what to take from a file of old data, and dropping parts of an earlier import.
 
 ## Capabilities
 
@@ -23,6 +24,7 @@ Proposal only. Starts after `build-vitalsink` works with real data. Importing ol
 - `google-health`: direct Google Health connection
 - `manual-entry`: values typed in by hand
 - `ai-access`: read-only MCP server
+- `import-choice`: select data before an import and drop it afterwards
 
 ### Modified Capabilities
 
