@@ -73,10 +73,11 @@ var oldSources = []oldSource{
 			"Sleep stages, routes, heart points, calories and everything else is kept, but not shown yet.",
 			"Google keeps the same steps in several lists. vitalsink shows the one that Google has cleaned up.",
 		}},
-	{Slug: "samsung", Title: "Samsung Health", Text: "A folder that the app saves on the phone", Things: []string{"samsung"}, Icon: "phone", Format: samsung.Name,
+	{Slug: "samsung", Title: "Samsung Health", Text: "A folder that the app saves on the phone", Things: []string{"samsung", "galaxy-watch"}, Icon: "phone", Format: samsung.Name,
 		Takes:   "Samsung does not say. Leave the app open until it is done.",
 		Expires: "Never, the files are on your phone.",
 		Steps: []template.HTML{
+			"With a Galaxy Watch, use the phone that it is connected to. Pull down on the first page of Samsung Health, then compare the steps of today with the watch. Look also whether your old months are there. What the app does not show is not in the file.",
 			"Open Samsung Health on the phone, tap <b>More options</b> (the three dots), then <b>Settings</b>.",
 			"Tap <b>Download personal data</b>, then <b>Download</b>. Allow what it asks for and sign in to your Samsung account if needed. Wait, then tap <b>OK</b>.",
 			"Open the app <b>My Files</b>, then <b>Internal storage</b>, <b>Download</b>, <b>Samsung Health</b>. There is a folder with a date in its name.",
@@ -89,7 +90,7 @@ var oldSources = []oldSource{
 		},
 		Missing: []template.HTML{
 			"Food, cycle, ECG and everything else about health is kept, but not shown yet.",
-			`To get new data by itself, <a href="/devices/connect/samsung">connect the phone</a> as well.`,
+			`The file is a copy of today. To get new data by itself, <a href="/devices/connect/samsung">connect the phone</a> as well.`,
 		}},
 	{Slug: "apple", Title: "Apple Health", Text: "A file that the iPhone makes", Things: []string{"iphone", "apple-watch"}, Icon: "phone", Format: apple.Name,
 		Takes:   "Apple does not say. With many years, leave the iPhone on for a while.",

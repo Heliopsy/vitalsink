@@ -31,6 +31,7 @@ All read on 2026-12-28. The menus of other apps change often, so read them again
 | Home Assistant: steps and messages | [The integration](https://github.com/Heliopsy/vitalsink-homeassistant), [Marketplace](https://www.home-assistant.io/integrations/marketplace/) |
 | Where Health Connect is in the settings | [Google](https://support.google.com/android/answer/12201227) |
 | Samsung Health: sharing, cloud sync, list of types | [Samsung for developers](https://developer.samsung.com/health/blog/en/accessing-samsung-health-data-through-health-connect), [questions and answers](https://developer.samsung.com/health/health-connect-faq.html) |
+| Galaxy Watch: other phone, possible reset | [Samsung](https://www.samsung.com/uk/support/mobile-devices/how-to-reconnect-your-samsung-galaxy-watch-or-buds-series-to-a-new-phone/). That Samsung Health stays empty without Galaxy Wearable was seen by one person with a Galaxy Watch6 |
 | Samsung: sleeping apps | [Samsung](https://www.samsung.com/us/support/answer/ANS00088422/) |
 | Apple Health: who may read and write | [Apple](https://support.apple.com/en-us/108779) |
 | iPhone: background refresh, app switcher | [Apple](https://support.apple.com/en-us/118408) |

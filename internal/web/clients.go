@@ -292,23 +292,35 @@ func onIPhone(w way) way {
 
 const whichPhone = "Which phone do you use with it?"
 
+// What a Samsung phone and a Galaxy Watch have in common.
+var (
+	shareSamsung = step{Title: "Let Samsung Health share its data", Text: []template.HTML{
+		"Open Samsung Health, <b>Settings</b>, <b>Health Connect</b>. If the phone offers to install Health Connect, do it.",
+		"Allow Samsung Health to write every type that you want to send.",
+		"In the settings of Samsung Health, turn on <b>Sync with Samsung Cloud</b>. Older versions call it Samsung account.",
+		"A Galaxy Watch needs nothing of its own. It sends to Samsung Health on the phone.",
+	}}
+	samsungSleep = step{Title: "Take HealthLog Sync off Samsung's sleep list", Text: []template.HTML{
+		"Only on a Samsung phone. It stops apps that you do not open for a while. In the phone settings, open <b>Battery</b> (or <b>Battery and device care</b>, <b>Battery</b>), then <b>Background usage limits</b>, <b>Never sleeping apps</b>, and add HealthLog Sync.",
+		"In the app info of HealthLog Sync, open <b>Battery</b> and choose <b>Unrestricted</b>.",
+	}}
+	notFromSamsung = []template.HTML{
+		"Stress, heart rate variability and skin temperature: they are not in Samsung's list of what it shares.",
+		`Do not count on your old years. For them, <a href="/devices/import#samsung">download a file from Samsung Health</a> once.`,
+	}
+)
+
+const syncSamsung template.HTML = "In Samsung Health, open <b>Settings</b>, <b>Sync with Samsung Cloud</b> and tap <b>Sync now</b>."
+
 var things = []thing{
 	{Slug: "iphone", Title: "iPhone", Text: "Steps and everything in Apple Health", Icon: "phone", Group: "Phones",
 		Ways: []way{onIPhone(way{Label: "My iPhone"})}},
 	{Slug: "samsung", Title: "Samsung phone", Text: "Also with a Galaxy Watch", Icon: "phone", Group: "Phones",
 		Ways: []way{onAndroid(way{Label: "My Samsung phone", Route: []string{"Samsung Health"},
-			Source: []step{{Title: "Let Samsung Health share its data", Text: []template.HTML{
-				"Open Samsung Health, <b>Settings</b>, <b>Health Connect</b>. If the phone offers to install Health Connect, do it.",
-				"Allow Samsung Health to write every type that you want to send.",
-				"In the settings of Samsung Health, turn on <b>Sync with Samsung Cloud</b>. Older versions call it Samsung account.",
-				"A Galaxy Watch needs nothing of its own. It sends to Samsung Health on the phone.",
-			}}},
-			After: []step{{Title: "Take HealthLog Sync off Samsung's sleep list", Text: []template.HTML{
-				"Samsung stops apps that you do not open for a while. In the phone settings, open <b>Battery</b> (or <b>Battery and device care</b>, <b>Battery</b>), then <b>Background usage limits</b>, <b>Never sleeping apps</b>, and add HealthLog Sync.",
-				"In the app info of HealthLog Sync, open <b>Battery</b> and choose <b>Unrestricted</b>.",
-			}}},
-			Missing: []template.HTML{"Stress, heart rate variability and skin temperature: they are not in Samsung's list of what it shares."},
-			Help:    []template.HTML{"In Samsung Health, open <b>Settings</b>, <b>Sync with Samsung Cloud</b> and tap <b>Sync now</b>."},
+			Source:  []step{shareSamsung},
+			After:   []step{samsungSleep},
+			Missing: notFromSamsung,
+			Help:    []template.HTML{syncSamsung},
 		})}},
 	{Slug: "android", Title: "Other Android phone", Text: "Pixel, Xiaomi, Motorola and others", Icon: "phone", Group: "Phones",
 		Ways: []way{onAndroid(way{Label: "My Android phone", Route: []string{"Your health app"},
@@ -322,6 +334,28 @@ var things = []thing{
 			}}},
 		})}},
 
+	{Slug: "galaxy-watch", Title: "Galaxy Watch", Text: "With Samsung Health on its phone", Icon: "watch", Group: "Watches and rings",
+		Ways: []way{onAndroid(way{Label: "My phone with the Galaxy Watch", Route: []string{"Samsung Health"},
+			Source: []step{
+				{Title: "Look whether the watch reaches its phone", Text: []template.HTML{
+					"Do all of this on the phone that the watch is connected to. The watch can be connected to one phone only, and that phone must often be near it.",
+					"Open <b>Galaxy Wearable</b>. It must say that the watch is connected. If the app is missing, install it from Google Play. Samsung Health alone stays empty.",
+					"Open Samsung Health and pull down on its first page. Then compare: the steps of today and your last night or workout must be the same on the watch and on the phone.",
+				}},
+				{Title: "Only if you want to use another phone", Text: []template.HTML{
+					`Save your old data first: <a href="/devices/import#samsung">download it from Samsung Health</a> on the old phone.`,
+					"On the watch, open <b>Settings</b>, <b>General</b>, <b>Transfer watch to new phone</b>. Then go on in Galaxy Wearable on the other phone.",
+					"Samsung says that some watches are reset by this and lose what is on them. Do not confirm a reset before your data is saved.",
+				}},
+				shareSamsung,
+			},
+			After:   []step{samsungSleep},
+			Missing: notFromSamsung,
+			Help: []template.HTML{
+				"Samsung Health is empty: the watch is not connected to this phone, or Samsung Health is signed in to another Samsung account.",
+				syncSamsung,
+			},
+		})}},
 	{Slug: "apple-watch", Title: "Apple Watch", Text: "Sends through your iPhone", Icon: "watch", Group: "Watches and rings",
 		Ways: []way{onIPhone(way{Label: "My iPhone and Watch",
 			Source: []step{{Title: "Nothing to do on the watch", Text: []template.HTML{
