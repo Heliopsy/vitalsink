@@ -200,6 +200,10 @@ func (q query) perSource(person, name string, from int) ([]measured, error) {
 	if err != nil {
 		return nil, err
 	}
+	names, err := phones(q.ctx, q.tx)
+	if err != nil {
+		return nil, err
+	}
 	var out []measured
 	for _, s := range order {
 		if d := found[s.ID]; d != nil {
@@ -207,7 +211,7 @@ func (q query) perSource(person, name string, from int) ([]measured, error) {
 			if len(out) < maxLines {
 				class = fmt.Sprintf("a%d", len(out)+1)
 			}
-			out = append(out, measured{sourceTitle(s), class, d})
+			out = append(out, measured{names.title(s), class, d})
 		}
 	}
 	return out, nil

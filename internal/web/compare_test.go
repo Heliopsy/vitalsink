@@ -119,22 +119,47 @@ func TestSigned(t *testing.T) {
 
 // spec: web-app/Compare sources
 func TestSourceNames(t *testing.T) {
+	names := phoneNames{"health-bridge": "My iPhone"}
 	for _, x := range []struct{ provider, device, app, title, name string }{
 		{"garmin", "", "", "Garmin", "Garmin"},
 		{"health-connect", "", "", "Android phone", "Android phone"},
-		{"health-connect", "", "com.sec.android.app.shealth", "Samsung Health", "Samsung Health"},
+		{"health-connect", "", "com.sec.android.app.shealth", "Samsung Health, Android phone", "Samsung Health"},
 		{"health-connect", "", "org.example", "org.example, Android phone", "org.example, Android phone"},
 		{"generic", "WALKINGPAD", "", "WALKINGPAD", "WALKINGPAD"},
 		{"generic", "", "", "Script or tool", "Script or tool"},
-		{"apple_health", "Watch", "", "Watch, iPhone", "Watch"},
+		{"apple_health", "Watch", "", "Watch, My iPhone", "Watch"},
 		{"samsung_health", "", "daily totals", "daily totals, Samsung Health file", "daily totals, Samsung Health file"},
 	} {
 		s := summary.Source{Provider: x.provider, Device: x.device, App: x.app}
-		if got := sourceTitle(s); got != x.title {
+		if got := names.title(s); got != x.title {
 			t.Errorf("%v: title %q", x, got)
 		}
-		if got := sourceName(s); got != x.name {
+		if got := names.short(s); got != x.name {
 			t.Errorf("%v: name %q", x, got)
+		}
+	}
+}
+
+// spec: web-app/Compare sources
+func TestPhonesKeepTheirNames(t *testing.T) {
+	t.Parallel()
+	s := newSite(t, config.Config{})
+	s.run(t, "anna", `SELECT ensure_month('raw_message', now()::date);
+	INSERT INTO credential (tenant_id, id, adapter, label, token_hash, created_at)
+		SELECT $person, id::uuid, 'healthlog-sync', label, sha256(label::bytea), now() - interval '9 days'
+		FROM (VALUES ('00000000-0000-0000-0000-000000000001', 'Old phone'), ('00000000-0000-0000-0000-000000000002', 'My Samsung'),
+			('00000000-0000-0000-0000-000000000003', 'Never sent')) x (id, label);
+	INSERT INTO raw_message (tenant_id, id, received_at, adapter, kind, credential_id, body, sha256, status)
+		SELECT $person, gen_random_uuid(), now() + n * interval '1 second', 'healthlog-sync', 'batch', ('00000000-0000-0000-0000-00000000000' || n)::uuid, '{}', sha256(n::text::bytea), 'parsed'
+		FROM generate_series(1, 2) n;
+	INSERT INTO source (tenant_id, provider, app) VALUES ($person, 'health-connect', ''), ($person, 'health-connect', 'com.sec.android.app.shealth');
+	INSERT INTO summary (tenant_id, source_id, metric_id, day, count, sum, min, max)
+		SELECT $person, s.id, m.id, current_date - 2, 1, 5000, 5000, 5000 FROM source s, metric m WHERE s.provider = 'health-connect' AND m.name = 'steps'`)
+	page := s.as(t, "anna").get(comparePath + "?metric=steps").Body
+	contains(t, page, "My Samsung", "Samsung Health, My Samsung")
+	for _, no := range []string{"health-connect", "shealth", "Old phone", "Never sent"} {
+		if strings.Contains(page, no) {
+			t.Errorf("the page says %q", no)
 		}
 	}
 }

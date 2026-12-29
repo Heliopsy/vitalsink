@@ -1,6 +1,7 @@
 package web
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -17,6 +18,8 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/heliopsy/vitalsink/internal/adapters/garmin"
+	"github.com/heliopsy/vitalsink/internal/adapters/healthbridge"
+	"github.com/heliopsy/vitalsink/internal/adapters/healthlog"
 	"github.com/heliopsy/vitalsink/internal/identity"
 	"github.com/heliopsy/vitalsink/internal/insights"
 	"github.com/heliopsy/vitalsink/internal/jobs"
@@ -414,6 +417,10 @@ func metricsWithChoice(ctx context.Context, tx pgx.Tx, v visitor, open string) (
 	if err != nil {
 		return nil, err
 	}
+	names, err := phones(ctx, tx)
+	if err != nil {
+		return nil, err
+	}
 	var list []metricChoice
 	for _, f := range metrics {
 		order, err := summary.Order(ctx, tx, v.Name, f.Metric)
@@ -426,7 +433,7 @@ func metricsWithChoice(ctx context.Context, tx pgx.Tx, v visitor, open string) (
 			if !slices.Contains(f.Sources, s.ID) {
 				continue
 			}
-			c := sourceChoice{ID: s.ID, Name: sourceTitle(s)}
+			c := sourceChoice{ID: s.ID, Name: names.title(s)}
 			if n := len(m.Sources); n > 0 {
 				c.Previous = m.Sources[n-1].ID
 				m.Sources[n-1].Next = c.ID
@@ -462,26 +469,35 @@ var androidApps = map[string]string{
 	"com.withings.wiscale2":                 "Withings",
 }
 
-// sourceTitle names a source with all that is known of it. The parts come from uploads.
-func sourceTitle(s summary.Source) string {
-	parts := []string{s.Device}
-	app, known := androidApps[s.App]
-	if !known {
-		app = s.App
-	}
-	parts = append(parts, app)
+// phoneNames are the names that people gave their phones when they paired them, by adapter. A
+// person has one phone per adapter. After a new one, the name is of the one that sent last.
+type phoneNames map[string]string
+
+func phones(ctx context.Context, tx pgx.Tx) (phoneNames, error) {
+	rows, _ := tx.Query(ctx, `SELECT DISTINCT ON (c.adapter) c.adapter, c.label
+		FROM credential c CROSS JOIN LATERAL (SELECT m.received_at FROM raw_message m
+			WHERE m.tenant_id = c.tenant_id AND m.credential_id = c.id ORDER BY m.received_at DESC LIMIT 1) m
+		WHERE c.adapter = ANY($1) ORDER BY c.adapter, m.received_at DESC`, []string{healthlog.Name, healthbridge.Name})
+	names := phoneNames{}
+	var adapter, label string
+	_, err := pgx.ForEachRow(rows, []any{&adapter, &label}, func() error {
+		names[adapter] = label
+		return nil
+	})
+	return names, err
+}
+
+// title names a source with all that is known of it. The parts come from uploads.
+func (p phoneNames) title(s summary.Source) string {
+	adapter := adapterOf(s.Provider)
+	from := cmp.Or(p[adapter], kindTitle(adapter))
 	switch {
-	case known: // says enough
-	case s.Provider == generic:
-		if s.Device == "" {
-			parts = append(parts, kindTitle(generic))
-		}
 	case s.Provider == garmin.Name:
-		parts = append(parts, "Garmin")
-	default:
-		parts = append(parts, kindTitle(adapterOf(s.Provider)))
+		from = "Garmin"
+	case s.Provider == generic && s.Device != "":
+		from = ""
 	}
-	parts = slices.DeleteFunc(parts, func(p string) bool { return p == "" })
+	parts := slices.DeleteFunc([]string{s.Device, cmp.Or(androidApps[s.App], s.App), from}, func(p string) bool { return p == "" })
 	return strings.Map(func(r rune) rune {
 		if unicode.IsPrint(r) {
 			return r
@@ -490,15 +506,12 @@ func sourceTitle(s summary.Source) string {
 	}, strings.Join(slices.Compact(parts), ", "))
 }
 
-// sourceName is the short name, for a sentence.
-func sourceName(s summary.Source) string {
-	if s.Device != "" {
-		return sourceTitle(summary.Source{Provider: generic, Device: s.Device})
+// short is the name for a sentence.
+func (p phoneNames) short(s summary.Source) string {
+	if name := cmp.Or(s.Device, androidApps[s.App]); name != "" {
+		return p.title(summary.Source{Provider: generic, Device: name})
 	}
-	if app, ok := androidApps[s.App]; ok {
-		return app
-	}
-	return sourceTitle(s)
+	return p.title(s)
 }
 
 // moveSource puts one source directly before another. Naming both makes it safe to repeat.

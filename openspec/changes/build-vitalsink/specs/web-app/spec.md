@@ -348,6 +348,10 @@ Each person SHALL see, for every metric that more than one of their sources meas
 - **WHEN** no metric comes from more than one source
 - **THEN** the page says so and how to connect another device
 
+#### Scenario: Names that people know
+- **WHEN** a phone that a person gave a name when pairing sent data
+- **THEN** its sources carry this name, together with the name of the app that measured, and no internal name
+
 ### Requirement: Sync history
 Each person SHALL see what arrived from each of their sources, when, and whether it could be read, newest first and for each day. Failures SHALL be explained in plain words, with what to do. Messages of one source and day that ended the same way SHALL be shown together.
 

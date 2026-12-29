@@ -499,7 +499,11 @@ func (q query) workout(id int64) (w workout, ok bool, err error) {
 	if err != nil {
 		return w, false, err
 	}
-	w.Totals, w.Device = numbers(totals), sourceName(o)
+	names, err := phones(q.ctx, q.tx)
+	if err != nil {
+		return w, false, err
+	}
+	w.Totals, w.Device = numbers(totals), names.short(o)
 	// A curve in an unknown form is shown as no curve.
 	if json.Unmarshal(points, &w.Points) != nil {
 		w.Points = nil
@@ -518,6 +522,10 @@ func (q query) workout(id int64) (w workout, ok bool, err error) {
 
 // problems returns what stops new data from arriving, in short sentences.
 func (q query) problems() ([]string, error) {
+	names, err := phones(q.ctx, q.tx)
+	if err != nil {
+		return nil, err
+	}
 	var out []string
 	// Late compared with how often the source usually sends. After a month it is no news any
 	// more, most likely the device is no longer used.
@@ -528,8 +536,8 @@ func (q query) problems() ([]string, error) {
 		WHERE $1::date - x.last > greatest(2, 2 * x.gap) AND $1::date - x.last <= 30 ORDER BY x.last DESC`, q.today)
 	var o summary.Source
 	var day int
-	_, err := pgx.ForEachRow(rows, []any{&o.Provider, &o.Device, &o.App, &day}, func() error {
-		out = append(out, stop(fmt.Sprintf("Nothing new from %s since %s", sourceName(o), q.show.longDay(q.date(day)))))
+	_, err = pgx.ForEachRow(rows, []any{&o.Provider, &o.Device, &o.App, &day}, func() error {
+		out = append(out, stop(fmt.Sprintf("Nothing new from %s since %s", names.short(o), q.show.longDay(q.date(day)))))
 		return nil
 	})
 	if err != nil {
