@@ -19,13 +19,14 @@ import (
 const everPath = "/all-time"
 
 const (
-	stepStreak = 10000
-	floorsHigh = 3.0      // meters, what watches count as a floor
-	everest    = 8849.0   // meters
-	earth      = 40075000 // meters, around the equator
-	danube     = 2850000  // meters
-	marathon   = 42195    // meters
-	everLeast  = 7        // days before one of them is a record
+	stepStreak  = 10000
+	stepLongest = 1.3      // meters, the average of a day with a long run stays below
+	floorsHigh  = 3.0      // meters, what watches count as a floor
+	everest     = 8849.0   // meters
+	earth       = 40075000 // meters, around the equator
+	danube      = 2850000  // meters
+	marathon    = 42195    // meters
+	everLeast   = 7        // days before one of them is a record
 )
 
 type everFact struct{ Name, Value, Unit, Text string }
@@ -74,6 +75,16 @@ func (d days) sum() (total float64) {
 	return total
 }
 
+// onFoot removes the days with more distance than their steps can cover. Garmin adds bike
+// rides to the distance of a day.
+func onFoot(distance, steps days) {
+	for day, f := range distance {
+		if s, ok := steps[day]; ok && f.Value > s.Value*stepLongest {
+			delete(distance, day)
+		}
+	}
+}
+
 // sleepTarget returns the minutes a person wants to sleep.
 func (q query) sleepTarget() (target float64, err error) {
 	err = q.tx.QueryRow(q.ctx, "SELECT coalesce((SELECT sleep_target_minutes FROM insight_setting), $1::int)::float8", insights.DefaultSleepTarget).Scan(&target)
@@ -86,6 +97,7 @@ func (q query) ever() (d everView, err error) {
 	if err != nil {
 		return d, err
 	}
+	onFoot(daily["distance"], daily["steps"])
 	list, err := q.workouts(everyDay, 0)
 	if err != nil {
 		return d, err

@@ -84,6 +84,7 @@ The first line says whether something needs attention. Below it is each phone, s
 
 - Each day and each workout counts once, also with several devices. It is the source that the other pages show.
 - Days without data are missing from the sums. A wrong value of a device can be a record: the link leads to its day.
+- **On foot** leaves out days with more than 1.3 m for each step, because Garmin adds bike rides to the distance of a day.
 - **Heartbeats** are an estimate: the average pulse of each day with a pulse, times its minutes. **Mount Everest** counts 3 m for a floor.
 
 ## Compare devices

@@ -87,9 +87,13 @@ func TestAllTimeFigures(t *testing.T) {
 		INSERT INTO summary (tenant_id, source_id, metric_id, day, sum, count)
 		SELECT $person, (SELECT id FROM source WHERE tenant_id = $person AND provider = 'garmin'), (SELECT id FROM metric WHERE name = 'steps'), '2025-01-01'::date + n, 100000 + n, 1 FROM generate_series(0, 11) n;
 		INSERT INTO summary (tenant_id, source_id, metric_id, day, sum, count)
-		SELECT $person, (SELECT id FROM source WHERE tenant_id = $person AND provider = 'samsung_health'), (SELECT id FROM metric WHERE name = 'steps'), '2025-01-05'::date, 5, 1;`)
+		SELECT $person, (SELECT id FROM source WHERE tenant_id = $person AND provider = 'samsung_health'), (SELECT id FROM metric WHERE name = 'steps'), '2025-01-05'::date, 5, 1;
+		-- The last day has a bike ride in it.
+		INSERT INTO summary (tenant_id, source_id, metric_id, day, sum, count)
+		SELECT $person, (SELECT id FROM source WHERE tenant_id = $person AND provider = 'garmin'), (SELECT id FROM metric WHERE name = 'distance'), '2025-01-01'::date + n, CASE n WHEN 11 THEN 200000 ELSE 70000 + n END, 1 FROM generate_series(0, 11) n;`)
 	anna, ben := s.as(t, "anna"), s.as(t, "ben")
 	body := anna.shows("/all-time", "Since 1 January 2025", "1,200,066", "on 12 days", "Most steps in a day", "100,011", "12 January 2025",
+		"770.1 km on 11 days", "Farthest on foot in a day 70.0 km 11 January 2025",
 		"1,000,000 steps", "10 January 2025", "Farthest workout 4.00 km Cycling, 3 June 2026", "in a row with 10,000 steps 12 days 1", "Walking 2 20 min 2.50 km 1.30 km",
 		"3,799,934 more to 5,000,000 steps")
 	for _, not := range []string{"Floors", "Heartbeats", "Lowest resting pulse"} {

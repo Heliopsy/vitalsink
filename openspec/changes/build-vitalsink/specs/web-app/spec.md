@@ -547,6 +547,10 @@ The system SHALL show what a person has done since their first data: sums, recor
 - **WHEN** a day has the most steps of all days
 - **THEN** the page names the number and the day, with a link to it
 
+#### Scenario: Bike ride in the distance of a day
+- **WHEN** a device counts a ride as distance of the day, far more than the steps can cover
+- **THEN** this day is left out of the distance on foot
+
 #### Scenario: Little data
 - **WHEN** a figure was never measured
 - **THEN** it is left out, not shown as zero
