@@ -90,12 +90,6 @@ func TestGarminCommands(t *testing.T) {
 	ok(t, "", "garmin", "disconnect", "anna")
 	fails(t, "has no Garmin key", "", "garmin", "disconnect", "anna")
 	fails(t, "usage: vitalsink garmin", "", "garmin")
-	t.Setenv("VITALSINK_DATABASE_URL", d.AppURL)
-	fails(t, "usage: vitalsink garmin reload", "", "garmin", "reload", "anna")
-	fails(t, "invalid days", "", "garmin", "reload", "anna", in(-1), in(-2))
-	fails(t, "invalid days", "", "garmin", "reload", "anna", in(3))
-	fails(t, "no tenant named", "", "garmin", "reload", "nobody", in(-2))
-	fails(t, "anna has no Garmin key", "", "garmin", "reload", "anna", in(-2))
 	t.Setenv("VITALSINK_GARMIN_SECRET", "")
 	fails(t, "VITALSINK_GARMIN_SECRET is not set", "", "garmin", "connect", "anna")
 }

@@ -10,15 +10,11 @@ import (
 	"strings"
 	"time"
 
-	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"golang.org/x/term"
 
-	"github.com/heliopsy/vitalsink/internal/adapters"
 	"github.com/heliopsy/vitalsink/internal/adapters/garmin"
 	"github.com/heliopsy/vitalsink/internal/config"
-	"github.com/heliopsy/vitalsink/internal/identity"
-	"github.com/heliopsy/vitalsink/internal/ingest"
 )
 
 const garminUsage = `
@@ -27,19 +23,13 @@ Garmin:
                                            without showing it, or read with --key-file <file>.
                                            --expires <date> is the end chosen in Garmin Connect
   garmin disconnect <tenant>               forget the key and stop fetching. The data stays
-  garmin reload <tenant> <day> [<last day>]
-                                           ask Garmin to bring back the pulse over the day,
-                                           which it puts away for older days
 `
 
 const maxKeyFile = 16 << 10
 
 func connections(ctx context.Context, cfg config.Config, args []string, in io.Reader, out io.Writer) error {
-	if len(args) > 0 && args[0] == "reload" {
-		return reload(ctx, cfg, args[1:], out)
-	}
 	if len(args) == 0 || args[0] != "connect" && args[0] != "disconnect" {
-		return errors.New("usage: vitalsink garmin connect|disconnect|reload")
+		return errors.New("usage: vitalsink garmin connect|disconnect")
 	}
 	fs := flag.NewFlagSet("garmin "+args[0], flag.ContinueOnError)
 	if args[0] == "disconnect" {
@@ -101,47 +91,6 @@ func connections(ctx context.Context, cfg config.Config, args []string, in io.Re
 			return printf(out, "Garmin accepted the key. It replaces the old one of %s.\nThe sync continues within 5 minutes.\n", pos[0])
 		}
 		return printf(out, "Garmin accepted the key of %s.\nThe last days arrive within 5 minutes, the history follows.\n", pos[0])
-	})
-}
-
-// reload uses two roles for the same reason as replay.
-func reload(ctx context.Context, cfg config.Config, args []string, out io.Writer) error {
-	if len(args) != 2 && len(args) != 3 {
-		return errors.New("usage: vitalsink garmin reload <tenant> <day> [<last day>]")
-	}
-	first, err := time.Parse(time.DateOnly, args[1])
-	last := first
-	if err == nil && len(args) == 3 {
-		last, err = time.Parse(time.DateOnly, args[2])
-	}
-	if err != nil || last.Before(first) || last.After(time.Now()) {
-		return errors.New("invalid days, use past days like 2026-01-30 2026-01-31, the first one first")
-	}
-	if cfg.GarminSecret == "" {
-		return errors.New("VITALSINK_GARMIN_SECRET is not set")
-	}
-	box, err := garmin.NewBox(cfg.GarminSecret)
-	if err != nil {
-		return err
-	}
-	var tenantID string
-	err = withPool(ctx, cfg.AdminURL, func(pool *pgxpool.Pool) error {
-		tenantID, err = identity.TenantID(ctx, pool, args[0])
-		return err
-	})
-	if err != nil {
-		return err
-	}
-	return withDatabase(ctx, "VITALSINK_DATABASE_URL", cfg.AppURL, func(pool *pgxpool.Pool) error {
-		r, err := garmin.New(&ingest.Ingester{Pool: pool, Parsers: adapters.Parsers}, box).Reload(ctx, tenantID, first, last)
-		if errors.Is(err, pgx.ErrNoRows) {
-			return fmt.Errorf("%s has no Garmin key", args[0])
-		}
-		// Also after an error, so that the operator knows how far it came.
-		if perr := printf(out, "%d days had their pulse already, %d asked for, %d of them came back\n", r.Had, r.Asked, r.Came); err == nil {
-			err = perr
-		}
-		return err
 	})
 }
 

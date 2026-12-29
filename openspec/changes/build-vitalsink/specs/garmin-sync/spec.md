@@ -131,18 +131,3 @@ After an update that reads more, the system SHALL parse the stored originals aga
 #### Scenario: Second run
 - **WHEN** all originals have been read again
 - **THEN** the next run changes nothing
-
-### Requirement: Pulse that Garmin put away
-The operator SHALL be able to ask Garmin to bring back the pulse over the day for chosen days, because Garmin answers older days with the resting pulse only. Days that have it already SHALL be left alone. The requests SHALL keep to the common pace.
-
-#### Scenario: Day comes back
-- **WHEN** Garmin accepts the request and gives the values some time later
-- **THEN** they are stored for that day, and the days that had them are not asked for
-
-#### Scenario: Garmin refuses
-- **WHEN** Garmin does not accept the request
-- **THEN** the run ends at once with the reason, and nothing stored is changed
-
-#### Scenario: Nothing comes back
-- **WHEN** Garmin accepts the request but gives no values
-- **THEN** the run ends after a while and says how many days came back

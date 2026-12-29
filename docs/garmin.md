@@ -31,16 +31,6 @@ The key belongs to one person. Garmin's terms allow personal use only.
 
 **Devices**, **Fetch now** in the [web app](web-app.md#sync-history) fetches without waiting for the next hour. It keeps to the same pace of requests. While Garmin asks to wait, or within 5 minutes of the last fetch, it is refused.
 
-## Pulse of older days
-
-For older days Garmin may give only the resting pulse, because it puts the detail away. This asks for it, for one day or from one day to another:
-
-```sh
-just admin garmin reload anna 2026-01-01 2026-01-31
-```
-
-It leaves out the days that are complete, and waits until ten minutes pass without another day coming back. It can be stopped and started again. Garmin does not document this request for personal keys, so it may refuse. The request is known from [python-garminconnect](https://github.com/cyberjunky/python-garminconnect).
-
 ## Renew
 
 `just admin status` warns from 14 days before the end. Garmin also sends an email about a week before.
@@ -143,6 +133,7 @@ Not fetched, because it is a copy:
 ## What is missing
 
 - **Sleep stages over time.** Garmin gives only how long each stage lasted, so `session_stage` stays empty. The time asleep is right.
+- **Pulse over the day of older days.** For one account it went back about five months. Before that Garmin gave only the resting pulse. The request that brings it back in Garmin's own app answers "not found" to a personal key (tried on 2026-12-29). What vitalsink has fetched once, it keeps.
 - **Stress over the day.** The API has only sums for the day.
 - **Training readiness, training status, race predictions, blood pressure.** The API does not have them.
 - **The watch.** The answers do not name it, so all data of a person counts as one source.
@@ -211,7 +202,6 @@ All are on `https://personal.connectapi.garmin.com`. Checked on 2026-12-28 in Ga
 | `GET /activity-service/activity/activityTypes/simple` | yes | yes |
 | `GET /activitylist-service/activities/search/activities?startDate=&endDate=&start=&limit=` | yes | yes |
 | `GET /download-service/files/activity/{id}` | yes | yes |
-| `POST /wellness-service/wellness/epoch/request/{date}`, only for [`garmin reload`](#pulse-of-older-days) | no | no |
 
 The answer for VO2 max is described there as a list with `generic`, `cycling` and `rowing`, each with `calendarDate`, `vo2MaxPreciseValue` and `vo2MaxValue`. A [test by another project](https://github.com/cgradbad89/training-web/blob/main/audits/garmin/GARMIN_DAILY_HEALTH_VALIDATION_2026-12-03.md) with a real account found the same names, and [garmin-mcp](https://github.com/ylligashi/garmin-mcp/blob/main/docs/garmin-api.md) reads them too. Days without a value are left out by Garmin.
 
