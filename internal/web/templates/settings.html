@@ -10,6 +10,7 @@
 <li><a href="#sources">Which source counts</a></li>
 <li><a href="#insights">Insights</a></li>
 <li><a href="#download">Download your data</a></li>
+<li><a href="#apps">Connected apps</a></li>
 <li><a href="#keep">Keep or delete data</a></li>
 <li><a href="#password">Password</a></li>
 <li><a href="#server">State of the server</a></li>
@@ -86,6 +87,23 @@
 <div><button>Download your data</button></div>
 <p class="hint">One year of a watch can be 100 MB or more, and years can take some minutes. If the download breaks off, start it again: half a file does not open. Passwords, tokens and your Garmin key are not in it.</p>
 </form>
+</section>
+
+<section class="chapter" aria-labelledby="apps">
+<h2 id="apps">Connected apps</h2>
+<p>Another program you choose, such as a health records app or your own script, can read your data with a token. It can read everything, but change nothing. The guide for programs is in <code>docs/read-api.md</code>.</p>
+<p class="caution">Whoever has a token can read all your health data until it ends or you revoke it. Give it only to programs you trust.</p>
+{{if .Apps}}<ul class="jobs">{{range .Apps}}
+<li><div><strong>{{.Name}}</strong><span class="hint">{{if .State}}{{.State}}{{else}}created on {{.Created}}, {{if .LastUsed}}last used on {{.LastUsed}}{{else}}not used yet{{end}}{{if .Ends}}, ends on {{.Ends}}{{end}}{{end}}</span></div>
+{{if .Active}}<form method="post" action="/settings/apps/revoke"><input type="hidden" name="app" value="{{.ID}}"><button class="quiet" aria-label="Revoke the token of {{.Name}}">Revoke</button></form>{{end}}</li>{{end}}
+</ul>{{else}}<p>No app can read your data.</p>{{end}}
+<details{{if eq .Tried "/settings/apps"}} open{{end}}><summary>Create a token</summary>
+<form method="post" action="/settings/apps" class="stack">
+<div class="pair"><label class="field">Name of the app <input name="name" maxlength="100" required autocomplete="off" aria-describedby="app-hint"></label>
+<label class="field">Works for <select name="days">{{range .Lifetimes}}<option value="{{.Days}}"{{if eq .Days 365}} selected{{end}}>{{.Title}}</option>{{end}}</select></label></div>
+<p class="hint" id="app-hint">So that you know later what you gave it to. The token can only read. It is shown once. Up to {{.MaxApps}} tokens can work at the same time.</p>
+<div><button>Create token</button></div>
+</form></details>
 </section>
 
 <section class="chapter" aria-labelledby="keep">

@@ -111,6 +111,9 @@ func rebuild(ctx context.Context, tx pgx.Tx, tenant string, b batch) error {
 	if err != nil {
 		return err
 	}
+	if err := Changed(ctx, tx, tenant, b.Metric, days); err != nil {
+		return err
+	}
 	if kind, ok := sessionKinds[name]; ok {
 		if daily {
 			_, err = tx.Exec(ctx, fromSessions, b.Source, b.Metric, days, kind)
@@ -183,5 +186,16 @@ WHERE day = ANY($3::date[])`
 // could overwrite the result of a later one with older figures.
 func lock(ctx context.Context, tx pgx.Tx, tenant string) error {
 	_, err := tx.Exec(ctx, "SELECT pg_advisory_xact_lock(hashtextextended('vitalsink summary ' || $1, 0))", tenant)
+	return err
+}
+
+// changedDay records that the combined view of these days may differ now, for programs that
+// stay in sync through the read API. It runs in the transaction that makes the change.
+const changedDay = `INSERT INTO changed_day (tenant_id, metric_id, day) %s
+	ON CONFLICT (tenant_id, metric_id, day) DO UPDATE SET changed_xid = pg_current_xact_id()`
+
+// Changed marks days of a metric as changed.
+func Changed(ctx context.Context, tx pgx.Tx, tenant string, metric int16, days []time.Time) error {
+	_, err := tx.Exec(ctx, fmt.Sprintf(changedDay, "SELECT $1, $2, unnest($3::date[])"), tenant, metric, days)
 	return err
 }

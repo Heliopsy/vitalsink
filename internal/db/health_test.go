@@ -28,6 +28,7 @@ var healthTables = []string{
 	"insight", "dirty_period", "metric_setting", "source_priority", "deleted_record",
 	"retention", "expired_day", "expired_record", "kept_day",
 	"garmin_account", "garmin_key", "garmin_answer", "garmin_run", "garmin_kind", "region_setting", "nickname", "import",
+	"app_token", "changed_day",
 }
 
 type person struct {
@@ -116,6 +117,8 @@ func (f fixture) addPerson(t *testing.T, name string) person {
 	mustExec(t, f.owner, "INSERT INTO import (tenant_id, format, size) VALUES ($1, 'test', 1)", p.id)
 	mustExec(t, f.owner, "INSERT INTO region_setting (tenant_id) VALUES ($1)", p.id)
 	mustExec(t, f.owner, "INSERT INTO nickname VALUES ($1, 'test')", p.id)
+	mustExec(t, f.owner, "INSERT INTO app_token (tenant_id, name, token_hash) VALUES ($1, 'test', sha256($2))", p.id, []byte(name))
+	mustExec(t, f.owner, "INSERT INTO changed_day (tenant_id, metric_id, day) VALUES ($1, 1, $2::date)", p.id, day)
 	return p
 }
 
@@ -161,6 +164,11 @@ func TestWritesStayInTheTenant(t *testing.T) {
 	f, ctx := setup(t), t.Context()
 	f.refused(t, denied, "INSERT INTO source (tenant_id, provider) VALUES ($1, 'other')", f.b.id)
 	f.refused(t, denied, insertReading, f.b.id, f.b.source)
+	f.refused(t, denied, "INSERT INTO app_token (tenant_id, name, token_hash) VALUES ($1, 'x', sha256('x'))", f.b.id)
+	f.refused(t, denied, "INSERT INTO changed_day (tenant_id, metric_id, day) VALUES ($1, 1, current_date)", f.b.id)
+	// Only functions that check the session or the token change an app token.
+	f.refused(t, denied, "UPDATE app_token SET revoked_at = NULL")
+	f.refused(t, denied, "UPDATE app_token SET last_used_at = now()")
 	for _, table := range []string{"reading", "session", "session_stage", "summary", "insight"} {
 		f.refused(t, denied, "UPDATE "+table+" SET tenant_id = $1", f.b.id)
 	}

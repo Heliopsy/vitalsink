@@ -93,6 +93,13 @@ func SetOrder(ctx context.Context, pool db.DB, tenant, metric string, sources []
 		}
 		_, err = tx.Exec(ctx, `INSERT INTO source_priority (tenant_id, metric_id, source_id, rank)
 			SELECT $1, $2, s, n FROM unnest($3::bigint[]) WITH ORDINALITY u (s, n)`, id, metricID, sources)
+		if err != nil {
+			return err
+		}
+		// Another source may count on every day of the metric now.
+		_, err = tx.Exec(ctx, fmt.Sprintf(changedDay,
+			"SELECT DISTINCT tenant_id, metric_id, day FROM summary WHERE tenant_id = $1 AND metric_id = $2 AND hour_at IS NULL"),
+			id, metricID)
 		return err
 	})
 	if pg, ok := errors.AsType[*pgconn.PgError](err); ok {

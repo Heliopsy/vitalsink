@@ -20,6 +20,7 @@ import (
 	"github.com/heliopsy/vitalsink/internal/ingest"
 	"github.com/heliopsy/vitalsink/internal/insights"
 	"github.com/heliopsy/vitalsink/internal/jobs"
+	"github.com/heliopsy/vitalsink/internal/readapi"
 	"github.com/heliopsy/vitalsink/internal/retention"
 	"github.com/heliopsy/vitalsink/internal/summary"
 	"github.com/heliopsy/vitalsink/internal/web"
@@ -141,6 +142,7 @@ func handler(pool *pgxpool.Pool, cfg config.Config, in *ingest.Ingester, engine 
 	if err := web.Routes(mux, pool, cfg, in, engine); err != nil {
 		return nil, err
 	}
+	readapi.Routes(mux, pool)
 	return mux, adapters.Mount(mux, cfg.Adapters, pool, in)
 }
 

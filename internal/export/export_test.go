@@ -306,7 +306,7 @@ func TestExportKnowsEveryTable(t *testing.T) {
 		"dirty_period": "work to do", "insight_part": "work to do", "kept_day": "work to do", "garmin_answer": "work to do",
 		"expired_record": "ids only, against repeats", "deleted_record": "ids only, the originals and deleted_at say the same",
 		"upload_answer": "our own answers", "garmin_run": "when Garmin was asked", "garmin_account": "state of the connection",
-		"garmin_kind":        "how far the history has been fetched",
+		"garmin_kind": "how far the history has been fetched", "changed_day": "work to do, for programs that read",
 		"workout_heart_rate": "calculated from the curve of the session", "region_setting": "how pages look",
 		"credential": "exported as device", "session_stage": "exported as stage",
 		"pairing_code": "access", "garmin_key": "access", "web_login": "access", "web_session": "access",

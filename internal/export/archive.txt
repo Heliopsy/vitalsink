@@ -30,16 +30,18 @@ Everything
 complete.jsonl       All your health data, for programs. One JSON object
                      per line with "kind" and "data". This includes hourly
                      figures, sleep stages, workout routes, insights, your
-                     devices and settings, and values that were deleted or
-                     corrected ("deleted_at"). For each original it says when
-                     it came and from which device. The last line has the kind
-                     "end" and the number of lines before it.
+                     devices, connected apps and settings, and values that
+                     were deleted or corrected ("deleted_at"). For each
+                     original it says when it came and from which device. The
+                     last line has the kind "end" and the number of lines
+                     before it.
 
 originals/           Every message exactly as it came, also those that vitalsink
                      could not read and data that it only keeps, such as food.
                      See the next part.
 
-Passwords, the tokens of your devices and your Garmin key are never included.
+Passwords, the tokens of your devices and apps and your Garmin key are never
+included.
 
 
 The originals

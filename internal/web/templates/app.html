@@ -1,0 +1,22 @@
+{{define "head"}}<link rel="stylesheet" href="{{asset "connect.css"}}"><script src="{{asset "connect.js"}}" defer></script>{{end}}
+{{define "content"}}{{with .Data}}
+{{if not .Shown}}<header class="opening"><p class="back"><a href="/settings#apps">Settings</a></p>
+<h1>Your token</h1>
+<p class="lead">This token was already shown.</p>
+<p>A token is shown only once. If you did not copy it, revoke it in Settings and create a new one.</p>
+<p class="acts"><a class="button" href="/settings#apps">Back to Settings</a></p>
+</header>
+{{else}}<header class="opening"><p class="back"><a href="/settings#apps">Settings</a></p>
+<h1>Token for {{.Name}}</h1>
+<p class="lead">Copy it into the app now. It is not shown again.</p>
+</header>
+<div class="guide pairing">
+<section class="pass" aria-label="Your token">
+<p class="code" data-clip>{{.Token}}</p>
+<p class="hint">Address of the API: <span class="address">{{.Address}}</span></p>
+<p class="hint">The app sends it as <code>Authorization: Bearer</code>. It can read all your health data but change nothing, at most {{.Limit}} requests at once and then one per second. Give it to nobody else.</p>
+</section>
+<p class="acts"><a class="button" href="/settings#apps">Done</a></p>
+</div>
+{{end}}
+{{end}}{{end}}

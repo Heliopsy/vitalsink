@@ -47,6 +47,7 @@ func (a *app) settingRoutes() {
 	a.page("POST /settings/retention", a.setRetention)
 	a.page("POST /settings/download", a.download)
 	a.page("POST /settings/job", a.runJob)
+	a.appRoutes()
 }
 
 type insightChoice struct {
@@ -101,17 +102,22 @@ type settingsPage struct {
 	Backup, BackupCopy, BackupWarning string
 	Jobs                              []jobProblem
 	CanRun                            []jobChoice // only for administrators
+
+	Apps      []appChoice
+	Lifetimes []lifetime
+	MaxApps   int
 }
 
 var settingNotices = map[string]string{
-	"nickname":  "Your nickname is saved.",
-	"region":    "Your region and format are saved.",
-	"zone":      "Your time zone is changed. Past days are calculated again, which takes some minutes.",
-	"password":  "Your password is changed. Everywhere else you are signed out.",
-	"sources":   "The order of sources is changed.",
-	"insights":  "Your insight settings are saved. New results follow within a few minutes.",
-	"retention": "Your choice is saved.",
-	"job":       "The job is started, unless it runs already. Reload this page to see when it last worked.",
+	"nickname":    "Your nickname is saved.",
+	"region":      "Your region and format are saved.",
+	"zone":        "Your time zone is changed. Past days are calculated again, which takes some minutes.",
+	"password":    "Your password is changed. Everywhere else you are signed out.",
+	"sources":     "The order of sources is changed.",
+	"insights":    "Your insight settings are saved. New results follow within a few minutes.",
+	"retention":   "Your choice is saved.",
+	"job":         "The job is started, unless it runs already. Reload this page to see when it last worked.",
+	"app-revoked": "The token is revoked. The app can no longer read your data.",
 }
 
 func (a *app) settingsPage(w http.ResponseWriter, r *http.Request, v visitor, status int, problem string) error {
@@ -160,6 +166,9 @@ func (a *app) settingsPage(w http.ResponseWriter, r *http.Request, v visitor, st
 		}
 		p.Originals, p.Readings = optional(keep.Originals), optional(keep.Readings)
 		p.OriginalsText, p.ReadingsText = kept(keep.Originals), kept(keep.Readings)
+		if err := p.apps(tx, r, v); err != nil {
+			return err
+		}
 		if err := p.server(ctx, tx, v); err != nil || !v.Admin {
 			return err
 		}

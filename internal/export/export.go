@@ -20,6 +20,7 @@ var parts = []struct{ kind, sql string }{
 	{"person", "SELECT name, time_zone, created_at FROM tenant WHERE id = $1"},
 	{"nickname", "SELECT name FROM nickname WHERE tenant_id = $1"},
 	{"device", "SELECT id, adapter, label, created_at, last_used_at, revoked_at FROM credential WHERE tenant_id = $1 ORDER BY created_at"},
+	{"app", "SELECT id, name, scope, created_at, last_used_at, expires_at, revoked_at FROM app_token WHERE tenant_id = $1 ORDER BY created_at"},
 	{"source", "SELECT id, provider, device, app FROM source WHERE tenant_id = $1 ORDER BY id"},
 	{"original", originals(", translate(encode(body, 'base64'), E'\\n', '') AS body_base64")},
 	{"reading", `SELECT r.source_id, m.name AS metric, m.unit, r.start_at, r.end_at, r.value, r.offset_minutes, r.record_id, r.record_version, r.deleted_at
