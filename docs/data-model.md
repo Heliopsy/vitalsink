@@ -17,7 +17,7 @@
 | `insight` | Calculated patterns with a formula version, see [insights](insights.md) |
 | `insight_setting` | Insights a tenant turned off, sleep target and maximum heart rate |
 | `insight_part` | Hash of what each month of insights was calculated from |
-| `workout_heart_rate` | Seconds per heart rate of each workout, read once from its curve |
+| `workout_heart_rate` | Seconds per heart rate of each workout, read once from its curve. `source_id` names the source whose readings stand in if it has none |
 | `dirty_period` | Days per source and metric that need new summaries, one mark per storing transaction |
 | `metric_setting`, `source_priority` | Settings per tenant |
 | `region_setting` | How a person reads dates, times, weeks and units in the web app, and light or dark pages. No row means the defaults. Stored values stay metric |

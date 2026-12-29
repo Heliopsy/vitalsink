@@ -31,7 +31,9 @@ type point struct {
 }
 
 // readCurves turns every new or changed workout curve into seconds per heart rate. A few
-// at a time, so an interrupted first run continues where it stopped.
+// at a time, so an interrupted first run continues where it stopped. A workout without a
+// curve gets the pulse that another source measured meanwhile. It is looked at again when
+// the hourly figures of that time change, because a watch often sends later.
 func readCurves(ctx context.Context, pool *pgxpool.Pool, tenant string) error {
 	for {
 		n := 0
@@ -40,26 +42,39 @@ func readCurves(ctx context.Context, pool *pgxpool.Pool, tenant string) error {
 				return err
 			}
 			type curve struct {
-				id      int64
-				version string
-				body    []byte
+				id              int64
+				version, others string
+				start, end      time.Time
+				body            []byte
 			}
 			// PostgreSQL gives a row a new xmin whenever it changes.
-			rows, _ := tx.Query(ctx, `SELECT s.id, $1 || ':' || s.xmin::text, s.details->'curve'
+			rows, _ := tx.Query(ctx, `SELECT s.id, $1 || ':' || s.xmin::text, o.version, s.start_at, s.end_at, s.details->'curve'
 				FROM session s LEFT JOIN workout_heart_rate h ON h.tenant_id = s.tenant_id AND h.session_id = s.id
-				WHERE s.kind = 'workout' AND s.deleted_at IS NULL AND h.version IS DISTINCT FROM $1 || ':' || s.xmin::text
+				CROSS JOIN LATERAL (SELECT coalesce(sum(y.count) || '/' || sum(y.sum::numeric), '0') AS version FROM summary y
+					WHERE y.metric_id = (SELECT id FROM metric WHERE name = 'heart_rate') AND y.hour_at IS NOT NULL
+						AND y.day BETWEEN (s.start_at AT TIME ZONE 'UTC')::date - 1 AND (s.end_at AT TIME ZONE 'UTC')::date + 1
+						AND y.hour_at > s.start_at - interval '1 hour' AND y.hour_at < s.end_at) o
+				WHERE s.kind = 'workout' AND s.deleted_at IS NULL AND h.version IS DISTINCT FROM $1 || ':' || s.xmin::text ||
+					CASE WHEN h.source_id IS NULL AND cardinality(h.seconds) > 0 THEN '' ELSE ':' || o.version END
 				ORDER BY s.id LIMIT $2`, curveVersion, curveBatch)
 			curves, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (c curve, err error) {
-				return c, r.Scan(&c.id, &c.version, &c.body)
+				return c, r.Scan(&c.id, &c.version, &c.others, &c.start, &c.end, &c.body)
 			})
 			if err != nil {
 				return err
 			}
 			n = len(curves)
 			for _, c := range curves {
-				_, err := tx.Exec(ctx, `INSERT INTO workout_heart_rate (tenant_id, session_id, version, seconds) VALUES ($1, $2, $3, $4)
-					ON CONFLICT (tenant_id, session_id) DO UPDATE SET version = excluded.version, seconds = excluded.seconds`,
-					tenant, c.id, c.version, secondsPerRate(c.body))
+				seconds, source := secondsPerRate(c.body), (*int64)(nil)
+				if len(seconds) == 0 {
+					c.version += ":" + c.others
+					if seconds, source, err = pulseOfOthers(ctx, tx, c.start, c.end); err != nil {
+						return err
+					}
+				}
+				_, err := tx.Exec(ctx, `INSERT INTO workout_heart_rate (tenant_id, session_id, version, seconds, source_id) VALUES ($1, $2, $3, $4, $5)
+					ON CONFLICT (tenant_id, session_id) DO UPDATE SET version = excluded.version, seconds = excluded.seconds, source_id = excluded.source_id`,
+					tenant, c.id, c.version, seconds, source)
 				if err != nil {
 					return err
 				}
@@ -72,6 +87,49 @@ func readCurves(ctx context.Context, pool *pgxpool.Pool, tenant string) error {
 	}
 }
 
+// PulseReadings selects source, seconds since $1 and value of the pulse between $1 and $2,
+// in the order of sources that the person chose. Averages over a longer time are no curve.
+const PulseReadings = `SELECT r.source_id, extract(epoch FROM r.start_at - $1::timestamptz)::float8, r.value
+	FROM source o JOIN reading r ON r.tenant_id = o.tenant_id AND r.source_id = o.id
+	LEFT JOIN source_priority p ON p.tenant_id = r.tenant_id AND p.metric_id = r.metric_id AND p.source_id = r.source_id
+	WHERE r.metric_id = (SELECT id FROM metric WHERE name = 'heart_rate') AND r.deleted_at IS NULL
+		AND r.start_at >= $1 AND r.start_at < $2 AND r.end_at - r.start_at <= interval '2 minutes'
+	ORDER BY p.rank NULLS LAST, source_order(o.provider, o.app), r.source_id, r.start_at`
+
+// pulseOfOthers returns the first source that measured for at least half of the time. Less
+// would make an average that says little about the workout.
+func pulseOfOthers(ctx context.Context, tx pgx.Tx, start, end time.Time) ([]float32, *int64, error) {
+	length := end.Sub(start)
+	if length <= 0 || length > 24*time.Hour {
+		return []float32{}, nil, nil
+	}
+	rows, _ := tx.Query(ctx, PulseReadings, start, end)
+	var order []int64
+	points := map[int64][]point{}
+	var source int64
+	var at, rate float64
+	if _, err := pgx.ForEachRow(rows, []any{&source, &at, &rate}, func() error {
+		if points[source] == nil {
+			order = append(order, source)
+		}
+		t, hr := at, rate
+		points[source] = append(points[source], point{&t, &hr})
+		return nil
+	}); err != nil {
+		return nil, nil, err
+	}
+	for _, id := range order {
+		seconds, covered := perRate(points[id]), 0.0
+		for _, s := range seconds {
+			covered += float64(s)
+		}
+		if covered > 0 && covered >= minCovered*length.Seconds() {
+			return seconds, &id, nil
+		}
+	}
+	return []float32{}, nil, nil
+}
+
 // secondsPerRate returns the seconds at 1 bpm, 2 bpm and so on. Each value counts until
 // the next one. It is empty for a curve without heart rate or in an unknown form.
 func secondsPerRate(curve []byte) []float32 {
@@ -79,6 +137,10 @@ func secondsPerRate(curve []byte) []float32 {
 	if json.Unmarshal(curve, &all) != nil {
 		return []float32{}
 	}
+	return perRate(all)
+}
+
+func perRate(all []point) []float32 {
 	all = slices.DeleteFunc(all, func(p point) bool { return p.T == nil || p.HR == nil || *p.HR < 25 || *p.HR > 250 })
 	slices.SortStableFunc(all, func(a, b point) int { return cmp.Compare(*a.T, *b.T) })
 	seconds, sum := make([]float32, 250), 0.0
@@ -149,7 +211,7 @@ func (in *input) needMaxHR() []part {
 	})
 }
 
-// workoutZones has one result per workout with a heart rate curve.
+// workoutZones has one result per workout with a pulse.
 func workoutZones(in *input) []part {
 	if in.maxHR == 0 {
 		return in.needMaxHR()

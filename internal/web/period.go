@@ -23,6 +23,7 @@ type period struct {
 	Own            bool   // chosen by dates
 	Earlier, Later string // addresses of the periods beside this one
 	Metric         string // only on the page that compares sources, kept in every address
+	By             string // the chosen step of the charts, empty for automatic
 	Sport          string // the chosen sport of the list of workouts, kept in every address
 
 	chosen string // as in the address, such as "days=90"
@@ -34,6 +35,8 @@ const (
 	// More marks than this would be thinner than a line on a phone.
 	mostDays  = 92      // a quarter
 	mostWeeks = 2 * 366 // days that are shown in weeks
+	// mostMarks is the limit for a person who wants finer steps. A year of days fits.
+	mostMarks = 400
 	// longest is the limit of one page, about 20 years.
 	longest = 7305
 )
@@ -137,7 +140,7 @@ func (q query) period(form url.Values, names ...string) (query, period, bool, er
 	}
 	d := q.readDates(form, first)
 	n := d.to - d.from + 1
-	p := period{Days: n, Own: d.chosen == "", Correction: d.correction, chosen: d.chosen, Last: q.date(0).Format(time.DateOnly),
+	p := period{Days: n, By: form.Get("by"), Own: d.chosen == "", Correction: d.correction, chosen: d.chosen, Last: q.date(0).Format(time.DateOnly),
 		From: q.date(d.from).Format(time.DateOnly), To: q.date(d.to).Format(time.DateOnly)}
 	if p.Own {
 		p.chosen = ownDates(q.date(d.from), q.date(d.to))
@@ -159,6 +162,9 @@ func (q query) period(form url.Values, names ...string) (query, period, bool, er
 		p.Hint = "Try other dates."
 	}
 	q.today, q.past = q.date(d.to), d.to < 0
+	if !slices.Contains(stepNames, p.By) {
+		p.By = ""
+	}
 	p.slots(q, d.from-d.to)
 	p.name(q)
 	return q, p, found, nil
@@ -177,7 +183,10 @@ func (p *period) slots(q query, from int) {
 	} else if p.Days > mostDays {
 		p.Unit = "week"
 	}
-	if p.chosen == quickAddress(365) {
+	if slices.Contains(p.steps(), p.By) {
+		p.Unit = p.By
+	}
+	if p.chosen == quickAddress(365) && p.Unit == "week" {
 		from = -q.show.intoWeek(q.today) - 52*7
 	}
 	labelled := time.Month(0) // two first weeks can be in the same month, if one is cut off
@@ -187,6 +196,10 @@ func (p *period) slots(q query, from int) {
 		next = day + 1
 		full := true
 		switch p.Unit {
+		case "day":
+			if p.Days > mostDays {
+				s.Label = q.show.date(d) // the same day can be there twice
+			}
 		case "week":
 			next = day + 7 - q.show.intoWeek(d)
 			full = next-day == 7
@@ -204,7 +217,7 @@ func (p *period) slots(q query, from int) {
 		}
 		s.Today = next > 0 && !q.past
 		s.Partial = s.Today && p.Unit == "day"
-		if text := p.tick(q, day); text != "" && (p.Unit != "week" || d.Month() != labelled) {
+		if text := p.tick(q, day); text != "" && (p.Unit != "week" || p.Days <= mostDays || d.Month() != labelled) {
 			p.Ticks = append(p.Ticks, tick{len(p.Slots), text})
 			labelled = d.Month()
 		}
@@ -217,12 +230,30 @@ func (p period) tick(q query, day int) string {
 	d := q.date(day)
 	switch p.Unit {
 	case "week":
+		if p.Days <= mostDays {
+			if -day/7%((p.Days+34)/35) == 0 {
+				return q.show.day(d)
+			}
+			return ""
+		}
+		if p.Days > mostWeeks && d.Month() != time.January {
+			return ""
+		}
 		return monthTick(d, p.Days)
 	case "month":
+		if p.Days <= mostWeeks {
+			return monthTick(d, p.Days)
+		}
 		if every := (p.Days + 6*365) / (6 * 365); d.Month() == time.January && d.Year()%every == 0 {
 			return strconv.Itoa(d.Year())
 		}
 		return ""
+	}
+	if p.Days > mostDays {
+		if d.Day() > 1 {
+			return ""
+		}
+		return monthTick(d, p.Days)
 	}
 	every := 21
 	switch {
@@ -274,7 +305,7 @@ func (p *period) name(q query) {
 		p.Name = "year"
 		p.Title, p.Range = "The last year", ""
 	}
-	if p.grouped() {
+	if p.grouped() || p.Days > mostDays {
 		if p.Range != "" {
 			p.Range = stop(p.Range) + " "
 		}
@@ -289,16 +320,23 @@ func (p period) first() int { return p.from[0] }
 
 // Keep is what the addresses of the other chart pages need to show the same period.
 func (p period) Keep() string {
-	if p.chosen == usualPeriod {
-		return ""
+	keep := ""
+	if p.chosen != usualPeriod {
+		keep = p.chosen
 	}
-	return p.chosen
+	if p.By != "" {
+		keep = strings.TrimPrefix(keep+"&by="+p.By, "&")
+	}
+	return keep
 }
 
 // Address writes the link to a period on the same page.
 func (p period) Address(chosen string) string {
 	if p.Metric != "" {
 		chosen = "metric=" + url.QueryEscape(p.Metric) + "&" + chosen
+	}
+	if p.By != "" {
+		chosen += "&by=" + p.By
 	}
 	if p.Sport != "" {
 		chosen += "&sport=" + url.QueryEscape(p.Sport)
@@ -312,6 +350,39 @@ func (p period) Choices() []choice {
 	for _, x := range quickPeriods {
 		a := quickAddress(x.days)
 		out = append(out, choice{p.Address(a) + "#period", x.text, a == p.chosen})
+	}
+	return out
+}
+
+var stepNames = []string{"day", "week", "month"}
+
+// steps are the ones that make sense for this many days.
+func (p period) steps() []string {
+	var out []string
+	for i, days := range []int{1, 7, 30} {
+		if p.Days > days && p.Days <= days*mostMarks {
+			out = append(out, stepNames[i])
+		}
+	}
+	return out
+}
+
+// Steps are the links for what one mark in the charts stands for. A step that is chosen but
+// does not fit this period stays in the address for the next one.
+func (p period) Steps() []choice {
+	names := p.steps()
+	if len(names) < 2 {
+		return nil
+	}
+	by := p.By
+	if !slices.Contains(names, by) {
+		by = ""
+	}
+	p.By = ""
+	out := []choice{{p.Address(p.chosen) + "#period", "Auto", by == ""}}
+	for _, n := range names {
+		p.By = n
+		out = append(out, choice{p.Address(p.chosen) + "#period", strings.ToUpper(n[:1]) + n[1:], by == n})
 	}
 	return out
 }

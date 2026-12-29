@@ -94,7 +94,7 @@ func load(ctx context.Context, tx pgx.Tx, now time.Time) (*input, error) {
 }
 
 // sessions returns each workout or sleep once, even if several sources recorded it. A
-// workout with heart rate wins, then the source that combined_day shows, then the longer one, which can be a whole triathlon next to its legs.
+// workout with its own heart rate wins, then the source that combined_day shows, then the longer one, which can be a whole triathlon next to its legs.
 func sessions(ctx context.Context, tx pgx.Tx, kind string, last int) ([]session, error) {
 	day := `local_day(s.start_at, s.offset_minutes, t.time_zone)`
 	query := `SELECT s.id, s.start_at, s.end_at, ` + dayNumber(day) + ` AS day,
@@ -102,7 +102,7 @@ func sessions(ctx context.Context, tx pgx.Tx, kind string, last int) ([]session,
 		FROM session s JOIN tenant t ON t.id = s.tenant_id
 		LEFT JOIN workout_heart_rate h ON h.tenant_id = s.tenant_id AND h.session_id = s.id` + best("workout_duration", day) + `
 		WHERE s.kind = 'workout' AND s.deleted_at IS NULL AND ` + day + ` <= ` + toDate("$1") + `
-		ORDER BY coalesce(cardinality(h.seconds), 0) = 0, best.day IS NULL, s.source_id, s.end_at - s.start_at DESC, s.id`
+		ORDER BY coalesce(cardinality(h.seconds), 0) = 0 OR h.source_id IS NOT NULL, best.day IS NULL, s.source_id, s.end_at - s.start_at DESC, s.id`
 	if kind == "sleep" {
 		// Asleep by the same rules as in summary.fromSessions, in local time.
 		local := func(at string) string {

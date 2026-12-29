@@ -28,7 +28,7 @@ The system SHALL calculate 30-day and 90-day normal ranges, trends over weeks, a
 The system SHALL calculate time in heart rate zones, weekly training load, sleep regularity and difference from the sleep target.
 
 #### Scenario: No heart rate in a workout
-- **WHEN** a workout has no heart rate curve
+- **WHEN** a workout has no heart rate curve, and no other source measured the heart rate for at least half of it
 - **THEN** no zones are shown for it
 
 ### Requirement: Links between metrics

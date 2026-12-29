@@ -988,6 +988,7 @@ type workoutView struct {
 	Zones                    []zone
 	MaxHR                    int
 	HasPulse                 bool
+	PulseFrom                string // another device that measured it
 	Share                    *offer
 }
 
@@ -1018,7 +1019,7 @@ func (a *app) workoutPage(w http.ResponseWriter, r *http.Request, v visitor) err
 func (w workout) view(show region) workoutView {
 	unit, unitName := show.long()
 	up, upName := show.height()
-	v := workoutView{Name: activityName(w.Activity), Icon: activityIcon(w.Activity), Device: w.Device, MaxHR: w.MaxHR,
+	v := workoutView{Name: activityName(w.Activity), Icon: activityIcon(w.Activity), Device: w.Device, PulseFrom: w.Pulse, MaxHR: w.MaxHR,
 		When: weekday(w.From) + ", " + show.longDate(w.From) + ", " + show.time(w.From) + " to " + show.time(w.To)}
 	v.Figures = []headline{{duration(w.minutes()), "", "Time"}}
 	add := func(value, unit, text string) { v.Figures = append(v.Figures, headline{value, unit, text}) }

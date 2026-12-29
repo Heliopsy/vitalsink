@@ -303,3 +303,36 @@ func TestAveragesOfOwnDates(t *testing.T) {
 		t.Error("own dates forget the metric")
 	}
 }
+
+// spec: web-app/Step of the charts
+func TestStepOfTheCharts(t *testing.T) {
+	t.Parallel()
+	for _, x := range []struct {
+		days      int
+		by, unit  string
+		slots     int
+		offered   string
+		keep      string
+		mostTicks int
+	}{
+		{30, "", "day", 30, "day week", "", 5},
+		{30, "week", "week", 5, "day week", "by=week", 6},
+		{30, "month", "day", 30, "day week", "by=month", 5},
+		{365, "", "week", 53, "day week month", "days=365", 7},
+		{365, "day", "day", 365, "day week month", "days=365&by=day", 7},
+		{365, "month", "month", 13, "day week month", "days=365&by=month", 7},
+		{2700, "day", "month", 90, "week month", "days=2700&by=day", 9},
+		{2700, "week", "week", 387, "week month", "days=2700&by=week", 9},
+		{1, "week", "day", 1, "", "days=1&by=week", 1},
+	} {
+		q := query{today: on("2026-06-17")}
+		p := period{Days: x.days, By: x.by, chosen: quickAddress(x.days)}
+		p.slots(q, 1-x.days)
+		if len(p.Slots) != x.slots || p.Unit != x.unit || strings.Join(p.steps(), " ") != x.offered || p.Keep() != x.keep {
+			t.Errorf("%d by %q: %d of a %s, offered %v, keeps %q", x.days, x.by, len(p.Slots), p.Unit, p.steps(), p.Keep())
+		}
+		if n := len(p.Ticks); n > x.mostTicks || n == 0 {
+			t.Errorf("%d by %q: %d labels", x.days, x.by, n)
+		}
+	}
+}

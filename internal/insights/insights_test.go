@@ -604,3 +604,56 @@ func (p person) query(sql string) (out [][]any) {
 	}
 	return out
 }
+
+// spec: web-app/Pulse of another device
+func TestPulseOfAnotherSource(t *testing.T) {
+	p := setup(t)
+	pad, watch, second := p.source("pad"), p.source("watch"), p.source("second watch")
+	start := utc("2026-06-09 16:00")
+	p.exec("SELECT ensure_month('reading', $1)", start)
+	own := p.session(pad, "workout", start.Add(-5*time.Hour), 30*time.Minute, curve(100, 100, 100, 100))
+	walk := p.session(pad, "workout", start, 30*time.Minute, `{"totals":{"steps":3000}}`)
+	// measure adds a pulse every two minutes and the figures of the hour, as the summary job does.
+	measure := func(source int64, from time.Time, minutes int, rate float64) {
+		p.exec(`INSERT INTO reading (tenant_id, source_id, metric_id, start_at, end_at, value, record_id, record_version)
+			SELECT $1, $2, m.id, t, t, $5, t::text, now() FROM metric m, generate_series($3::timestamptz, $3::timestamptz + $4 * interval '1 minute', '2 minutes') t WHERE m.name = 'heart_rate'`,
+			p.id, source, from, minutes, rate)
+		p.exec(`INSERT INTO summary (tenant_id, source_id, metric_id, day, hour_at, sum, count) SELECT $1, $2, m.id, $3::timestamptz::date, date_trunc('hour', $3::timestamptz), $4, 1 FROM metric m WHERE m.name = 'heart_rate'`,
+			p.id, source, from, rate)
+	}
+	check := func(when string, id int64, source any, rate int) {
+		t.Helper()
+		got := fmt.Sprint(p.query(fmt.Sprintf(`SELECT source_id, (SELECT max(i) FROM unnest(seconds) WITH ORDINALITY u (x, i) WHERE x > 0) FROM workout_heart_rate WHERE session_id = %d`, id)))
+		want := fmt.Sprintf("[[%v %d]]", source, rate)
+		if rate == 0 {
+			want = "[[<nil> <nil>]]"
+		}
+		if got != want {
+			t.Errorf("%s: got %s, want %s", when, got, want)
+		}
+	}
+	measure(second, start.Add(-5*time.Hour), 30, 77)
+	p.run()
+	check("nothing measured", walk, nil, 0)
+	check("own curve", own, nil, 100)
+
+	measure(watch, start, 10, 120) // too short
+	p.run()
+	check("a third of the walk", walk, nil, 0)
+
+	measure(second, start, 30, 130) // arrives later
+	p.run()
+	check("the other watch", walk, second, 130)
+	before := p.state("workout_heart_rate")
+	p.run()
+	if !equal(before, p.state("workout_heart_rate")) {
+		t.Error("calculated again without a change")
+	}
+	check("own curve", own, nil, 100)
+
+	// Its own curve wins as soon as there is one.
+	p.exec("UPDATE session SET details = $2::jsonb WHERE id = $1", walk, curve(140, 140, 140))
+	p.run()
+	check("own curve later", walk, nil, 140)
+	p.run()
+}

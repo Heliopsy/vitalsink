@@ -193,6 +193,32 @@ The pages for heart, sleep, activity and body, and the comparison of sources, SH
 - **WHEN** nothing was measured in the range
 - **THEN** the page says so, and when its data begins if that was later
 
+### Requirement: Step of the charts
+Each person SHALL be able to choose whether one mark in the charts stands for a day, a week or a month, or leave it to the app. The choice SHALL be part of the address, stay when the period or the page changes and work without JavaScript. Only steps that give a readable chart for the period SHALL be offered.
+
+#### Scenario: Days of a year
+- **WHEN** a person looks at the last year and chooses days
+- **THEN** the charts have one mark for each day of that year
+
+#### Scenario: Step that does not fit
+- **WHEN** days are chosen and the person changes to a period of many years
+- **THEN** the app chooses the step, and days count again when the person goes back to a shorter period
+
+### Requirement: Pulse of another device
+A workout whose source sent no pulse curve SHALL show the pulse that another source of the person measured at the same time, if it covers at least half of the workout, and name that source. The order of sources that the person chose for the pulse SHALL decide between several. A curve of the workout itself SHALL always win, and nothing that a source sent SHALL be changed.
+
+#### Scenario: Walking pad and watch
+- **WHEN** a walking pad recorded a walk and a watch measured the pulse during it
+- **THEN** the walk shows the curve, the average and the highest pulse, and says which watch measured them
+
+#### Scenario: Watch was not worn
+- **WHEN** the other device measured for less than half of the workout
+- **THEN** no pulse is shown, and the page says why
+
+#### Scenario: Watch sends later
+- **WHEN** the readings of the watch arrive after the workout
+- **THEN** the workout gets its pulse by itself
+
 ### Requirement: Workouts of one sport
 The activity page SHALL let a person list only the workouts of one sport, with their number and total time. The choice SHALL be part of the address, stay when the period changes and work without JavaScript.
 

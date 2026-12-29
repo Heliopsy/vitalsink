@@ -265,6 +265,32 @@ func TestSessionsFromTwoSources(t *testing.T) {
 	ben.shows("/activity/"+id, "sent no pulse curve")
 }
 
+// spec: web-app/Pulse of another device
+func TestPulseOfAnotherDevice(t *testing.T) {
+	t.Parallel()
+	s := newSite(t, config.Config{})
+	s.run(t, "ben", `SELECT ensure_month('reading', now() - interval '26 hours'), ensure_month('reading', now());
+		INSERT INTO source (tenant_id, provider, device) VALUES ($person, 'generic', 'Pad'), ($person, 'generic', 'Watch');
+		INSERT INTO session (tenant_id, source_id, kind, activity, start_at, end_at, record_id, record_version, details)
+		SELECT $person, id, 'workout', 'walking', date_trunc('hour', now()) - interval '26 hours', date_trunc('hour', now()) - interval '25 hours', 'w', now(), '{"totals": {"distance_m": 5000}}' FROM source WHERE device = 'Pad';
+		INSERT INTO reading (tenant_id, source_id, metric_id, start_at, end_at, value, record_id, record_version)
+		SELECT $person, o.id, m.id, t, t, 110 + extract(minute FROM t) / 10, t::text, now() FROM source o, metric m,
+			generate_series(date_trunc('hour', now()) - interval '26 hours', date_trunc('hour', now()) - interval '25 hours', '1 minute') t WHERE o.device = 'Watch' AND m.name = 'heart_rate'`)
+	if err := insights.Run(t.Context(), s.App); err != nil {
+		t.Fatal(err)
+	}
+	ben := s.as(t, "ben")
+	ben.shows("/activity", "Average pulse", "113 bpm")
+	var id string
+	if err := s.Admin.QueryRow(t.Context(), "SELECT id::text FROM session").Scan(&id); err != nil {
+		t.Fatal(err)
+	}
+	body := ben.shows("/activity/"+id, "Recorded by Pad", "the pulse is what Watch measured", "Average pulse", "Highest pulse")
+	if !strings.Contains(body, `data-slots`) || strings.Contains(body, "sent no pulse curve for this workout") {
+		t.Error("no curve")
+	}
+}
+
 func TestCharts(t *testing.T) {
 	t.Parallel()
 	slots := make([]slot, 5)

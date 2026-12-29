@@ -14,6 +14,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/heliopsy/vitalsink/internal/insights"
 	"github.com/heliopsy/vitalsink/internal/summary"
 )
 
@@ -436,7 +437,7 @@ func (q query) stages(id int64) ([]stagePart, error) {
 func (q query) workouts(from, to int) ([]session, error) {
 	const day = "local_day(s.start_at, s.offset_minutes, t.time_zone)"
 	rows, _ := q.tx.Query(q.ctx, `SELECT s.id, s.source_id, coalesce(s.activity, ''), `+day+` - $1::date, `+localTimes+`, s.start_at, s.end_at,
-			coalesce(cardinality(h.seconds), 0) > 0 AS curve
+			coalesce(cardinality(h.seconds), 0) > 0 AND h.source_id IS NULL AS curve
 		FROM session s JOIN tenant t ON t.id = s.tenant_id
 		LEFT JOIN workout_heart_rate h ON h.tenant_id = s.tenant_id AND h.session_id = s.id
 		WHERE s.kind = 'workout' AND s.deleted_at IS NULL AND s.start_at > $2::date - 1 AND s.start_at < $3::date + 2 AND `+day+` BETWEEN $2::date AND $3::date`, q.today, q.date(from), q.date(to))
@@ -454,18 +455,35 @@ func (q query) addTotals(list []session) error {
 	for _, s := range list {
 		ids = append(ids, s.ID)
 	}
-	rows, _ := q.tx.Query(q.ctx, "SELECT id, details->'totals' FROM session WHERE id = ANY($1)", ids)
+	rows, _ := q.tx.Query(q.ctx, `SELECT s.id, s.details->'totals', `+pulseFigures+`
+		FROM session s LEFT JOIN workout_heart_rate h ON h.tenant_id = s.tenant_id AND h.session_id = s.id WHERE s.id = ANY($1)`, ids)
 	totals := map[int64]map[string]float64{}
 	var id int64
 	var body []byte
-	_, err := pgx.ForEachRow(rows, []any{&id, &body}, func() error {
-		totals[id] = numbers(body)
+	var average, highest float64
+	_, err := pgx.ForEachRow(rows, []any{&id, &body, &average, &highest}, func() error {
+		totals[id] = withPulse(numbers(body), average, highest)
 		return nil
 	})
 	for i := range list {
 		list[i].Totals = totals[list[i].ID]
 	}
 	return err
+}
+
+// pulseFigures are the average and highest pulse of a workout, 0 if nothing measured it.
+const pulseFigures = `coalesce((SELECT sum(i * x) / nullif(sum(x), 0) FROM unnest(h.seconds) WITH ORDINALITY u (x, i)), 0)::float8,
+	coalesce((SELECT max(i) FROM unnest(h.seconds) WITH ORDINALITY u (x, i) WHERE x > 0), 0)::float8`
+
+// withPulse adds what the source did not send itself.
+func withPulse(totals map[string]float64, average, highest float64) map[string]float64 {
+	if totals["avg_hr"] <= 0 && average > 0 {
+		totals["avg_hr"] = average
+	}
+	if totals["max_hr"] <= 0 && highest > 0 {
+		totals["max_hr"] = highest
+	}
+	return totals
 }
 
 type moment struct {
@@ -478,6 +496,7 @@ type moment struct {
 type workout struct {
 	session
 	Device string
+	Pulse  string // the device whose pulse stands in, empty for its own
 	Points []moment
 	Zones  []float64 // minutes in zones 1 to 5
 	MaxHR  int
@@ -486,13 +505,18 @@ type workout struct {
 // workout returns false if the person has no workout with this id.
 func (q query) workout(id int64) (w workout, ok bool, err error) {
 	var totals, points, zones []byte
-	var o summary.Source
+	var o, other summary.Source
+	var average, highest float64
 	err = q.tx.QueryRow(q.ctx, `SELECT s.id, coalesce(s.activity, ''), local_day(s.start_at, s.offset_minutes, t.time_zone) - $2::date, `+localTimes+`, s.start_at, s.end_at,
 			o.provider, o.device, o.app, s.details->'totals', s.details->'curve',
-			(SELECT i.result FROM insight i WHERE i.name = 'workout_zones' AND i.subject = s.id::text ORDER BY i.day DESC LIMIT 1)
+			(SELECT i.result FROM insight i WHERE i.name = 'workout_zones' AND i.subject = s.id::text ORDER BY i.day DESC LIMIT 1),
+			`+pulseFigures+`, coalesce(p.id, 0), coalesce(p.provider, ''), coalesce(p.device, ''), coalesce(p.app, '')
 		FROM session s JOIN tenant t ON t.id = s.tenant_id JOIN source o ON o.tenant_id = s.tenant_id AND o.id = s.source_id
+		LEFT JOIN workout_heart_rate h ON h.tenant_id = s.tenant_id AND h.session_id = s.id
+		LEFT JOIN source p ON p.tenant_id = h.tenant_id AND p.id = h.source_id
 		WHERE s.id = $1 AND s.kind = 'workout' AND s.deleted_at IS NULL`, id, q.today).
-		Scan(&w.ID, &w.Activity, &w.Day, &w.From, &w.To, &w.Start, &w.End, &o.Provider, &o.Device, &o.App, &totals, &points, &zones)
+		Scan(&w.ID, &w.Activity, &w.Day, &w.From, &w.To, &w.Start, &w.End, &o.Provider, &o.Device, &o.App, &totals, &points, &zones,
+			&average, &highest, &other.ID, &other.Provider, &other.Device, &other.App)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return w, false, nil
 	}
@@ -503,10 +527,18 @@ func (q query) workout(id int64) (w workout, ok bool, err error) {
 	if err != nil {
 		return w, false, err
 	}
-	w.Totals, w.Device = numbers(totals), names.short(o)
+	w.Totals, w.Device = withPulse(numbers(totals), average, highest), names.short(o)
 	// A curve in an unknown form is shown as no curve.
 	if json.Unmarshal(points, &w.Points) != nil {
 		w.Points = nil
+	}
+	if other.ID != 0 {
+		w.Pulse = names.short(other)
+		pulse, err := q.pulseOf(other.ID, w.Start, w.End)
+		if err != nil {
+			return w, false, err
+		}
+		w.Points = append(w.Points, pulse...)
 	}
 	w.Points = slices.DeleteFunc(w.Points, func(p moment) bool { return p.T == nil || *p.T < 0 })
 	slices.SortStableFunc(w.Points, func(a, b moment) int { return cmp.Compare(*a.T, *b.T) })
@@ -518,6 +550,22 @@ func (q query) workout(id int64) (w workout, ok bool, err error) {
 		w.Zones, w.MaxHR = z.Minutes, z.Max
 	}
 	return w, true, nil
+}
+
+// pulseOf returns what a source measured between two times.
+func (q query) pulseOf(source int64, from, to time.Time) ([]moment, error) {
+	rows, _ := q.tx.Query(q.ctx, insights.PulseReadings, from, to)
+	var out []moment
+	var id int64
+	var at, rate float64
+	_, err := pgx.ForEachRow(rows, []any{&id, &at, &rate}, func() error {
+		if id == source {
+			t, hr := at, rate
+			out = append(out, moment{T: &t, HR: &hr})
+		}
+		return nil
+	})
+	return out, err
 }
 
 // problems returns what stops new data from arriving, in short sentences.

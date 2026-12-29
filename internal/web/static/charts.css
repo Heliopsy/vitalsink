@@ -110,6 +110,8 @@ a.tile:hover { box-shadow: var(--shade), 0 0 0 2px color-mix(in srgb, var(--hue)
 .periods a { flex: 1; display: grid; place-items: center; min-height: 2.4rem; padding: 0 .4rem; border-radius: 2rem; color: var(--soft); text-decoration: none; font-size: .85rem; font-weight: 500; white-space: nowrap; }
 .periods a:hover { color: var(--text); }
 .periods a[aria-current] { background: light-dark(var(--card), #3b4252); color: var(--text); box-shadow: var(--shade); font-weight: 600; }
+.steps-by { max-width: 21rem; }
+.steps-by span { align-self: center; padding: 0 .7rem; color: var(--soft); font-size: .85rem; white-space: nowrap; }
 .moves { position: relative; flex-wrap: wrap; }
 .own summary { display: inline-flex; align-items: center; gap: .5rem; min-height: 2.5rem; padding: 0 1rem; border-radius: 2rem; background: var(--card); box-shadow: var(--shade); font-size: .85rem; font-weight: 500; white-space: nowrap; cursor: pointer; list-style: none; }
 .own summary::-webkit-details-marker { display: none; }

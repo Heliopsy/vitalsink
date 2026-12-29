@@ -98,7 +98,7 @@ func (p *pictures) start(ctx context.Context, tenant string) (end func(), err er
 // The addresses
 
 // shareWhat are the values of an address that say what is shared. The rest are the options.
-var shareWhat = []string{"of", "what", "id", "day", "days", "from", "to"}
+var shareWhat = []string{"of", "what", "id", "day", "days", "from", "to", "by"}
 
 func shareAddress(of, what string, form url.Values) string {
 	q := url.Values{"of": {of}}

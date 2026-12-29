@@ -117,6 +117,7 @@ The job `insights` runs every 5 minutes, separately from the summaries. New data
 
 - Results are split by month. A month is calculated again only when the hash of its input or the formula version has changed.
 - Each workout curve is read once and stored as seconds per heart rate.
+- A workout without a curve gets the heart rate that another source measured at the same time, if that covers at least half of it. It is calculated again when more readings of that time arrive. Of several sources, the first one in the order for the heart rate counts.
 - Two copies of the service take turns per tenant. Summaries, sessions and readings are only read.
 
 Measured on a laptop with 34 metrics every day, a night with stages every day and a workout every 42 hours with a value per second:

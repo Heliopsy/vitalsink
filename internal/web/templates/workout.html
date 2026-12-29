@@ -8,5 +8,5 @@
 <ul class="zones">{{range .Zones}}<li><span>{{.Name}} <span class="hint">{{.Range}}</span></span><span>{{.Time}}</span><svg width="100%" height="8" aria-hidden="true"><rect class="track" width="100%" height="8" rx="2"/><rect class="s1" width="{{.Width}}" height="8" rx="2"/></svg></li>{{end}}</ul>
 <p class="hint below">Calculated from your maximum pulse of {{.MaxHR}} bpm.</p></section>{{end}}
 {{range .Charts}}{{template "chart" .}}{{end}}</div>{{end}}
-<p class="hint">{{if not .HasPulse}}{{.Device}} sent no pulse curve for this workout. {{end}}Recorded by {{.Device}}</p>
+<p class="hint">Recorded by {{.Device}}{{if .PulseFrom}}. It sent no pulse curve, so the pulse is what {{.PulseFrom}} measured at the same time{{else if not .HasPulse}}. {{.Device}} sent no pulse curve for this workout, and no other device measured your pulse for at least half of it{{end}}.</p>
 {{end}}{{end}}

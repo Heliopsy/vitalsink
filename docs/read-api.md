@@ -192,6 +192,7 @@ All sessions of all sources, ordered by start. If several sources recorded the s
 }
 ```
 
+- A workout without a heart rate curve can show the pulse of another device in the web app. Here it has only what its own source sent.
 - `totals` holds what the source gave, see [session details](data-model.md#session-details). Units are in the name: `_m` metres, `_s` seconds, `_kcal`, `_hr` beats per minute.
 - `stage_minutes` are the minutes per sleep stage, for nights only.
 - With `include=curve`, a workout has `curve`, the points as stored ([fields and units](data-model.md#session-details)), and a night has `stages`: `[{"stage": "deep", "start": "...", "end": "..."}]`. Curves can include the route.
