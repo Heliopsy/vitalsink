@@ -37,8 +37,10 @@ func (a *app) settingRoutes() {
 	})
 	a.page("POST /settings/nickname", a.changeNickname)
 	a.page("POST /settings/region", a.changeRegion)
+	a.page("POST /settings/theme", a.changeTheme)
 	a.page("POST /settings/password", a.changePassword)
 	a.page("POST /settings/sources", a.moveSource)
+	a.page("POST /settings/first", a.chooseFirst)
 	a.page("POST /settings/insights", a.changeInsights)
 	a.page("GET /settings/retention", func(w http.ResponseWriter, r *http.Request, v visitor) error {
 		q := r.URL.Query()
@@ -117,7 +119,7 @@ var settingNotices = map[string]string{
 	"region":      "Your region and format are saved.",
 	"zone":        "Your time zone is changed. Past days are calculated again, which takes some minutes.",
 	"password":    "Your password is changed. Everywhere else you are signed out.",
-	"sources":     "The order of sources is changed.",
+	"sources":     "Your choice of source is saved.",
 	"insights":    "Your insight settings are saved. New results follow within a few minutes.",
 	"retention":   "Your choice is saved.",
 	"job":         "The job is started, unless it runs already. Reload this page to see when it last worked.",
@@ -146,7 +148,7 @@ func (a *app) settingsPage(w http.ResponseWriter, r *http.Request, v visitor, st
 		if err != nil {
 			return err
 		}
-		if p.Metrics, err = metricsWithChoice(ctx, tx, v, r.URL.Query().Get("metric")); err != nil {
+		if p.Metrics, err = metricsWithChoice(ctx, tx, v.Name, "", r.URL.Query().Get("metric")); err != nil {
 			return err
 		}
 		s, err := insights.Show(ctx, tx, v.Name)
@@ -401,11 +403,12 @@ func (a *app) changePassword(w http.ResponseWriter, r *http.Request, v visitor) 
 	return nil
 }
 
-// metricsWithChoice lists the metrics that more than one source measured.
-func metricsWithChoice(ctx context.Context, tx pgx.Tx, v visitor, open string) ([]metricChoice, error) {
+// metricsWithChoice lists the metrics that more than one source measured. metric limits it to
+// one, open is the one that the person is changing.
+func metricsWithChoice(ctx context.Context, tx pgx.Tx, person, metric, open string) ([]metricChoice, error) {
 	rows, err := tx.Query(ctx, `SELECT m.name, array_agg(s.id) FROM metric m JOIN source s ON EXISTS (
 			SELECT FROM summary y WHERE y.tenant_id = s.tenant_id AND y.metric_id = m.id AND y.source_id = s.id)
-		GROUP BY m.name HAVING count(*) > 1 ORDER BY m.name`)
+		WHERE $1 IN ('', m.name) GROUP BY m.name HAVING count(*) > 1 ORDER BY m.name`, metric)
 	if err != nil {
 		return nil, err
 	}
@@ -423,7 +426,7 @@ func metricsWithChoice(ctx context.Context, tx pgx.Tx, v visitor, open string) (
 	}
 	var list []metricChoice
 	for _, f := range metrics {
-		order, err := summary.Order(ctx, tx, v.Name, f.Metric)
+		order, err := summary.Order(ctx, tx, person, f.Metric)
 		if err != nil {
 			return nil, err
 		}
@@ -514,13 +517,59 @@ func (p phoneNames) short(s summary.Source) string {
 	return p.title(s)
 }
 
+// chooseFirst decides which source is shown when it has data. The others fill the other days
+// in the order that they had.
+func (a *app) chooseFirst(w http.ResponseWriter, r *http.Request, v visitor) error {
+	ctx, metric, first := r.Context(), r.PostFormValue("metric"), r.PostFormValue("first")
+	source, err := strconv.ParseInt(first, 10, 64)
+	if err != nil && first != "auto" {
+		return a.settingsPage(w, r, v, http.StatusUnprocessableEntity, "Choose a source from the list.")
+	}
+	known := true
+	err = a.in(ctx, v, func(tx pgx.Tx) error {
+		if err := tx.QueryRow(ctx, "SELECT EXISTS (SELECT FROM metric WHERE name = $1)", metric).Scan(&known); err != nil || !known {
+			return err
+		}
+		if first == "auto" {
+			return summary.SetOrder(ctx, tx, v.Name, metric, nil)
+		}
+		order, err := summary.Order(ctx, tx, v.Name, metric)
+		if err != nil {
+			return err
+		}
+		if known = slices.ContainsFunc(order, func(s summary.Source) bool { return s.ID == source }); !known {
+			return nil
+		}
+		// Only what the person ordered gets a place. The normal order goes on for the rest, also
+		// for sources that come later.
+		ids := []int64{source}
+		for _, s := range order {
+			if s.Rank != nil && s.ID != source {
+				ids = append(ids, s.ID)
+			}
+		}
+		return summary.SetOrder(ctx, tx, v.Name, metric, ids)
+	})
+	if err != nil {
+		return err
+	}
+	if !known {
+		return a.settingsPage(w, r, v, http.StatusNotFound, "This source does not exist.")
+	}
+	to := "/settings?done=sources&metric=" + url.QueryEscape(metric) + "#" + url.PathEscape(metric)
+	if from := a.back(r, to); strings.HasPrefix(from, comparePath) {
+		to = from
+	}
+	http.Redirect(w, r, to, http.StatusSeeOther) //nolint:gosec // back allows only our own pages
+	return nil
+}
+
 // moveSource puts one source directly before another. Naming both makes it safe to repeat.
 func (a *app) moveSource(w http.ResponseWriter, r *http.Request, v visitor) error {
 	ctx, metric := r.Context(), r.PostFormValue("metric")
 	source, err1 := strconv.ParseInt(r.PostFormValue("source"), 10, 64)
 	before, err2 := strconv.ParseInt(r.PostFormValue("before"), 10, 64)
-	reset := r.PostFormValue("reset") != ""
-	if !reset && (errors.Join(err1, err2) != nil || source == before) {
+	if errors.Join(err1, err2) != nil || source == before {
 		return a.settingsPage(w, r, v, http.StatusUnprocessableEntity, "Choose a source from the list.")
 	}
 	known := true
@@ -528,9 +577,6 @@ func (a *app) moveSource(w http.ResponseWriter, r *http.Request, v visitor) erro
 		// The table of metrics belongs to everybody, so this tells nothing about others.
 		if err := tx.QueryRow(ctx, "SELECT EXISTS (SELECT FROM metric WHERE name = $1)", metric).Scan(&known); err != nil || !known {
 			return err
-		}
-		if reset {
-			return summary.SetOrder(ctx, tx, v.Name, metric, nil)
 		}
 		order, err := summary.Order(ctx, tx, v.Name, metric)
 		if err != nil {

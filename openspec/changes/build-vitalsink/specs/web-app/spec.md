@@ -267,6 +267,32 @@ Each person SHALL be able to choose, for themselves only, how dates and times ar
 - **WHEN** a change or difference of a temperature is shown in Fahrenheit
 - **THEN** only its size is converted, without the 32 degrees between the two scales
 
+### Requirement: Light or dark
+Each person SHALL be able to choose light pages, dark pages or the setting of their device, from every page. The choice SHALL count for that person on every device on which they sign in.
+
+#### Scenario: Nothing chosen
+- **WHEN** a person has never chosen
+- **THEN** the pages follow the device
+
+#### Scenario: Dark chosen on a light device
+- **WHEN** a person chooses dark
+- **THEN** they stay on the page they were on, and all their pages are dark until they choose something else
+
+### Requirement: Which source to show
+Each person SHALL be able to choose, for every metric that more than one of their sources measured, which source the pages, insights and dashboards show, in one step from the settings and from the comparison. On a day without data of the chosen source, the next one in the order SHALL be shown.
+
+#### Scenario: One device per metric
+- **WHEN** a person chooses one watch for steps and another one for sleep
+- **THEN** each metric shows its own watch, and other metrics do not change
+
+#### Scenario: The chosen one has a gap
+- **WHEN** the chosen source has no data for a day and another one has
+- **THEN** the value of the other one is shown for that day
+
+#### Scenario: Back to automatic
+- **WHEN** a person chooses Automatic
+- **THEN** the normal order counts again, also for sources that come later
+
 ### Requirement: Change the time zone
 Each person SHALL be able to change their own time zone. The page SHALL say before saving what happens to past days. Days, figures and insights SHALL then be calculated again for the new zone. Readings that brought their own local time SHALL keep their day.
 

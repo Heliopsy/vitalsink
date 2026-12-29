@@ -64,6 +64,7 @@ type visitor struct {
 	TenantID, Name, TimeZone string
 	Admin                    bool
 	Nickname                 string // empty for none. Never for finding out who somebody is
+	Theme                    string // auto, light or dark
 
 	show    region
 	session []byte

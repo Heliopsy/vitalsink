@@ -6,8 +6,9 @@
 <div class="book">
 <nav class="contents" aria-label="On this page"><ul>
 <li><a href="#nickname">Nickname</a></li>
+<li><a href="#look">Light or dark</a></li>
 <li><a href="#region">Region and format</a></li>
-<li><a href="#sources">Which source counts</a></li>
+<li><a href="#sources">Which device to show</a></li>
 <li><a href="#insights">Insights</a></li>
 <li><a href="#download">Download your data</a></li>
 <li><a href="#apps">Connected apps</a></li>
@@ -24,6 +25,12 @@
 <p class="hint" id="nickname-hint">Any language, also emoji. Empty shows your user name again. You still sign in as {{$.Visitor.Name}}, and administrators see only that name.</p></div>
 <div><button>Save nickname</button></div>
 </form>
+</section>
+
+<section class="chapter" aria-labelledby="look">
+<h2 id="look">Light or dark</h2>
+<p>Auto follows your device. Your choice counts wherever you sign in.</p>
+{{template "theme" $.Visitor}}
 </section>
 
 <section class="chapter" aria-labelledby="region">
@@ -43,15 +50,16 @@
 </section>
 
 <section class="chapter" aria-labelledby="sources">
-<h2 id="sources">Which source counts</h2>
-{{if .Metrics}}<p>These values come from more than one source. For each day, the first one in the list that has data is shown. Nothing is added up twice, and nothing is deleted. <a href="/compare">See the sources side by side</a></p>
+<h2 id="sources">Which device to show</h2>
+{{if .Metrics}}<p>These values come from more than one source. Choose for each value which one to show. On days on which it has no data, the next one steps in. Nothing is added up twice, and nothing is deleted. <a href="/compare">See the sources side by side</a></p>
 {{range .Metrics}}{{$metric := .Metric}}{{$title := .Title}}<details class="metric" id="{{.Metric}}"{{if .Open}} open{{end}}><summary>{{.Title}} <span class="hint">{{(index .Sources 0).Name}}</span></summary>
+{{template "first" .}}
+<p class="hint">If it has no data for a day, the next one in this order is shown:</p>
 <ol class="order">{{range .Sources}}
 <li><span>{{.Name}}</span>
 {{if .Previous}}<form method="post" action="/settings/sources"><input type="hidden" name="metric" value="{{$metric}}"><input type="hidden" name="source" value="{{.ID}}"><input type="hidden" name="before" value="{{.Previous}}"><button class="quiet" aria-label="Move {{.Name}} up for {{$title}}">Up</button></form>{{end}}
 {{if .Next}}<form method="post" action="/settings/sources"><input type="hidden" name="metric" value="{{$metric}}"><input type="hidden" name="source" value="{{.Next}}"><input type="hidden" name="before" value="{{.ID}}"><button class="quiet" aria-label="Move {{.Name}} down for {{$title}}">Down</button></form>{{end}}
 </li>{{end}}</ol>
-{{if .Changed}}<form method="post" action="/settings/sources"><input type="hidden" name="metric" value="{{.Metric}}"><button class="quiet" name="reset" value="yes">Back to the normal order</button></form>{{end}}
 </details>{{end}}
 {{else}}<p>So far no value comes from more than one source, so there is nothing to choose.</p>{{end}}
 </section>

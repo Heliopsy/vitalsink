@@ -1,11 +1,17 @@
+{{define "first"}}<form method="post" action="/settings/first" class="first"><input type="hidden" name="metric" value="{{.Metric}}">
+<label class="field">Show {{.Title}} from <select name="first"><option value="auto"{{if not .Changed}} selected{{end}}>Automatic</option>{{$changed := .Changed}}{{range $i, $s := .Sources}}<option value="{{.ID}}"{{if and $changed (eq $i 0)}} selected{{end}}>{{.Name}}</option>{{end}}</select></label>
+<button>Save</button></form>{{end}}
+
+{{define "theme"}}<form method="post" action="/settings/theme" class="theme" role="group" aria-label="Light or dark">{{range .Themes}}<button name="theme" value="{{.Value}}" aria-pressed="{{.On}}">{{.Text}}</button>{{end}}</form>{{end}}
+
 {{define "layout"}}<!doctype html>
-<html lang="en">
+<html lang="en"{{$theme := ""}}{{with .Visitor}}{{if ne .Theme "auto"}}{{$theme = .Theme}} data-theme="{{.Theme}}"{{end}}{{end}}>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="color-scheme" content="light dark">
-<meta name="theme-color" content="#f2f3f7" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0e1015" media="(prefers-color-scheme: dark)">
+<meta name="color-scheme" content="{{or $theme "light dark"}}">
+{{if $theme}}<meta name="theme-color" content="{{if eq $theme "dark"}}#0e1015{{else}}#f2f3f7{{end}}">{{else}}<meta name="theme-color" content="#f2f3f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e1015" media="(prefers-color-scheme: dark)">{{end}}
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="vitalsink">
 <meta name="format-detection" content="telephone=no">
@@ -26,6 +32,7 @@
 <nav class="tabs" aria-label="Main">{{range $i, $l := .Links $.Keep}}{{if lt $i 5}}<a href="{{.Address}}"{{if or (eq .Page $.Page) (and (eq .Page "activity") (eq $.Page "workout"))}} aria-current="page"{{end}}>{{template "icon" .Page}}<span>{{.Text}}</span></a>{{end}}{{end}}</nav>
 <details class="menu"><summary aria-label="Account of {{.Shown}}"><span class="initial" aria-hidden="true">{{.Initial}}</span><bdi class="who">{{.Shown}}</bdi></summary>
 <div><nav aria-label="Manage">{{range $i, $l := .Links $.Keep}}{{if ge $i 5}}<a href="{{.Address}}"{{if eq .Page $.Page}} aria-current="page"{{end}}>{{template "icon" .Page}}{{.Text}}</a>{{end}}{{end}}</nav>
+{{template "theme" .}}
 <form method="post" action="/logout"><button>{{template "icon" "out"}}Sign out</button></form></div></details>
 </header>{{end}}
 <main id="main">

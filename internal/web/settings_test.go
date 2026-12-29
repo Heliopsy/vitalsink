@@ -97,7 +97,7 @@ func TestOrderOfSources(t *testing.T) {
 	bens, _ := s.measured(t, "ben")
 	body := anna.get("/settings").Body
 	contains(t, body, `id="steps"`, "anna-watch", "anna-phone")
-	if strings.Contains(body, `id="weight"`) || strings.Contains(body, "ben-") || strings.Contains(body, "normal order") {
+	if strings.Contains(body, `id="weight"`) || strings.Contains(body, "ben-") {
 		t.Error("more than the metrics with a choice")
 	}
 	const best = "SELECT device FROM source_priority p JOIN source s ON s.id = p.source_id AND s.tenant_id = p.tenant_id WHERE rank = 1"
@@ -109,7 +109,6 @@ func TestOrderOfSources(t *testing.T) {
 		}
 		s.want(t, "anna-phone", best)
 	}
-	contains(t, anna.get("/settings").Body, "normal order")
 	for _, f := range []url.Values{
 		{"metric": {"steps"}, "source": {bens}, "before": {watch}},
 		{"metric": {"steps"}, "source": {watch}, "before": {bens}},
@@ -121,9 +120,9 @@ func TestOrderOfSources(t *testing.T) {
 			t.Errorf("%v: %d", f, r.Status)
 		}
 	}
-	ben.post("/settings/sources", url.Values{"metric": {"steps"}, "reset": {"yes"}})
+	ben.post("/settings/first", url.Values{"metric": {"steps"}, "first": {"auto"}})
 	s.want(t, "anna-phone", best)
-	anna.post("/settings/sources", url.Values{"metric": {"steps"}, "reset": {"yes"}})
+	anna.post("/settings/first", url.Values{"metric": {"steps"}, "first": {"auto"}})
 	s.want(t, "0", "SELECT count(*) FROM source_priority")
 }
 
@@ -230,6 +229,8 @@ func TestNoCommandLineTexts(t *testing.T) {
 	for path, forms := range map[string][]url.Values{
 		"/devices":           {{"adapter": {"generic"}, "label": {"\x01"}}, {"adapter": {"x"}}},
 		"/settings/sources":  {{"metric": {"x"}, "source": {"1"}, "before": {"2"}}, {"metric": {"steps"}, "source": {"1"}, "before": {"2"}}},
+		"/settings/first":    {{"metric": {"x"}, "first": {"auto"}}, {"metric": {"steps"}, "first": {"1"}}},
+		"/settings/theme":    {{"theme": {"x"}}},
 		"/settings/insights": {{"sleep": {"1"}}},
 		"/people":            {{"name": {"anna"}, "zone": {"UTC"}}, {"name": {"A B"}, "zone": {"UTC"}}, {"name": {"carl"}, "zone": {"Mars"}}},
 		"/people/password":   {{"name": {"nobody"}}, {"name": {"anna"}}},

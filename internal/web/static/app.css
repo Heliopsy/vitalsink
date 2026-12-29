@@ -29,6 +29,9 @@
   --round: 1.4rem;
   --gap: 1rem;
 }
+/* The choice of the person wins over the device. */
+[data-theme=light] { color-scheme: light; }
+[data-theme=dark] { color-scheme: dark; }
 * { box-sizing: border-box; }
 html { scroll-padding-top: 5.5rem; -webkit-text-size-adjust: 100%; }
 body { margin: 0; background: var(--ground); color: var(--text); font: 400 .9375rem/1.5 Inter, system-ui, sans-serif; font-feature-settings: "cv11"; overflow-wrap: anywhere; -webkit-tap-highlight-color: transparent; }
@@ -70,6 +73,16 @@ a:hover { text-decoration-thickness: 2px; }
 .menu .icon { color: var(--soft); }
 .menu form { margin-top: .4rem; padding-top: .4rem; border-top: 1px solid var(--line); }
 .menu button { background: none; border: 0; }
+/* Light or dark, in the menu and in the settings. */
+.theme { display: flex; width: 100%; max-width: 20rem; padding: .25rem; border-radius: 2rem; background: var(--well); }
+.menu .theme { margin-top: .4rem; padding: .25rem; border: 0; }
+.theme button, .menu .theme button { flex: 1; justify-content: center; width: auto; min-height: 2.5rem; padding: 0 .8rem; border: 0; border-radius: 2rem; background: none; color: var(--soft); font-size: .9rem; font-weight: 500; }
+.theme button:hover, .menu .theme button:hover { background: none; color: var(--text); }
+.theme button[aria-pressed=true], .menu .theme button[aria-pressed=true] { background: light-dark(var(--card), #3b4252); color: var(--text); box-shadow: var(--shade); font-weight: 600; }
+@media (forced-colors: active) { .theme button[aria-pressed=true] { outline: 2px solid; } }
+/* Which source to show, in the settings and beside the comparison. */
+.first { display: flex; flex-wrap: wrap; align-items: end; gap: .6rem; margin: .2rem 0 1rem; }
+.first .field { flex: 1 1 14rem; max-width: 24rem; }
 .who { max-width: 9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* The top of a page: its name, and one sentence that says what matters. */

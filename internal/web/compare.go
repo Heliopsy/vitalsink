@@ -46,6 +46,7 @@ type compareView struct {
 	First   string
 	Rows    []compared
 	Notes   []string
+	Choice  []metricChoice // which source the other pages show, for this metric
 }
 
 // compared is one source beside the first one.
@@ -112,6 +113,9 @@ func loadCompare(q query, person string, form url.Values) (d compareView, err er
 	}
 	p.Metric = name
 	d.Period, d.Title = p, compareTitle(name)
+	if d.Choice, err = metricsWithChoice(q.ctx, q.tx, person, name, ""); err != nil {
+		return d, err
+	}
 
 	list, err := q.perSource(person, name, p.first())
 	if err != nil {

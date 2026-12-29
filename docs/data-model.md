@@ -20,7 +20,7 @@
 | `workout_heart_rate` | Seconds per heart rate of each workout, read once from its curve |
 | `dirty_period` | Days per source and metric that need new summaries, one mark per storing transaction |
 | `metric_setting`, `source_priority` | Settings per tenant |
-| `region_setting` | How a person reads dates, times, weeks and units in the web app. No row means the defaults. Stored values stay metric |
+| `region_setting` | How a person reads dates, times, weeks and units in the web app, and light or dark pages. No row means the defaults. Stored values stay metric |
 | `nickname` | What a person is called on their own pages and shared pictures. No row means the user name |
 | `combined_day`, `combined_hour` | Views that show one source |
 | `retention` | How many days a tenant keeps originals and readings. No row means forever |

@@ -83,12 +83,13 @@ A device that is connected in two ways is two sources here, for example `health_
 ## Settings
 
 - **Nickname:** shown on your own pages instead of your user name, and on pictures if you tick it. Up to 40 characters in any language, also emoji. You still sign in with the user name, and administrators and commands see only that one.
+- **Light or dark:** Auto follows your device. It is also in the menu under your name. The sign-in page always follows the device.
 - **Region and format:** only for you. Without a choice, dates look like 28 Dec 2026, the clock has 24 hours, weeks start on Monday and values are metric.
   - **Units:** US units are lb, miles, mph, ft and °F. Everything else, such as drinks in litres, stays the same. The database, exports and Grafana stay metric.
   - **First day of the week** changes the calendar and the weeks in the charts of a long period. The training load is stored per week from Monday to Sunday and stays so.
   - **Time zone:** decides when a day begins. After a change, all past days and insights are calculated again within some minutes. Readings that brought their own local time keep their day. See [changing a time zone](operating.md#changing-a-time-zone).
 - **Password:** at least 12 characters. All other sessions end.
-- **Which source counts:** for values that more than one source measured. The first source in the list that has data for a day is shown. The others stay stored.
+- **Which device to show:** for each value that more than one source measured, for example steps from one watch and sleep from another. On a day on which it has no data, the next one in the list is shown. The others stay stored. You can also choose it on the **Compare** page. Automatic means the normal order.
 - **Insights:** turn each one on or off, set the sleep target and the maximum heart rate, see [Insights](insights.md).
 - **Download your data:** one ZIP file with all your health data. `README.txt` in it explains the files, units and times.
   - **For a spreadsheet:** `daily-summaries.csv`, `readings.csv`, `sleep.csv` and `workouts.csv`, without what a device deleted or corrected. A name that starts like a formula gets a `'` in front.
