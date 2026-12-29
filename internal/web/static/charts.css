@@ -349,3 +349,62 @@ dd { margin: 0; font-weight: 600; }
   .hours text:nth-child(even) { display: none; }
   .lanes { gap: .3rem .6rem; }
 }
+
+/* Routes. Five steps of one colour, from pale to strong. */
+.way-card { display: grid; gap: .9rem; }
+.way-card header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem; }
+.way-card .pick a { background: var(--well); box-shadow: none; }
+.way-card .pick a[aria-current] { background: var(--accent); }
+.ground { position: relative; background: var(--well); border-radius: 1rem; overflow: hidden; }
+.ground svg { --dot: 1; display: block; width: 100%; height: auto; max-height: min(78vh, 42rem); }
+.way { fill: none; stroke: var(--ink, var(--hue)); stroke-width: 3.5px; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.w0 { --ink: var(--soft); }
+.w1 { --ink: color-mix(in oklab, var(--hue) 38%, var(--well)); }
+.w2 { --ink: color-mix(in oklab, var(--hue) 62%, var(--well)); }
+.w3 { --ink: var(--hue); }
+.w4 { --ink: color-mix(in oklab, var(--hue) 72%, var(--text)); }
+.w5 { --ink: color-mix(in oklab, var(--hue) 42%, var(--text)); }
+.end { r: calc(7px * var(--dot)); stroke: var(--card); stroke-width: 2.5px; vector-effect: non-scaling-stroke; }
+.end.start { r: calc(11px * var(--dot)); }
+.end.start, .key.start { fill: var(--good); background: var(--good); }
+.end.finish, .key.finish { fill: var(--text); background: var(--text); }
+.ruler path { fill: none; stroke: var(--soft); stroke-width: 2px; vector-effect: non-scaling-stroke; }
+.ruler text { fill: var(--soft); font-size: 20px; }
+.swatches { display: inline-flex; margin: 0 .5rem; border-radius: .3rem; overflow: hidden; vertical-align: middle; }
+.swatches i { width: 1.1rem; height: .6rem; background: var(--ink); }
+.map .way { stroke-width: 2.5px; }
+.map .touch { fill: none; stroke: #0000; stroke-width: 14px; vector-effect: non-scaling-stroke; }
+.map a:hover .way, .map a.this .way { stroke-width: 5px; --ink: var(--text); }
+.map a.later { display: none; }
+.map svg { touch-action: pan-y; user-select: none; }
+.map svg.near { touch-action: none; cursor: grab; }
+.city circle { fill: var(--soft); r: calc(3px * var(--dot)); }
+.city { pointer-events: none; }
+.city text { fill: var(--text); font-weight: 600; font-size: calc(12px * var(--dot)); paint-order: stroke; stroke: var(--well); stroke-width: 3px; vector-effect: non-scaling-stroke; }
+.scale { position: absolute; left: 1rem; bottom: .8rem; min-width: 1rem; padding-bottom: .1rem; border: solid var(--soft); border-width: 0 1.5px 1.5px; color: var(--soft); font-size: .75rem; text-align: center; white-space: nowrap; pointer-events: none; }
+.zoom { position: absolute; right: .7rem; top: .7rem; display: grid; gap: .35rem; }
+.zoom button { width: 2.75rem; min-height: 2.75rem; padding: 0; border: 1px solid var(--line); border-radius: .8rem; background: var(--card); color: var(--text); font-size: 1.15rem; }
+.timeline { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1rem; }
+.timeline[hidden] { display: none; }
+.timeline input { flex: 1 1 12rem; min-width: 0; min-height: 2.75rem; padding: 0; accent-color: var(--hue); }
+.timeline .play { min-width: 5.5rem; }
+.timeline output { font-weight: 600; min-width: 12rem; font-variant-numeric: tabular-nums; }
+
+/* All time */
+.ever { grid-template-columns: repeat(auto-fit, minmax(8.2rem, 1fr)); gap: 1.4rem 1rem; }
+.facts.ever dd.hint { font-size: .8rem; font-weight: 400; letter-spacing: 0; }
+.records { list-style: none; margin: 0; padding: 0; display: grid; gap: 1.1rem 1.5rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15.5rem), 1fr)); }
+.records li { display: flex; gap: .8rem; min-width: 0; }
+.records .icon { color: var(--hue-text); margin-top: .15rem; }
+.records .what { display: grid; min-width: 0; }
+.records a { font-weight: 400; color: var(--soft); }
+.records b { font-size: 1.25rem; letter-spacing: -.02em; }
+.sums { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.sums th, .sums td { padding: .55rem .8rem .55rem 0; text-align: right; white-space: nowrap; border-top: 1px solid var(--line); }
+.sums th:first-child { text-align: left; }
+.sums thead th { border-top: 0; color: var(--soft); font-size: .8rem; font-weight: 500; }
+@media (max-width: 40rem) {
+  /* Before the script has measured the screen, or without it. */
+  .ground svg { --dot: 2.6; }
+  .ruler text { font-size: 34px; }
+}

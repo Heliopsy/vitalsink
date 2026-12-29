@@ -67,6 +67,25 @@ The first line says whether something needs attention. Below it is each phone, s
 - **Read again** tries a failed message once more, which helps after an update. **Read all again** hands all of them to a background job. Nothing is stored twice.
 - Originals that you chose to delete are gone from the history too. Fetches that brought nothing are listed for 90 days.
 
+## Map
+
+**Map**, in the menu behind your name and on **Activity**, shows the routes of all workouts that were recorded with GPS.
+
+- **Area and year:** routes far apart are on maps of their own, named after the nearest city. The numbers say how many routes there are.
+- **Timeline:** **Play** adds the routes month by month, and the slider goes to any month. Darker lines are newer, in dark mode lighter ones.
+- **Zoom** with the buttons, two fingers, or Ctrl and the mouse wheel. A click on a route opens its workout, whose page has the same route coloured by speed or pulse.
+- **No streets:** they would have to come from a map server, which would then know where you were. The names of cities are part of vitalsink.
+- **Missing routes:** some sources send none. On Android, allow **exercise routes** for HealthLog Sync in Health Connect.
+- Unlike a [shared picture](#share-a-picture), these pages show where a route begins and ends. Only you can open them.
+
+## All time
+
+**All time**, next to it, has sums, records with their day, milestones, and a table for each year and each sport.
+
+- Each day and each workout counts once, also with several devices. It is the source that the other pages show.
+- Days without data are missing from the sums. A wrong value of a device can be a record: the link leads to its day.
+- **Heartbeats** are an estimate: the average pulse of each day with a pulse, times its minutes. **Mount Everest** counts 3 m for a floor.
+
 ## Compare devices
 
 **Compare**, in the menu behind your name, is for people with more than one device, for example a Garmin and a Samsung watch, or an iPhone and an Android phone. It lists every value that more than one source measured.

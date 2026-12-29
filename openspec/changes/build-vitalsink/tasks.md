@@ -87,6 +87,7 @@ After the first phone works.
 - [x] 8.29 Give Home Assistant its own steps under Connect something
 - [x] 8.30 Let people list the workouts of one sport
 - [x] 8.31 Ask Garmin for the pulse of days that it put away
+- [x] 8.32 Show the route of a workout, a map of all routes with a timeline, and all-time figures
 
 ## 9. Insights
 

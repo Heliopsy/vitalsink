@@ -1,6 +1,7 @@
 {{define "head"}}{{template "health-head"}}{{end}}
 {{define "content"}}{{template "lead" .}}{{with .Data}}
-{{if .Any}}{{template "periods" .Period}}{{end}}
+{{if .Any}}<nav class="pick" aria-label="More about your activity"><a href="/all-time">{{template "icon" "ever"}}All-time stats</a><a href="/map">{{template "icon" "map"}}Map of your routes</a></nav>
+{{template "periods" .Period}}{{end}}
 {{with .Calendar}}<section class="card hero training{{if .Large}} beside{{end}} c-activity">
 <header><h2>Training days</h2><p class="figure"><span class="value">{{.Headline.Value}}</span> <span class="hint">{{.Headline.Text}}</span></p>
 <ul class="legend sizes"><li><i class="day-mark long"></i>1 hour or more</li><li><i class="day-mark middle"></i>30 to 59 min</li><li><i class="day-mark short"></i>Shorter</li><li><i class="day-mark rest"></i>No training</li><li><i class="day-mark off"></i>No data</li></ul></header>

@@ -1,0 +1,15 @@
+{{define "head"}}{{template "health-head"}}{{end}}
+{{define "record"}}<li>{{template "icon" .Icon}}<div class="what">{{with .Name}}<span>{{.}}</span>{{end}}<b>{{.Value}}{{with .Unit}} <span class="unit">{{.}}</span>{{end}}</b><a class="hint" href="{{.Address}}">{{.When}}</a></div></li>{{end}}
+{{define "sums"}}{{if .Rows}}<section class="block"><h2>{{.Title}}</h2><div class="scroll" tabindex="0" role="region" aria-label="{{.Title}}"><table class="sums">
+<thead><tr><th scope="col">{{.First}}</th>{{range .Columns}}<th scope="col">{{.}}</th>{{end}}</tr></thead>
+<tbody>{{range .Rows}}<tr><th scope="row">{{.Name}}</th>{{range .Cells}}<td>{{.}}</td>{{end}}</tr>{{end}}</tbody></table></div></section>{{end}}{{end}}
+{{define "content"}}<header class="opening c-activity"><h1>{{template "icon" "ever"}}All time</h1>{{with .Data.Say}}<p class="say">{{.}}</p>{{end}}{{with .Data.Since}}<p class="hint">Since {{.}}</p>{{end}}</header>
+{{with .Data}}{{if .Any}}
+<dl class="facts ever">{{range .Facts}}<div><dt>{{.Name}}</dt><dd>{{.Value}}{{with .Unit}} <span class="unit">{{.}}</span>{{end}}</dd><dd class="hint">{{.Text}}</dd></div>{{end}}</dl>
+{{with .Records}}<section class="block c-activity"><h2>Records</h2><ul class="records">{{range .}}{{template "record" .}}{{end}}</ul></section>{{end}}
+{{if or .Milestones .Next}}<section class="block c-activity"><h2>Milestones</h2>{{with .Next}}<p class="hint">Next: {{range $i, $n := .}}{{if $i}}, {{end}}{{$n}}{{end}}.</p>{{end}}
+{{with .Milestones}}<ul class="records">{{range .}}{{template "record" .}}{{end}}</ul>{{end}}</section>{{end}}
+{{template "sums" .Years}}
+{{template "sums" .Sports}}
+<p class="hint">Each day and workout counts once, also if several devices recorded it. Days without data are missing from the sums, so the real numbers are higher.</p>
+{{else}}{{template "nothing-yet"}}{{end}}{{end}}{{end}}

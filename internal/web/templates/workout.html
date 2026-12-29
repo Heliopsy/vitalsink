@@ -4,6 +4,14 @@
 <p class="hint"><a href="{{.Day}}">{{.When}}</a></p></div>{{with .Share}}<a class="button quiet" href="{{.Address}}">{{template "icon" "share"}}Share</a>{{end}}</header>
 <dl class="facts">{{range .Figures}}<div><dt>{{.Text}}</dt><dd>{{.Value}}{{with .Unit}} <span class="unit">{{.}}</span>{{end}}</dd></div>{{end}}</dl>
 {{with .Main}}<div class="card hero">{{template "chart" .}}</div>{{end}}
+{{with .Track}}<section class="card way-card c-{{.Hue}}" id="route"><header><h2>Route</h2>
+{{with .Choices}}<nav class="pick" aria-label="Colour of the route">{{range .}}<a href="{{.Address}}"{{if .On}} aria-current="true"{{end}}>{{.Text}}</a>{{end}}</nav>{{end}}</header>
+<div class="ground"><svg viewBox="0 0 {{.Width}} {{.Height}}" role="img" aria-label="Shape of the route, north is up">
+{{range .Lines}}<path class="way {{.Class}}" d="{{.D}}"/>{{end}}
+<circle class="end start" cx="{{.Start.X}}" cy="{{.Start.Y}}"/><circle class="end finish" cx="{{.Finish.X}}" cy="{{.Finish.Y}}"/>
+{{with .Ruler}}<g class="ruler"><path d="M24 24v8h{{.End}}v-8"/><text x="24" y="56">{{.Text}}</text></g>{{end}}</svg></div>
+<ul class="legend"><li><span class="key start"></span>Start</li><li><span class="key finish"></span>Finish</li>{{if .By}}<li>{{.By}}: {{.Low}}<span class="swatches" aria-hidden="true">{{range .Swatches}}<i class="{{.}}"></i>{{end}}</span>{{.High}}</li>{{end}}</ul>
+<p class="hint">Drawn on your own server, without a street map. <a href="/map">All routes on one map</a></p></section>{{end}}
 {{if or .Zones .Charts}}<div class="charts">{{if .Zones}}<section class="chart c-heart"><header><h2>Time in pulse zones</h2></header>
 <ul class="zones">{{range .Zones}}<li><span>{{.Name}} <span class="hint">{{.Range}}</span></span><span>{{.Time}}</span><svg width="100%" height="8" aria-hidden="true"><rect class="track" width="100%" height="8" rx="2"/><rect class="s1" width="{{.Width}}" height="8" rx="2"/></svg></li>{{end}}</ul>
 <p class="hint below">Calculated from your maximum pulse of {{.MaxHR}} bpm.</p></section>{{end}}

@@ -435,6 +435,12 @@ func (q query) stages(id int64) ([]stagePart, error) {
 // workouts returns those that started on the given days, newest first, without their totals:
 // these are stored together with the curve and slow to read.
 func (q query) workouts(from, to int) ([]session, error) {
+	all, err := q.recorded(from, to)
+	return once(all), err
+}
+
+// recorded returns what every device recorded, the one to show first.
+func (q query) recorded(from, to int) ([]session, error) {
 	const day = "local_day(s.start_at, s.offset_minutes, t.time_zone)"
 	rows, _ := q.tx.Query(q.ctx, `SELECT s.id, s.source_id, coalesce(s.activity, ''), `+day+` - $1::date, `+localTimes+`, s.start_at, s.end_at,
 			coalesce(cardinality(h.seconds), 0) > 0 AND h.source_id IS NULL AS curve
@@ -447,7 +453,7 @@ func (q query) workouts(from, to int) ([]session, error) {
 	if err == nil {
 		err = q.byPreference(all, "workout_duration", from, to)
 	}
-	return once(all), err
+	return all, err
 }
 
 func (q query) addTotals(list []session) error {
@@ -491,6 +497,8 @@ type moment struct {
 	HR    *float64 `json:"hr"`
 	Speed *float64 `json:"speed"`
 	Alt   *float64 `json:"alt"`
+	Lat   *float64 `json:"lat"`
+	Lon   *float64 `json:"lon"`
 }
 
 type workout struct {

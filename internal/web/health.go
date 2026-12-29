@@ -25,6 +25,8 @@ func (a *app) healthRoutes() {
 	a.healthPage("GET /activity", "Activity", "activity", activityPage)
 	a.healthPage("GET /body", "Body", "body", bodyPage)
 	a.page("GET /activity/{id}", a.workoutPage)
+	a.page("GET "+mapPath, a.mapPage)
+	a.page("GET "+everPath, a.everPage)
 }
 
 func (a *app) healthPage(pattern, title, page string, load func(query, url.Values) (any, error)) {
@@ -989,6 +991,7 @@ type workoutView struct {
 	MaxHR                    int
 	HasPulse                 bool
 	PulseFrom                string // another device that measured it
+	Track                    *trackView
 	Share                    *offer
 }
 
@@ -996,11 +999,15 @@ type zone struct{ Name, Range, Time, Width string }
 
 func (a *app) workoutPage(w http.ResponseWriter, r *http.Request, v visitor) error {
 	var found workout
+	var rest []place
 	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
 	ok := err == nil
 	if ok {
 		err := a.in(r.Context(), v, func(tx pgx.Tx) (err error) {
-			found, ok, err = newQuery(r.Context(), tx, v).workout(id)
+			q := newQuery(r.Context(), tx, v)
+			if found, ok, err = q.workout(id); err == nil && ok {
+				rest, err = q.places(id)
+			}
 			return err
 		})
 		if err != nil {
@@ -1011,6 +1018,7 @@ func (a *app) workoutPage(w http.ResponseWriter, r *http.Request, v visitor) err
 		return a.render(w, http.StatusNotFound, view{Title: "Not found", Page: "error", Visitor: &v, Error: "There is no such workout."})
 	}
 	d := found.view(v.show)
+	d.Track = found.track(v.show, r.URL.Query().Get("colour"), rest)
 	offerShare("workout", url.Values{"id": {r.PathValue("id")}}, &d)
 	d.Day = "/?day=" + found.From.Format(time.DateOnly)
 	return a.render(w, http.StatusOK, view{Title: d.Name, Page: "workout", Visitor: &v, Data: d})

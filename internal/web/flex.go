@@ -3,7 +3,6 @@ package web
 import (
 	"time"
 
-	"github.com/heliopsy/vitalsink/internal/insights"
 	"github.com/heliopsy/vitalsink/internal/picture"
 )
 
@@ -160,8 +159,8 @@ func (a *app) flexStreak(q query) (*shareable, error) {
 	if err != nil {
 		return nil, err
 	}
-	var target float64
-	if err := q.tx.QueryRow(q.ctx, "SELECT coalesce((SELECT sleep_target_minutes FROM insight_setting), $1::int)::float8", insights.DefaultSleepTarget).Scan(&target); err != nil {
+	target, err := q.sleepTarget()
+	if err != nil {
 		return nil, err
 	}
 	first, n := longestStreak(daily["sleep_duration"], from, target)

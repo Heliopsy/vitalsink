@@ -513,3 +513,40 @@ A picture SHALL hold nothing about the person or the server that its preview doe
 #### Scenario: Hidden information
 - **WHEN** somebody examines the file
 - **THEN** it has no text, time or program name in its metadata, and its file name says nothing about the person
+
+### Requirement: Route of a workout
+The page of a workout with a route SHALL draw it as a line with its start, its finish and a scale, coloured by speed or by pulse if these are known. Nothing about the route SHALL be sent to another server.
+
+#### Scenario: Choice of the colour
+- **WHEN** a workout has a route, speed and pulse
+- **THEN** the person can switch between both, and the legend names the lowest and highest value
+
+#### Scenario: No route
+- **WHEN** a workout has no route
+- **THEN** its page says nothing about one
+
+### Requirement: Map of all routes
+The system SHALL show the routes of all workouts on one map, grouped by area and limited to a year if chosen, each linked to its workout. A timeline SHALL show how they were added over time. The names of cities SHALL come from a list in the program, so that no other server learns where a person was.
+
+#### Scenario: Several cities
+- **WHEN** routes lie in two cities far apart
+- **THEN** the person can switch between the two, named after the nearest city
+
+#### Scenario: Two devices
+- **WHEN** two devices recorded the same walk
+- **THEN** it is on the map once
+
+#### Scenario: No script
+- **WHEN** the browser runs no scripts
+- **THEN** all routes of the choice are visible, and only the timeline control and the zoom are missing
+
+### Requirement: All-time figures
+The system SHALL show what a person has done since their first data: sums, records with their day, milestones, each sport and each year. Every day and workout SHALL count once, also with several devices. An estimate SHALL be marked as one.
+
+#### Scenario: Record
+- **WHEN** a day has the most steps of all days
+- **THEN** the page names the number and the day, with a link to it
+
+#### Scenario: Little data
+- **WHEN** a figure was never measured
+- **THEN** it is left out, not shown as zero
