@@ -96,6 +96,15 @@ The first line says whether something needs attention. Below it is each phone, s
 - **All-time records of this week** are those that still stand today.
 - **Share** makes the same picture as [My last 7 days](#share-a-picture), for the week that is shown.
 
+## Notes
+
+Write what was special about a day, such as "sick", "travel" or "new watch": **Add a note** on **Today** or on any other day, or **Notes** in the menu behind your name, which lists all of them.
+
+- A note is up to 80 characters long, about one day or several, also up to a year ahead. You can change or remove it at any time.
+- **Charts** have a short bar under these days. The text is beside the values when you point at the day, and in the table. A mark for a week or month shows the notes of all its days. The pulse of the last hours and the small charts on **Today** have no marks.
+- [Grafana](dashboards.md) marks the days too.
+- Only you see your notes. They are never on shared pictures. They are in your download, in `complete.jsonl`.
+
 ## Compare devices
 
 **Compare**, in the menu behind your name, is for people with more than one device, for example a Garmin and a Samsung watch, or an iPhone and an Android phone. It lists every value that more than one source measured.
@@ -107,7 +116,7 @@ The first line says whether something needs attention. Below it is each phone, s
 - **HRV** of an Apple Watch (SDNN) and of most other watches (RMSSD) are two different figures and are never compared.
 - The page does not say which device is right. Nobody can know that from the numbers alone.
 
-A device that is connected in two ways is two sources here, for example `health_connect` and `garmin`.
+A device that is connected in two ways is two sources here, for example "Garmin Connect, My phone" and "Garmin".
 
 ## Settings
 

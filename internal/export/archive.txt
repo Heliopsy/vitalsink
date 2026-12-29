@@ -30,8 +30,8 @@ Everything
 complete.jsonl       All your health data, for programs. One JSON object
                      per line with "kind" and "data". This includes hourly
                      figures, sleep stages, workout routes, insights, your
-                     devices, connected apps and settings, and values that
-                     were deleted or corrected ("deleted_at"). For each
+                     notes, devices, connected apps and settings, and values
+                     that were deleted or corrected ("deleted_at"). For each
                      original it says when it came and from which device. The
                      last line has the kind "end" and the number of lines
                      before it.

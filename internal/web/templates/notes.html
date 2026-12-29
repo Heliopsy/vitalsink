@@ -1,0 +1,15 @@
+{{define "head"}}<link rel="stylesheet" href="{{asset "settings.css"}}">{{end}}
+{{define "content"}}{{with .Data}}<header class="opening"><h1>Notes</h1>
+<p class="lead">What was special about a day, such as sick, travel or a new watch. The charts mark these days. Only you see your notes.</p></header>
+<section class="card"><h2>{{if .Form.ID}}Change this note{{else}}Add a note{{end}}</h2>
+<form method="post" action="/notes" class="note-form">{{with .Form.ID}}<input type="hidden" name="id" value="{{.}}">{{end}}
+<label class="field words">Note<input name="text" value="{{.Form.Text}}" maxlength="{{.Most}}" dir="auto" autocomplete="off" required></label>
+<label class="field">Day<input type="date" name="from" value="{{.Form.From}}" min="{{.Oldest}}" required></label>
+<label class="field">Last day, if it was more than one<input type="date" name="to" value="{{.Form.To}}" min="{{.Oldest}}"></label>
+<div class="row"><button>Save</button>{{if .Form.ID}}<a href="/notes">Cancel</a>{{end}}</div></form></section>
+<section class="card"><h2>All notes</h2>
+{{if .Rows}}<ul class="items">{{range .Rows}}<li><strong><bdi>{{.Text}}</bdi></strong>
+<span class="hint">{{if .Open}}<a href="{{.Open}}">{{.When}}</a>{{else}}{{.When}}{{end}}</span>
+<div class="row"><a href="{{.Address}}">Edit<span class="hidden"> {{.Text}}</span></a>
+<details class="ask"><summary>Remove<span class="hidden"> {{.Text}}</span></summary><form method="post" action="/notes/remove"><input type="hidden" name="id" value="{{.ID}}"><button class="danger">Remove this note</button></form></details></div></li>{{end}}</ul>
+{{else}}<p class="hint">No notes yet.</p>{{end}}</section>{{end}}{{end}}

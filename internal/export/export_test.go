@@ -67,6 +67,9 @@ func TestExportHoldsEverythingOfOneTenant(t *testing.T) {
 	if _, err := testdb.Pool(t, d.OwnerURL).Exec(t.Context(), "INSERT INTO nickname (tenant_id, name) SELECT id, 'Nana' FROM tenant WHERE name = 'anna'"); err != nil {
 		t.Fatal(err)
 	}
+	if _, err := testdb.Pool(t, d.OwnerURL).Exec(t.Context(), "INSERT INTO day_note (tenant_id, first_day, last_day, text) SELECT id, '2026-01-01', '2026-01-02', name || '''s note' FROM tenant"); err != nil {
+		t.Fatal(err)
+	}
 
 	var out bytes.Buffer
 	if err := Write(t.Context(), admin, "anna", &out); err != nil {
@@ -120,6 +123,9 @@ func TestExportHoldsEverythingOfOneTenant(t *testing.T) {
 	}
 	if got["nickname"] != 1 {
 		t.Errorf("nickname: %d lines", got["nickname"])
+	}
+	if got["note"] != 1 {
+		t.Errorf("note: %d lines", got["note"])
 	}
 	if err := Write(t.Context(), admin, "nobody", &out); err == nil {
 		t.Error("an unknown name must fail")

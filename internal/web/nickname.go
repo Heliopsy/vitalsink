@@ -1,7 +1,7 @@
 package web
 
 import (
-	"errors"
+	"fmt"
 	"net/http"
 	"slices"
 	"strings"
@@ -23,11 +23,13 @@ const (
 // Characters that count as letters or symbols but show nothing.
 var blanks = []rune{'\u115f', '\u1160', '\u2800', '\u3164', '\uffa0'}
 
-// cleanNickname returns the nickname as it is stored. Anything that could hide or turn around
+func cleanNickname(s string) (string, error) { return cleanLine(s, "nickname", maxNickname) }
+
+// cleanLine returns a nickname or note as it is stored. Anything that could hide or turn around
 // the text beside it is refused, not removed, so that people know what happened.
-func cleanNickname(s string) (string, error) {
+func cleanLine(s, what string, most int) (string, error) {
 	if !utf8.ValidString(s) {
-		return "", errors.New("this nickname has a character that cannot be stored")
+		return "", fmt.Errorf("this %s has a character that cannot be stored", what)
 	}
 	s = strings.Join(strings.FieldsFunc(norm.NFC.String(s), func(r rune) bool { return unicode.Is(unicode.Zs, r) }), " ")
 	if s == "" {
@@ -38,11 +40,11 @@ func cleanNickname(s string) (string, error) {
 		switch {
 		case r == joiner || r == nonJoiner:
 		case r == unreadable || unicode.In(r, unicode.Cc, unicode.Cf, unicode.Co, unicode.Zl, unicode.Zp) || slices.Contains(blanks, r):
-			return "", errors.New("a nickname cannot have invisible characters, line breaks or characters that change the direction of text")
+			return "", fmt.Errorf("a %s cannot have invisible characters, line breaks or characters that change the direction of text", what)
 		case unicode.Is(unicode.M, r):
 			// No language needs more on one letter. Hundreds would cover the page.
 			if marks++; marks > 4 {
-				return "", errors.New("this nickname has too many accents on one letter")
+				return "", fmt.Errorf("this %s has too many accents on one letter", what)
 			}
 			continue
 		case r != ' ':
@@ -51,10 +53,10 @@ func cleanNickname(s string) (string, error) {
 		marks = 0
 	}
 	if !visible {
-		return "", errors.New("this nickname would show nothing")
+		return "", fmt.Errorf("this %s would show nothing", what)
 	}
-	if n := utf8.RuneCountInString(s); n > maxNickname {
-		return "", errors.New("a nickname can have up to 40 characters, and an emoji can count as several")
+	if n := utf8.RuneCountInString(s); n > most {
+		return "", fmt.Errorf("a %s can have up to %d characters, and an emoji can count as several", what, most)
 	}
 	return s, nil
 }

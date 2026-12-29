@@ -315,7 +315,7 @@
           "editorMode": "code",
           "format": "table",
           "rawQuery": true,
-          "rawSql": "SELECT adapter AS \"Sent by\", max(received_at) AS \"Last message\", count(*) AS \"Messages\",\n  count(*) FILTER (WHERE status = 'stored') AS \"Waiting\", count(*) FILTER (WHERE status = 'failed') AS \"Failed\",\n  sum(rejected) AS \"Rejected values\", sum(expired) AS \"Too late\"\nFROM raw_message\nWHERE received_at > now() - interval '30 days'\nGROUP BY 1\nORDER BY 1",
+          "rawSql": "SELECT adapter_label(adapter) AS \"Sent by\", max(received_at) AS \"Last message\", count(*) AS \"Messages\",\n  count(*) FILTER (WHERE status = 'stored') AS \"Waiting\", count(*) FILTER (WHERE status = 'failed') AS \"Failed\",\n  sum(rejected) AS \"Rejected values\", sum(expired) AS \"Too late\"\nFROM raw_message\nWHERE received_at > now() - interval '30 days'\nGROUP BY 1\nORDER BY 1",
           "refId": "A"
         }
       ],
@@ -706,7 +706,7 @@
           "editorMode": "code",
           "format": "time_series",
           "rawQuery": true,
-          "rawSql": "SELECT date_trunc('day', r.received_at, t.time_zone) AS time, r.adapter AS metric, count(*) AS value\nFROM raw_message r JOIN tenant t ON t.id = r.tenant_id\nWHERE $__timeFilter(r.received_at)\nGROUP BY 1, 2\nORDER BY 1",
+          "rawSql": "SELECT date_trunc('day', r.received_at, t.time_zone) AS time, adapter_label(r.adapter) AS metric, count(*) AS value\nFROM raw_message r JOIN tenant t ON t.id = r.tenant_id\nWHERE $__timeFilter(r.received_at)\nGROUP BY 1, 2\nORDER BY 1",
           "refId": "A"
         }
       ],

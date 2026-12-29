@@ -5,8 +5,13 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/heliopsy/vitalsink/internal/adapters/garmin"
+	"github.com/heliopsy/vitalsink/internal/adapters/healthbridge"
+	"github.com/heliopsy/vitalsink/internal/adapters/healthlog"
 	"github.com/heliopsy/vitalsink/internal/config"
+	"github.com/heliopsy/vitalsink/internal/imports"
 	"github.com/heliopsy/vitalsink/internal/summary"
+	"github.com/heliopsy/vitalsink/internal/testdb"
 )
 
 // Days are counted from the present one of the person: n = 1 is yesterday.
@@ -160,6 +165,51 @@ func TestPhonesKeepTheirNames(t *testing.T) {
 	for _, no := range []string{"health-connect", "shealth", "Old phone", "Never sent"} {
 		if strings.Contains(page, no) {
 			t.Errorf("the page says %q", no)
+		}
+	}
+}
+
+// The dashboards take the names from the database.
+//
+// spec: dashboards/Same names as the web app
+func TestDashboardsUseTheSameNames(t *testing.T) {
+	t.Parallel()
+	c := testdb.Pool(t, testdb.New(t).OwnerURL)
+	apps := []string{"", "daily totals", "Zepp Life", "Garmin", "org.example"}
+	for app := range androidApps {
+		apps = append(apps, app)
+	}
+	compare := func(provider, device, app, phone string) {
+		names := phoneNames{}
+		if phone != "" {
+			names[adapterOf(provider)] = phone
+		}
+		var got string
+		if err := c.QueryRow(t.Context(), "SELECT source_label($1, $2, $3, $4)", provider, device, app, phone).Scan(&got); err != nil {
+			t.Fatal(err)
+		}
+		if want := names.title(summary.Source{Provider: provider, Device: device, App: app}); got != want {
+			t.Errorf("%q, %q, %q, %q: %q in the dashboards, %q in the app", provider, device, app, phone, got, want)
+		}
+	}
+	for _, provider := range []string{garmin.Name, generic, "health-connect", "apple_health", "google_takeout", "samsung_health", "apple_health_export", "mi_fitness", "zepp_life", "new"} {
+		for _, app := range apps {
+			for _, device := range []string{"", "Watch", "Garmin", "a\u202e\u200bb\tc"} {
+				compare(provider, device, app, "")
+				if provider == "health-connect" || provider == "apple_health" {
+					compare(provider, device, app, "My phone")
+				}
+			}
+		}
+	}
+	adapters := []string{healthlog.Name, healthbridge.Name, garmin.Name, generic, "new"}
+	for _, f := range imports.Formats {
+		adapters = append(adapters, f.Name)
+	}
+	for _, name := range adapters {
+		var got string
+		if err := c.QueryRow(t.Context(), "SELECT adapter_label($1)", name).Scan(&got); err != nil || got != kindTitle(name) {
+			t.Errorf("%s: %q in the dashboards, %q in the app, %v", name, got, kindTitle(name), err)
 		}
 	}
 }

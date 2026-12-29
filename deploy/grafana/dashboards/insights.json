@@ -16,7 +16,24 @@
   "timezone": "",
   "weekStart": "monday",
   "annotations": {
-    "list": []
+    "list": [
+      {
+        "name": "Your notes",
+        "enable": true,
+        "iconColor": "#8a90a2",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "vitalsink"
+        },
+        "target": {
+          "refId": "Notes",
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT n.first_day::timestamp AT TIME ZONE t.time_zone AS \"time\",\n  (n.last_day + 1)::timestamp AT TIME ZONE t.time_zone - interval '1 second' AS \"timeEnd\", n.text\nFROM day_note n JOIN tenant t ON t.id = n.tenant_id\nWHERE n.first_day::timestamp AT TIME ZONE t.time_zone <= $__timeTo()\n  AND (n.last_day + 1)::timestamp AT TIME ZONE t.time_zone > $__timeFrom()\nORDER BY 1"
+        }
+      }
+    ]
   },
   "links": [
     {

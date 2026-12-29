@@ -198,6 +198,7 @@ func TestTenantGetsItsDashboards(t *testing.T) {
 }
 
 // spec: dashboards/Ready dashboards
+// spec: dashboards/Notes on days
 func TestDashboardFilesWork(t *testing.T) {
 	pool, g := setup(t)
 	addTenant(t, pool, "anna")
@@ -209,10 +210,18 @@ func TestDashboardFilesWork(t *testing.T) {
 	anna := local(g, "anna", password)
 	var list []struct{ UID string }
 	anna.call(t, "GET", "/api/search?tag=vitalsink", nil, &list)
-	n := 0
+	n, notes := 0, 0
 	for _, d := range list {
 		var file struct{ Dashboard panel }
 		anna.call(t, "GET", "/api/dashboards/uid/"+d.UID, nil, &file)
+		for _, a := range file.Dashboard.Annotations.List {
+			if strings.Contains(a.Target.RawSQL, "day_note") {
+				notes++
+				if got := anna.sees(t, a.Target.RawSQL); got != "" {
+					t.Errorf("%s: the query for notes says %s", d.UID, got)
+				}
+			}
+		}
 		file.Dashboard.each(func(p panel) {
 			if p.Type == "row" || p.Type == "text" {
 				return
@@ -231,6 +240,9 @@ func TestDashboardFilesWork(t *testing.T) {
 			}
 		})
 	}
+	if notes != 6 {
+		t.Errorf("%d dashboards show notes, want all but the sync status", notes)
+	}
 	if n < 30 {
 		t.Errorf("only %d queries found", n)
 	}
@@ -241,6 +253,11 @@ type panel struct {
 	FieldConfig struct{ Defaults struct{ NoValue string } }
 	Targets     []struct{ RawSQL, Format string }
 	Panels      []panel
+	Annotations struct {
+		List []struct {
+			Target struct{ RawSQL string }
+		}
+	}
 }
 
 func (p panel) each(fn func(panel)) {

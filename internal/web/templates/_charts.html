@@ -23,17 +23,18 @@
 {{template "marks" .}}
 {{with .Target}}<line class="target" x1="0" x2="100%" y1="{{.Y}}" y2="{{.Y}}"/>{{end}}
 {{range .Marks}}<text class="{{.Class}}" x="{{.X}}" y="{{.Y}}" text-anchor="{{.Anchor}}">{{.Text}}</text>{{end}}
+{{range .Noted}}<rect class="noted" x="{{.X}}" width="{{.Width}}" y="{{.Y}}" height="4" rx="2"/>{{end}}
 {{range .Labels}}<text x="{{.X}}" y="{{$.Full}}" dy="-5" text-anchor="{{.Anchor}}">{{.Text}}</text>{{end}}
 </svg></div>
 <svg class="axis" height="{{.Full}}" aria-hidden="true">{{range .Grid}}<text x="100%" y="{{.TextY}}" text-anchor="end">{{.Text}}</text>{{end}}</svg>
 </div>
-{{if or .Legend .Missing .Target .Notes}}<div class="below">
-{{if or .Legend .Missing .Target}}<ul class="legend">{{range .Legend}}<li><span class="key {{.Class}}"></span>{{.Text}}</li>{{end}}{{with .Target}}<li><span class="key dash"></span>{{.Text}}</li>{{end}}{{if .Missing}}<li><span class="key nodata"></span>No data</li>{{end}}</ul>{{end}}
+{{if or .Legend .Missing .Target .Noted .Notes}}<div class="below">
+{{if or .Legend .Missing .Target .Noted}}<ul class="legend">{{range .Legend}}<li><span class="key {{.Class}}"></span>{{.Text}}</li>{{end}}{{with .Target}}<li><span class="key dash"></span>{{.Text}}</li>{{end}}{{if .Missing}}<li><span class="key nodata"></span>No data</li>{{end}}{{if .Noted}}<li><span class="key noted"></span><a href="/notes">Your note</a></li>{{end}}</ul>{{end}}
 {{range .Notes}}<p class="hint">{{.}}</p>{{end}}</div>{{end}}
 <details class="values"><summary>Table<span class="hidden"> with the values of {{.Title}}</span></summary>
 <div class="scroll" tabindex="0" role="region" aria-label="Values of {{.Title}}"><table>
 <thead><tr>{{range .Columns}}<th scope="col"{{with .Class}} data-key="{{.}}"{{end}}>{{.Text}}</th>{{end}}</tr></thead>
-<tbody>{{range .Rows}}<tr data-slot="{{.Slot}}"><th scope="row">{{.Label}}</th>{{range .Cells}}<td>{{.}}</td>{{else}}<td class="hint" colspan="{{$.Span}}">no data</td>{{end}}</tr>{{end}}</tbody>
+<tbody>{{range .Rows}}<tr data-slot="{{.Slot}}"><th scope="row">{{.Label}}{{with .Note}} <span class="about-day">Note: <bdi>{{.}}</bdi></span>{{end}}</th>{{range .Cells}}<td>{{.}}</td>{{else}}<td class="hint" colspan="{{$.Span}}">no data</td>{{end}}</tr>{{end}}</tbody>
 </table></div></details>
 </section>{{end}}
 

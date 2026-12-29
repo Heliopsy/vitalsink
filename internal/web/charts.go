@@ -24,8 +24,9 @@ func missing(v float64) bool { return math.IsNaN(v) }
 
 type slot struct {
 	Label   string
-	Today   bool // nothing is missing yet
-	Partial bool // today, for figures that still grow
+	Today   bool   // nothing is missing yet
+	Partial bool   // today, for figures that still grow
+	Note    string // what the person wrote about these days
 }
 
 // tick is a label below the chart, in the middle of a slot.
@@ -75,6 +76,7 @@ type chart struct {
 	Grid             []gridLine
 	Labels           []axisLabel
 	Shaded           []box
+	Noted            []box // days with a note, below the picture
 	Bars             []box
 	Bands, Lines     []path
 	Dots             []dot
@@ -100,6 +102,7 @@ type (
 	tableRow  struct {
 		Slot  int
 		Label string
+		Note  string
 		Cells []string // empty without data
 	}
 )
@@ -265,6 +268,16 @@ func (p plot) draw() *chart {
 				c.Missing = true
 			}
 			c.Shaded = append(c.Shaded, b)
+		}
+	}
+
+	for i := 0; i < len(p.Slots); i++ {
+		start := i
+		for i+1 < len(p.Slots) && p.Slots[i+1].Note == p.Slots[start].Note {
+			i++
+		}
+		if p.Slots[start].Note != "" {
+			c.Noted = append(c.Noted, box{X: percent(float64(start) / n), Width: percent(float64(i+1-start) / n), Y: px(p.Height + 2)})
 		}
 	}
 
@@ -501,7 +514,7 @@ func (p *plot) table(c *chart) {
 		return p.Format(v)
 	}
 	for i := len(p.Slots) - 1; i >= 0; i-- {
-		r := tableRow{Slot: i, Label: p.Slots[i].Label}
+		r := tableRow{Slot: i, Label: p.Slots[i].Label, Note: p.Slots[i].Note}
 		if p.Slots[i].Partial {
 			r.Label += ", so far"
 		}

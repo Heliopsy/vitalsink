@@ -16,6 +16,8 @@ type todayView struct {
 	Past          bool
 	Before, After *dayLink
 	Problems      []string
+	Notes         []noteRow // about this day
+	AddNote       string
 	Sleep         *card
 	Cards         []card
 	Table         *cardTable
@@ -61,6 +63,10 @@ func todayPage(q query, form url.Values) (any, error) {
 	} else if d.Problems, err = q.problems(); err != nil {
 		return nil, err
 	}
+	if d.Notes, err = q.noteRows(0, 0); err != nil {
+		return nil, err
+	}
+	d.AddNote = notesPath + "?day=" + q.today.Format(time.DateOnly)
 	if !some {
 		d.Empty, d.Waiting = true, waiting
 		return d, nil

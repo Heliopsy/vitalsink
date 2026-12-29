@@ -17,7 +17,7 @@ const verifier = "SCRAM-SHA-256$4096:AAAAAAAAAAAAAAAAAAAAAA==$Pqrc5aS1DPdY2pCbkz
 
 // Everything a dashboard may read. A new line here is a decision, not a formality.
 var dashboardTables = []string{
-	"backup_state", "chart_day", "chart_hour", "chart_session", "chart_sleep_stage", "chart_source", "combined_day", "combined_hour", "dirty_period",
+	"backup_state", "chart_day", "chart_hour", "chart_session", "chart_sleep_stage", "chart_source", "combined_day", "combined_hour", "credential", "day_note", "dirty_period",
 	"garmin_account", "insight",
 	"job_state", "metric", "raw_message", "reading", "session", "session_stage", "source", "source_priority",
 	"source_state", "summary", "tenant",
@@ -112,7 +112,7 @@ func TestDashboardLoginReadsNoSecrets(t *testing.T) {
 	f, ctx := setup(t), t.Context()
 	pool := f.dashboard(t, f.a.id)
 	for _, q := range []string{
-		"SELECT * FROM credential", "SELECT * FROM pairing_code", "SELECT * FROM upload_answer",
+		"SELECT * FROM credential", "SELECT token_hash FROM credential", "SELECT revoked_at FROM credential", "SELECT * FROM pairing_code", "SELECT * FROM upload_answer",
 		"SELECT * FROM raw_message", "SELECT body FROM raw_message", "SELECT sha256 FROM raw_message",
 		"SELECT * FROM reading_2026_03", "SELECT status FROM raw_message_2026_03", "SELECT * FROM river.river_job",
 	} {
@@ -271,12 +271,26 @@ func TestChartsShowBestAndSingleSources(t *testing.T) {
 	var got string
 	err := pool.QueryRow(ctx, `SELECT string_agg(source || '=' || value || '@' || to_char(at AT TIME ZONE 'UTC', 'MM-DD HH24:MI'), ' ' ORDER BY source_id)
 		FROM chart_day WHERE metric = 'steps'`).Scan(&got)
-	if want := "Best source=4000@03-09 23:00 1. test=4000@03-09 23:00 2. watch (test)=5000@03-09 23:00"; err != nil || got != want {
+	if want := "Best source=4000@03-09 23:00 1. test=4000@03-09 23:00 2. watch, test=5000@03-09 23:00"; err != nil || got != want {
 		t.Errorf("got %q, want %q, %v", got, want, err)
 	}
 	var n int
 	if err := pool.QueryRow(ctx, "SELECT count(*) FROM chart_session WHERE day = date '2026-03-11' AND kind = 'sleep'").Scan(&n); err != nil || n != 1 {
 		t.Errorf("%d sleep rows on the day it ends, want 1 without a summary, %v", n, err)
+	}
+}
+
+// spec: dashboards/Same names as the web app
+func TestChartsNameThePhone(t *testing.T) {
+	t.Parallel()
+	f := setup(t)
+	mustExec(t, f.owner, "UPDATE credential SET adapter = 'healthlog-sync', label = CASE tenant_id WHEN $1 THEN 'My Samsung' ELSE 'Other phone' END", f.a.id)
+	mustExec(t, f.owner, "INSERT INTO credential (tenant_id, adapter, label, token_hash) VALUES ($1, 'healthlog-sync', 'Never sent', sha256('x'))", f.a.id)
+	mustExec(t, f.owner, "INSERT INTO source (tenant_id, provider, app) VALUES ($1, 'health-connect', 'com.sec.android.app.shealth'), ($1, 'samsung_health', 'daily totals')", f.a.id)
+	var got string
+	err := f.dashboard(t, f.a.id).QueryRow(t.Context(), "SELECT string_agg(source, '; ' ORDER BY source_id) FROM chart_source").Scan(&got)
+	if want := "1. test; 2. Samsung Health, My Samsung; 3. daily totals, Samsung Health file"; err != nil || got != want {
+		t.Errorf("got %q, want %q, %v", got, want, err)
 	}
 }
 

@@ -577,3 +577,18 @@ The system SHALL show what a person has done since their first data: sums, recor
 #### Scenario: Little data
 - **WHEN** a figure was never measured
 - **THEN** it is left out, not shown as zero
+
+### Requirement: Notes on days
+A person SHALL be able to write a note of up to 80 characters about one day or several, change it and remove it. Charts by day SHALL mark these days, with the text beside the values and in the table. A note SHALL be part of the download of all data. It SHALL NOT be on shared pictures, in logs or visible to other people.
+
+#### Scenario: Several days
+- **WHEN** a person writes "sick" about three days
+- **THEN** each of these days shows it, and the charts of all pages and of the comparison mark them
+
+#### Scenario: Shared chart
+- **WHEN** a chart with a marked day is shared as a picture
+- **THEN** the picture shows neither the mark nor the text
+
+#### Scenario: Hidden characters
+- **WHEN** a note has line breaks, characters that change the direction of text, nothing visible or more than 80 characters
+- **THEN** it is refused with the reason, and what was typed stays in the form

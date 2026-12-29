@@ -33,7 +33,8 @@ for (const plot of document.querySelectorAll(".plot")) {
       cursor = element("div", "cursor");
       plot.append(cursor, tip);
     }
-    const day = row.querySelector("th").textContent;
+    const day = row.querySelector("th").firstChild.textContent.trim();
+    const note = row.querySelector(".about-day")?.textContent;
     const cells = [...row.querySelectorAll("td")];
     const words = [];
     tip.replaceChildren(element("p", "", day));
@@ -46,6 +47,10 @@ for (const plot of document.querySelectorAll(".plot")) {
       words.push((name + " " + cell.textContent).trim());
       tip.append(entry);
     });
+    if (note) {
+      tip.append(element("p", "about-day", note));
+      words.push(note);
+    }
     const width = plot.clientWidth, middle = ((at + 0.5) / slots) * width;
     cursor.style.left = (line ? middle : (at / slots) * width) + "px";
     cursor.style.width = line ? "0" : width / slots + "px";

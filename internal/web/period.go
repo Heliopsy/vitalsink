@@ -166,6 +166,9 @@ func (q query) period(form url.Values, names ...string) (query, period, bool, er
 		p.By = ""
 	}
 	p.slots(q, d.from-d.to)
+	if err := q.noteSlots(p); err != nil {
+		return q, p, found, err
+	}
 	p.name(q)
 	return q, p, found, nil
 }

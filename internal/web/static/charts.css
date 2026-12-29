@@ -38,6 +38,9 @@
 .day h1 { align-items: baseline; }
 .day .say { grid-column: 1 / -1; }
 .date { font-size: 1.05rem; font-weight: 400; letter-spacing: 0; color: var(--soft); }
+.day-notes { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: baseline; gap: .3rem 1rem; font-size: .9rem; }
+.day-notes bdi { overflow-wrap: anywhere; font-weight: 500; }
+.day-notes a { color: var(--soft); }
 .days { display: flex; gap: .4rem; }
 .days a { display: inline-flex; align-items: center; min-height: 2.5rem; padding: 0 1rem; border-radius: 2rem; background: var(--card); box-shadow: var(--shade); color: var(--text); font-size: .85rem; font-weight: 500; text-decoration: none; white-space: nowrap; }
 .days a:hover { background: color-mix(in srgb, var(--soft) 14%, var(--card)); }
@@ -197,6 +200,9 @@ a.tile:hover { box-shadow: var(--shade), 0 0 0 2px color-mix(in srgb, var(--hue)
 .key.high { background: var(--high); }
 .key.band { background: color-mix(in srgb, var(--hue) 25%, var(--card)); }
 .key.nodata { background: color-mix(in srgb, var(--soft) 25%, var(--card)); }
+.noted { fill: var(--text); stroke: var(--text); }
+.key.noted { width: .9rem; height: .3rem; border-radius: 1rem; background: var(--text); }
+.legend a { color: inherit; }
 .key.dash { height: 0; width: 1rem; border-top: 2px dashed var(--text); border-radius: 0; background: none; }
 .k-line .key.s1, .k-dots .key.s2 { height: .2rem; width: .9rem; }
 .k-dots .key.pale { border-radius: 50%; width: .5rem; height: .5rem; background: color-mix(in srgb, var(--hue) 50%, var(--card)); }
@@ -244,6 +250,9 @@ a.tile:hover { box-shadow: var(--shade), 0 0 0 2px color-mix(in srgb, var(--hue)
 .values table { font-variant-numeric: tabular-nums; font-size: .9rem; }
 .values th, .values td { overflow-wrap: normal; white-space: nowrap; padding-right: 1rem; }
 .values tbody th { font-weight: 500; }
+.about-day { display: block; max-width: 15rem; white-space: normal; overflow-wrap: anywhere; }
+.values .about-day { color: var(--soft); font-weight: 400; }
+.tip .about-day { color: var(--text); }
 .values thead th { position: sticky; top: 0; background: var(--ground); }
 :is(.card, .chart) .values thead th { background: var(--card); }
 

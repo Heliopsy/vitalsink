@@ -2,7 +2,8 @@
 {{define "content"}}{{with .Data}}<header class="opening day{{if not .Say}} bare{{end}}">
 <h1>{{if .Past}}{{.Date}}{{else}}Today<span class="date">{{.Date}}</span>{{end}}</h1>
 <nav class="days" aria-label="Other days">{{with .Before}}<a rel="prev" href="{{.Address}}"><span class="hidden">The day before: </span>{{.Text}}</a>{{end}}{{with .After}}<a rel="next" href="{{.Address}}"><span class="hidden">The day after: </span>{{.Text}}</a>{{end}}{{if not (or .Past .Empty)}}<a class="share-all" href="/share">{{template "icon" "share"}}<span>Share</span></a>{{end}}</nav>
-{{with .Say}}<p class="say">{{.}}</p>{{end}}</header>
+{{with .Say}}<p class="say">{{.}}</p>{{end}}
+<div class="day-notes">{{range .Notes}}<p>Note: <bdi>{{.Text}}</bdi> <a href="{{.Address}}">Edit<span class="hidden"> this note</span></a></p>{{end}}<a href="{{.AddNote}}">Add a note</a></div></header>
 {{if .Problems}}<p class="quiet-line">{{range .Problems}}{{.}} {{end}}<a href="/devices">See your devices</a></p>{{end}}
 {{if .Empty}}<section class="empty">
 {{if .Past}}<h2>Nothing was recorded up to this day</h2><p><a href="/">Go to today</a></p>
