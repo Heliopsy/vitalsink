@@ -37,6 +37,7 @@ func TestSummaryOfAWeek(t *testing.T) {
 	t.Parallel()
 	s := newSite(t, config.Config{})
 	s.run(t, "anna", nineWeeks)
+	s.run(t, "anna", "INSERT INTO day_note (tenant_id, first_day, last_day, text) VALUES ($person, '2025-03-08', '2025-03-11', 'Trip to the sea'), ($person, '2025-03-10', '2025-03-10', 'Next week')")
 	anna, ben := s.as(t, "anna"), s.as(t, "ben")
 	body := anna.shows("/week?week=2025-03-03", "3 March to 9 March 2025",
 		"You slept 30 min a night more than usual and took about 3,000 more steps a day than usual.",
@@ -46,7 +47,10 @@ func TestSummaryOfAWeek(t *testing.T) {
 		"Active minutes 15 min more a day", "Resting pulse 2 bpm lower This week 58 bpm",
 		"Workouts 2 more This week 2 7 of 7 days Usual 0", "Training time 2 h more", "Workout distance 23.0 km more",
 		"Most steps 14,000 steps Thursday, 6 March", "Longest workout 1 h 30 min Cycling, Saturday",
-		"All-time records of this week Most steps in a day 14,000", "Farthest workout")
+		"All-time records of this week Most steps in a day 14,000", "Farthest workout", "Trip to the sea")
+	if strings.Contains(body, "Next week") {
+		t.Error("shows a note of the next week")
+	}
 	if strings.Contains(text(body), "Running") {
 		t.Error("shows a workout of the next week")
 	}

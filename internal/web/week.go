@@ -34,6 +34,7 @@ type weekView struct {
 	Rows              []weekRow
 	Best, Records     []everRecord
 	Workouts          []workoutRow
+	Notes             []noteRow
 }
 
 // recap leads from Today to the week that has just ended.
@@ -211,6 +212,9 @@ func (q query) weekView(last int) (d weekView, err error) {
 		return d, nil
 	}
 
+	if d.Notes, err = q.noteRows(first, last); err != nil {
+		return d, err
+	}
 	sleep, steps := h.daily["sleep_duration"].weekly(last, mean), h.daily["steps"].weekly(last, mean)
 	d.Say = sayWeek(sleep, steps)
 	d.Few = true

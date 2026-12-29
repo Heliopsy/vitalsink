@@ -8,6 +8,7 @@
 {{else}}
 {{if .Few}}<p class="nothing">There is too little data to compare this week with others.</p>{{end}}
 {{with .Charts}}<div class="charts">{{range .}}{{template "chart" .}}{{end}}</div>{{end}}
+{{with .Notes}}<div class="day-notes">{{range .}}<p>Note, {{.When}}: <bdi>{{.Text}}</bdi> <a href="{{.Address}}">Edit<span class="hidden"> this note</span></a></p>{{end}}</div>{{end}}
 <div class="pair">
 <section class="block"><h2>Against your usual week</h2><p class="hint">Usual is the middle one of up to 8 weeks before. A comparison needs {{.Least}} days with data, and {{.LeastWeeks}} such weeks before.</p>{{template "week-rows" .Rows}}</section>
 {{if or .Best .Records .Workouts}}<div>{{with .Best}}<section class="block c-activity"><h2>Best of this week</h2><ul class="records">{{range .}}{{template "record" .}}{{end}}</ul></section>{{end}}

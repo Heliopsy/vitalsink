@@ -93,6 +93,7 @@ The first line says whether something needs attention. Below it is each phone, s
 
 - **Usual** is the middle one of up to 8 weeks before. That needs 4 days with data in the week, and 3 such weeks before it. Otherwise the page says that nothing was compared.
 - **Sleep, steps, distance on foot, active minutes and resting pulse** are averages of the days with data. Workouts are sums. A day without a workout counts as a day without training if a device was used, otherwise as unknown.
+- **Notes** about these days are listed. They are not on the shared picture.
 - **All-time records of this week** are those that still stand today.
 - **Share** makes the same picture as [My last 7 days](#share-a-picture), for the week that is shown.
 
