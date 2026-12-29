@@ -211,22 +211,24 @@ var homeAssistant = &client{
 	}}},
 	Typed: []template.HTML{
 		"In Home Assistant, open <b>Settings</b>, <b>Devices &amp; services</b>, <b>Add integration</b> and search for <b>vitalsink</b>.",
-		"Enter the address of this server and the code.",
+		"Enter a name, for example yours, the address of this server and the code.",
 	},
 	After: []step{
 		{Title: "Choose what to send", Text: []template.HTML{
+			"The next form opens by itself. If Home Assistant knows your walking pad, it asks about that first. To add more later, open <b>Settings</b>, <b>Devices &amp; services</b>, <b>vitalsink</b>.",
 			"<b>Add a machine for workouts</b> is for a walking pad, treadmill, bike or rower. A machine that it knows is offered with its sensors filled in.",
 			"<b>Add values</b> is for weight, blood pressure, pulse, steps and other sensors.",
-			"Say <b>yes</b> if other people use the machine too. Then each workout waits in Home Assistant until you say that it was yours.",
+			"If other people use the machine too, choose <b>Yes, ask who it was</b>. Then each workout waits in Home Assistant until you say that it was yours. Without an answer it is deleted after 48 hours and never sent.",
 		}},
 		{Title: "Send older data", Text: []template.HTML{
-			"Click the gear next to vitalsink, choose a day and look at the preview. Then send it. Doing it twice does no harm.",
+			"On the page of vitalsink there, click the gear next to the name of your connection, choose a day and look at the preview. Then send it. Doing it twice does no harm.",
+			"For a machine that others use too, switch on <b>All workouts in this time were mine</b>. Otherwise its workouts are left out.",
 			"Home Assistant remembers 10 days, unless you changed that.",
 		}},
 	},
 	Missing: []template.HTML{
 		"Only what you choose there is sent.",
-		"A workout arrives about 10 minutes after its end, so that a short break does not split it.",
+		"A workout arrives about 10 minutes after its end, so that a short break does not split it. After a lost connection it can take 30 minutes.",
 		"Sleep is not sent.",
 		"Steps of a walking pad and of a watch are never added up. One of them is shown for each day.",
 	},
