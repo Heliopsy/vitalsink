@@ -309,6 +309,7 @@ dd { margin: 0; font-weight: 600; }
   .workouts li { flex-wrap: nowrap; }
   .workouts dl { flex: 0 1 24rem; }
   .tiles { grid-template-columns: repeat(auto-fit, minmax(10.5rem, 1fr)); }
+  .block > .tiles { grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); }
   .tile { padding: 1.2rem 1.3rem; }
   .large a { grid-template-rows: auto 2rem; }
   .large .day-mark.long { --size: 1.5rem; }

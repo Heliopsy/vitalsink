@@ -126,7 +126,7 @@ func TestFromTheFileOfGarmin(t *testing.T) {
 		INSERT INTO summary (tenant_id, source_id, metric_id, day, sum, count)
 		SELECT $person, s.id, m.id, (now() AT TIME ZONE 'Europe/Berlin')::date, 360, 1 FROM source s, metric m WHERE m.name = 'sleep_duration' AND s.tenant_id = $person;`)
 	anna := s.as(t, "anna")
-	anna.shows("/activity", "Also measured", "Possible time, 5 km", "24:30", "3:50:15", "Recovery time", "1 h 30 min", "Energy at rest")
+	anna.shows("/activity", "Also measured", "5 km forecast", "24:30", "3:50:15", "Recovery time", "1 h 30 min", "Energy at rest")
 	anna.shows("/body", "Bone mass", "Height", "1.75")
 	// The deep sleep is a third of the night, from its start. Without times there would be no hours.
 	if page := anna.shows("/sleep"); !strings.Contains(page, `<rect class="deep" x="0%" width="33.33%"`) {
