@@ -141,6 +141,7 @@ th { color: var(--soft); font-weight: 600; font-size: .85rem; }
   .tabs { position: fixed; z-index: 3; inset: auto max(.75rem, env(safe-area-inset-right)) calc(.75rem + env(safe-area-inset-bottom)) max(.75rem, env(safe-area-inset-left)); max-width: 30rem; margin: 0 auto; gap: 0; padding: .3rem; background: var(--card); border: 1px solid var(--line); border-radius: 1.6rem; box-shadow: 0 .6rem 2rem #0b102026; }
   .tabs a { flex: 1; flex-direction: column; justify-content: center; gap: .15rem; min-height: 3.1rem; padding: 0; border-radius: 1.3rem; font-size: .72rem; }
   .tabs a[aria-current] { background: var(--well); box-shadow: none; }
+  .menu > div { max-height: calc(100dvh - 10rem - env(safe-area-inset-bottom)); }
   .tabs .icon { width: 1.35rem; height: 1.35rem; }
   main { gap: .8rem; padding: .5rem max(var(--gap), env(safe-area-inset-right)) calc(3rem + env(safe-area-inset-bottom)) max(var(--gap), env(safe-area-inset-left)); }
   .in main { padding-bottom: calc(7rem + env(safe-area-inset-bottom)); }
