@@ -1,7 +1,35 @@
 # vitalsink
 
-[![CI](https://github.com/heliopsy/vitalsink/actions/workflows/ci.yml/badge.svg)](https://github.com/heliopsy/vitalsink/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+<table>
+  <tr>
+    <th>CI</th>
+    <th>Release</th>
+    <th>Security</th>
+    <th>Community</th>
+  </tr>
+  <tr>
+    <td>
+      <a href="https://github.com/Heliopsy/vitalsink/actions/workflows/ci.yml"><img src="https://github.com/Heliopsy/vitalsink/actions/workflows/ci.yml/badge.svg" alt="CI"></a><br>
+      <a href="https://github.com/Heliopsy/vitalsink/actions/workflows/release.yml"><img src="https://github.com/Heliopsy/vitalsink/actions/workflows/release.yml/badge.svg" alt="Release"></a><br>
+      <a href="https://github.com/Heliopsy/vitalsink/actions/workflows/codeql.yml"><img src="https://github.com/Heliopsy/vitalsink/actions/workflows/codeql.yml/badge.svg" alt="CodeQL"></a>
+    </td>
+    <td>
+      <a href="https://github.com/Heliopsy/vitalsink/releases/latest"><img src="https://img.shields.io/github/v/release/Heliopsy/vitalsink" alt="Latest release"></a><br>
+      <a href="docs/install.md#use-the-ready-image"><img src="https://img.shields.io/badge/image-amd64%20%7C%20arm64-blue" alt="Image for amd64 and arm64"></a><br>
+      <a href="go.mod"><img src="https://img.shields.io/github/go-mod/go-version/Heliopsy/vitalsink" alt="Go version"></a>
+    </td>
+    <td>
+      <a href="https://scorecard.dev/viewer/?uri=github.com/Heliopsy/vitalsink"><img src="https://api.scorecard.dev/projects/github.com/Heliopsy/vitalsink/badge" alt="OpenSSF Scorecard"></a><br>
+      <a href="SECURITY.md"><img src="https://img.shields.io/badge/security-policy-blue" alt="Security policy"></a><br>
+      <a href="docs/security.md"><img src="https://img.shields.io/badge/telemetry-none-brightgreen" alt="Private by design: no telemetry"></a>
+    </td>
+    <td>
+      <a href="CONTRIBUTORS.md"><img src="https://img.shields.io/github/contributors/Heliopsy/vitalsink" alt="Contributors"></a><br>
+      <a href="CONTRIBUTING.md"><img src="https://img.shields.io/badge/pull%20requests-welcome-brightgreen" alt="Pull requests welcome"></a><br>
+      <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="License: MIT"></a>
+    </td>
+  </tr>
+</table>
 
 Your health data from every device, on your own server.
 
@@ -109,8 +137,9 @@ More in [Security](docs/security.md).
 
 - [Documentation](docs/README.md)
 - [The plan](openspec/changes/build-vitalsink/proposal.md) and [its tasks](openspec/changes/build-vitalsink/tasks.md)
-- Ideas for later: [copies of backups in object storage](openspec/changes/add-remote-backup/proposal.md), [marking wrong values](openspec/changes/add-corrections/proposal.md), [second phase with choosing what to import](openspec/changes/add-second-phase/proposal.md), [Oura, WHOOP, Polar, Withings, Strava](openspec/changes/add-cloud-providers/proposal.md), [health records](openspec/changes/add-health-records/proposal.md)
-- [Contributing](CONTRIBUTING.md) and [reporting a security problem](SECURITY.md)
+- [Roadmap](ROADMAP.md) and [changelog](CHANGELOG.md)
+- [Something is wrong](docs/troubleshooting.md) and [how to update](docs/upgrading.md)
+- [Contributing](CONTRIBUTING.md), [contributors](CONTRIBUTORS.md), [code of conduct](CODE_OF_CONDUCT.md) and [reporting a security problem](SECURITY.md)
 
 vitalsink is not a medical device and gives no medical advice. It is not affiliated with any company named here.
 

@@ -3,6 +3,8 @@
 | Page | Content |
 |---|---|
 | [Install](install.md) | Start it with Podman |
+| [Updating](upgrading.md) | Get a new version, check it, go back |
+| [Troubleshooting](troubleshooting.md) | What you see and what to do |
 | [Private network](network.md) | HTTPS for phones, checks of ports and outbound traffic |
 | [Web app](web-app.md) | Sign in, pair devices, settings, people |
 | [Street map](map.md) | Put streets under your routes, from your own server |

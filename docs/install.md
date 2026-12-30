@@ -34,7 +34,7 @@ The first run downloads the images, builds the service and creates passwords in 
 | Grafana | `http://127.0.0.1:3001` | `admin`, password in `secrets/grafana_password` |
 | PostgreSQL | not reachable from outside the containers | |
 
-If something fails, `podman compose logs` shows why.
+If something fails, `podman compose logs` shows why. See also [Troubleshooting](troubleshooting.md).
 
 Both ports answer on this machine only. To change them, put this in a file named `.env` and run `just up` again:
 
@@ -56,14 +56,14 @@ Next steps:
 `just up` builds the image itself. To download the one of a version instead, use the files of the same version and name the image in `.env`, before `just up`:
 
 ```sh
-git checkout v0.1.0
-echo 'VITALSINK_IMAGE=ghcr.io/heliopsy/vitalsink:0.1.0' >> .env
+git checkout v0.17.0
+echo 'VITALSINK_IMAGE=ghcr.io/heliopsy/vitalsink:0.17.0' >> .env
 ```
 
 It is made for amd64 and arm64. GitHub builds it from the tag and signs where it comes from. To check that, with GitHub CLI 2.49 or newer:
 
 ```sh
-gh attestation verify oci://ghcr.io/heliopsy/vitalsink:0.1.0 --repo Heliopsy/vitalsink
+gh attestation verify oci://ghcr.io/heliopsy/vitalsink:0.17.0 --repo Heliopsy/vitalsink
 ```
 
 For an update, change both to the new version. The arm64 image was built but not yet tried on such a machine.
@@ -75,7 +75,7 @@ git pull
 just up
 ```
 
-If the update changes the database, `just up` makes a [backup](backup.md#before-updates) first, and stops if that fails.
+If the update changes the database, `just up` makes a [backup](backup.md#before-updates) first, and stops if that fails. More in [Updating](upgrading.md).
 
 Each build leaves the image of the one before, about 1.6 GB, some of it shared. `podman image prune` removes all images on this machine that have no name.
 
