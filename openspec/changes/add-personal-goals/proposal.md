@@ -4,11 +4,11 @@ vitalsink shows the goals of a watch, but people cannot set their own, except fo
 
 ## Status
 
-Proposal only.
+Built. Not archived until somebody has used it for some weeks.
 
 ## What Changes
 
-A person sets goals for steps, sleep, active minutes and workouts, per day or per week. Today shows how far they are, and the pages show how many days or weeks in a row they reached a goal.
+A person sets goals for steps, sleep, active minutes and workouts, per day or per week, and a weight to reach. The page Goals has a card for each: how far it is now, the last days or weeks, and how many in a row reached it. Today shows the same cards.
 
 ## Capabilities
 
@@ -24,4 +24,5 @@ None. The sleep target of `insights` becomes the sleep goal, so that there is on
 
 - vitalsink does not suggest goals and does not judge. There is no reminder to move, and a missed day is stated without comment.
 - A changed goal must not rewrite the past, so each goal has the day from which it counts.
-- A streak has to allow for days without data and for rest. The rule has to be simple enough to explain in one sentence.
+- A day without data ends a row, and the page says so.
+- The sleep target moves from the settings to the page Goals.

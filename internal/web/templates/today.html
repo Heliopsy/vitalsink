@@ -1,4 +1,4 @@
-{{define "head"}}{{template "health-head"}}{{end}}
+{{define "head"}}{{template "health-head"}}<link rel="stylesheet" href="{{asset "goals.css"}}">{{end}}
 {{define "content"}}{{with .Data}}<header class="opening day{{if not .Say}} bare{{end}}">
 <h1>{{if .Past}}{{.Date}}{{else}}Today<span class="date">{{.Date}}</span>{{end}}</h1>
 <nav class="days" aria-label="Other days">{{with .Before}}<a rel="prev" href="{{.Address}}"><span class="hidden">The day before: </span>{{.Text}}</a>{{end}}{{with .After}}<a rel="next" href="{{.Address}}"><span class="hidden">The day after: </span>{{.Text}}</a>{{end}}{{if not (or .Past .Empty)}}<a class="share-all" href="/share">{{template "icon" "share"}}<span>Share</span></a>{{end}}</nav>
@@ -22,6 +22,7 @@
 {{if .Cards}}<div class="tiles">{{range .Cards}}<div class="with-share">{{if .Address}}<a class="tile c-{{.Hue}}" href="{{.Address}}">{{template "tile" .}}</a>{{else}}<div class="tile c-{{.Hue}}">{{template "tile" .}}</div>{{end}}{{template "share" .Share}}</div>{{end}}</div>
 {{else if not .Sleep}}<p class="nothing">{{if .Past}}Nothing about sleep, pulse, steps or weight is known for this day.{{else}}There is data, but none about sleep, pulse, steps or weight. Look at the other pages.{{end}}</p>{{end}}
 {{with .Table}}{{template "card-table" .}}{{end}}
+{{if .Goals}}<section class="block"><h2><a href="/goals">Your goals</a></h2><div class="goals">{{range .Goals}}<section class="card goal c-{{.Hue}}">{{template "goal" .}}</section>{{end}}</div></section>{{end}}
 {{if .Workouts}}<section class="block c-activity" id="training"><h2>{{if .Past}}Training on this day{{else}}Training today{{end}}</h2>{{template "workout-rows" .Workouts}}</section>{{end}}
 <div class="pair">
 {{with .Week}}<section class="block"><h2>The week at a glance</h2><p class="hint">{{.Range}} against the 7 days before. Averages of the days with data.{{with .Few}} A comparison needs {{.}} days with data in both weeks.{{end}}</p>

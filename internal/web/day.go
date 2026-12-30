@@ -20,6 +20,7 @@ type todayView struct {
 	AddNote       string
 	Sleep         *card
 	Cards         []card
+	Goals         []goalCard // only of today
 	Table         *cardTable
 	Workouts      []workoutRow
 	Worth         []hint
@@ -89,6 +90,11 @@ func todayPage(q query, form url.Values) (any, error) {
 	if l.normal, err = q.normal(-todayDays, 0, names...); err != nil {
 		return nil, err
 	}
+	if !q.past {
+		if d.Goals, err = q.goalCards(); err != nil {
+			return nil, err
+		}
+	}
 	var all []card
 	for _, name := range names {
 		day, ok := latest[name]
@@ -124,7 +130,7 @@ func todayPage(q query, form url.Values) (any, error) {
 				c.Lines = append([]string{"Yesterday " + metrics[name].plain(v)}, c.Lines...)
 			}
 		}
-		if goal := l.daily["step_goal"].value(day); name == "steps" && !missing(goal) {
+		if goal := l.daily["step_goal"].value(day); name == "steps" && !missing(goal) && !slices.ContainsFunc(d.Goals, func(g goalCard) bool { return g.Name == "steps" }) {
 			c.Lines = append(c.Lines, "Goal "+metrics["steps"].plain(goal))
 		}
 		all = append(all, c)

@@ -101,7 +101,8 @@ func (l loaded) sleepNeed() *chart {
 }
 
 // steps has the goal as a line only if it stayed the same. Garmin can move it every day.
-func (l loaded) steps() *chart {
+// An own goal comes before it, 0 for none.
+func (l loaded) steps(own float64) *chart {
 	m := metrics["steps"]
 	p := l.plot(m, "bars")
 	p.Series = []series{{l.column(m.Name), "s1", l.values("steps")}}
@@ -123,9 +124,16 @@ func (l loaded) steps() *chart {
 	if len(goals) > 0 && slices.Min(goals) == slices.Max(goals) {
 		p.Target, p.TargetName = goals[0], "Goal"
 	}
+	if own > 0 {
+		p.Target, p.TargetName = own, "Your goal"
+	}
 	c := l.finish(p, "steps")
 	if c != nil && over > 0 {
-		c.Notes = append(c.Notes, fmt.Sprintf("Step goal reached on %d of %s.", reached, dayCount(over)))
+		name := "Step goal"
+		if own > 0 {
+			name = "Step goal of the watch"
+		}
+		c.Notes = append(c.Notes, fmt.Sprintf("%s reached on %d of %s.", name, reached, dayCount(over)))
 	}
 	return c
 }

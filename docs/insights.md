@@ -80,7 +80,7 @@ The Sleep Regularity Index [7]: the share of minutes in which you were in the sa
 
 ### Sleep target
 
-Uses `sleep_duration`, naps included, on the day the sleep ends.
+Uses `sleep_duration`, naps included, on the day the sleep ends. Set your own under [Goals](web-app.md#goals).
 
 ### Links
 

@@ -99,8 +99,7 @@ type settingsPage struct {
 	Metrics []metricChoice
 
 	Insights                          []insightChoice
-	SleepTarget, MaxHeartRate         string
-	MinSleep, MaxSleep, DefaultSleep  int
+	MaxHeartRate                      string
 	MinRate, MaxRate                  int
 	Originals, Readings               string
 	OriginalsText, ReadingsText       string
@@ -136,7 +135,6 @@ var settingNotices = map[string]string{
 func (a *app) settingsPage(w http.ResponseWriter, r *http.Request, v visitor, status int, problem string) error {
 	ctx := r.Context()
 	p := settingsPage{MinPassword: minPassword, MaxPassword: maxPassword,
-		MinSleep: insights.MinSleepTarget / 60, MaxSleep: insights.MaxSleepTarget / 60, DefaultSleep: insights.DefaultSleepTarget / 60,
 		MinRate: insights.MinHeartRate, MaxRate: insights.MaxHeartRate, MinDays: retention.MinDays, MaxDays: retention.MaxDays, Trusted: trusted(r)}
 	if problem != "" {
 		p.Tried = r.URL.Path
@@ -168,9 +166,6 @@ func (a *app) settingsPage(w http.ResponseWriter, r *http.Request, v visitor, st
 				c.Title, c.Text = t[0], t[1]
 			}
 			p.Insights = append(p.Insights, c)
-		}
-		if s.SleepTarget != nil {
-			p.SleepTarget = strconv.FormatFloat(math.Round(float64(*s.SleepTarget)/60*100)/100, 'f', -1, 64)
 		}
 		p.MaxHeartRate = optional(s.MaxHeartRate)
 		keep, err := retention.Get(ctx, tx, v.Name)
@@ -618,15 +613,7 @@ func (a *app) moveSource(w http.ResponseWriter, r *http.Request, v visitor) erro
 func (a *app) changeInsights(w http.ResponseWriter, r *http.Request, v visitor) error {
 	ctx := r.Context()
 	refuse := func(text string) error { return a.settingsPage(w, r, v, http.StatusUnprocessableEntity, text) }
-	var target, rate *int
-	if s := strings.TrimSpace(r.PostFormValue("sleep")); s != "" {
-		hours, err := strconv.ParseFloat(strings.Replace(s, ",", ".", 1), 64)
-		if err != nil || !(hours >= insights.MinSleepTarget/60 && hours <= insights.MaxSleepTarget/60) {
-			return refuse(fmt.Sprintf("The sleep target must be %d to %d hours, for example 7.5.", insights.MinSleepTarget/60, insights.MaxSleepTarget/60))
-		}
-		m := int(math.Round(hours * 60))
-		target = &m
-	}
+	var rate *int
 	if s := strings.TrimSpace(r.PostFormValue("rate")); s != "" {
 		n, err := strconv.Atoi(s)
 		if err != nil || n < insights.MinHeartRate || n > insights.MaxHeartRate {
@@ -645,9 +632,6 @@ func (a *app) changeInsights(w http.ResponseWriter, r *http.Request, v visitor) 
 					return err
 				}
 			}
-		}
-		if err := insights.SetSleepTarget(ctx, tx, v.Name, target); err != nil {
-			return err
 		}
 		return insights.SetMaxHeartRate(ctx, tx, v.Name, rate)
 	})

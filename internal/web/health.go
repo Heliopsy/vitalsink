@@ -767,7 +767,11 @@ func activityPage(q query, form url.Values) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	charts := []*chart{l.steps(), l.active(), load, l.readiness(), l.acuteLoad(), l.endurance(), l.bars("active_energy"), l.sitting()}
+	own, err := l.ownSteps()
+	if err != nil {
+		return nil, err
+	}
+	charts := []*chart{l.steps(own), l.active(), load, l.readiness(), l.acuteLoad(), l.endurance(), l.bars("active_energy"), l.sitting()}
 	// Distance says the same as steps, so it only stands in for them.
 	if charts[0] == nil {
 		charts[0] = l.bars("distance")

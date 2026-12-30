@@ -41,10 +41,12 @@ func TestNothingJudgedNothingShown(t *testing.T) {
 	t.Parallel()
 	s := newSite(t, config.Config{})
 	s.run(t, "anna", yearOfData+`DELETE FROM summary WHERE tenant_id = $person AND metric_id IN (SELECT id FROM metric
-		WHERE name ~ '^(body_battery|stress_|hrv_week|hrv_range|sleep_need|step_goal|intensity_goal|sedentary|fitness_age|bmi)');`)
+		WHERE name ~ '^(body_battery|stress_|hrv_week|hrv_range|sleep_need|step_goal|intensity_goal|sedentary|fitness_age|bmi)');
+		DELETE FROM insight_setting WHERE tenant_id = $person;`)
 	anna := s.as(t, "anna")
 	for _, address := range []string{"/", "/heart", "/sleep", "/activity", "/body"} {
-		page := anna.shows(address)
+		// The menu and the style of the page Goals are always there.
+		page := strings.NewReplacer(">Goals<", "><", `"/goals"`, "", "goals.css", "").Replace(anna.shows(address))
 		for _, text := range []string{"Garmin&#39;s", "according to Garmin", "Body Battery", "goal", "Goal", "Sitting", "Fitness age", "BMI", "NaN"} {
 			if strings.Contains(page, text) {
 				t.Errorf("%s has %q without data", address, text)

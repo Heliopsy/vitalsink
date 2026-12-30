@@ -110,6 +110,25 @@ Write what was special about a day, such as "sick", "travel" or "new watch": **A
 - [Grafana](dashboards.md) marks the days too.
 - Only you see your notes. They are never on shared pictures. They are in your download, in `complete.jsonl`.
 
+## Goals
+
+**Goals**, in the menu behind your name, is for what you want to reach, with any device. None is set at first.
+
+| Goal | For | Counts |
+|---|---|---|
+| Sleep | Each night | Naps included. It is also the sleep target of [Insights](insights.md#sleep-target) |
+| Steps | Each day | From the device that the other pages show |
+| Active minutes | Each week | Moderate minutes, and vigorous ones twice |
+| Workouts | Each week | Every workout, also short ones |
+| Weight | Once | From the weight on the day you set the goal, up or down |
+
+- **A card** shows where you are now, the last 28 days or 12 weeks, how often you reached the goal, and how many in a row. **Today** has the same cards.
+- **Marks:** tall means reached, low means missed, a thin line means no data, and dashed means still going on.
+- **A changed goal** counts from today. Earlier days keep the goal they had, and days before your first goal are measured with that one.
+- **In a row:** a day or week without data ends a row, and the card says so. The one that is still going on does not.
+- **The goal of your watch** stays on **Activity**, with its name.
+- There are no reminders, no praise and no advice. Turn off each goal at any time.
+
 ## Compare devices
 
 **Compare**, in the menu behind your name, is for people with more than one device, for example a Garmin and a Samsung watch, or an iPhone and an Android phone. It lists every value that more than one source measured.
@@ -133,7 +152,7 @@ A device that is connected in two ways is two sources here, for example "Garmin 
   - **Time zone:** decides when a day begins. After a change, all past days and insights are calculated again within some minutes. Readings that brought their own local time keep their day. See [changing a time zone](operating.md#changing-a-time-zone).
 - **Password:** at least 12 characters. All other sessions end.
 - **Which device to show:** for each value that more than one source measured, for example steps from one watch and sleep from another. On a day on which it has no data, the next one in the list is shown. The others stay stored. You can also choose it on the **Compare** page. Automatic means the normal order.
-- **Insights:** turn each one on or off, set the sleep target and the maximum heart rate, see [Insights](insights.md).
+- **Insights:** turn each one on or off, set the maximum heart rate, see [Insights](insights.md).
 - **Messages:** what your phone or computer tells you, see [Messages](#messages).
 - **Download your data:** one ZIP file with all your health data. `README.txt` in it explains the files, units and times.
   - **For a spreadsheet:** `daily-summaries.csv`, `readings.csv`, `sleep.csv` and `workouts.csv`, without what a device deleted or corrected. A name that starts like a formula gets a `'` in front.

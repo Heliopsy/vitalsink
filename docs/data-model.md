@@ -22,6 +22,7 @@
 | `metric_setting`, `source_priority` | Settings per tenant |
 | `region_setting` | How a person reads dates, times, weeks and units in the web app, and light or dark pages. No row means the defaults. Stored values stay metric |
 | `nickname` | What a person is called on their own pages and shared pictures. No row means the user name |
+| `goal` | What a person wants to reach, with the day from which it counts. Without a value it was turned off. For sleep, `insight_setting` has the present one |
 | `day_note` | What a person wrote about one or more of their days, up to 80 characters |
 | `combined_day`, `combined_hour` | Views that show one source |
 | `alert_setting` | Which [messages](web-app.md#messages) a person wants. No row means none |

@@ -20,6 +20,7 @@ var parts = []struct{ kind, sql string }{
 	{"person", "SELECT name, time_zone, created_at FROM tenant WHERE id = $1"},
 	{"nickname", "SELECT name FROM nickname WHERE tenant_id = $1"},
 	{"note", "SELECT first_day, last_day, text FROM day_note WHERE tenant_id = $1 ORDER BY first_day, id"},
+	{"goal", "SELECT kind, first_day, value FROM goal WHERE tenant_id = $1 ORDER BY kind, first_day"},
 	{"device", "SELECT id, adapter, label, created_at, last_used_at, revoked_at FROM credential WHERE tenant_id = $1 ORDER BY created_at"},
 	{"app", "SELECT id, name, scope, created_at, last_used_at, expires_at, revoked_at FROM app_token WHERE tenant_id = $1 ORDER BY created_at"},
 	{"source", "SELECT id, provider, device, app FROM source WHERE tenant_id = $1 ORDER BY id"},

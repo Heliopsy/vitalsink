@@ -134,10 +134,10 @@ func TestInsightSettings(t *testing.T) {
 	if n := strings.Count(anna.get("/settings").Body, `name="on"`); n != len(insightTexts) {
 		t.Errorf("%d insights, %d texts", n, len(insightTexts))
 	}
-	contains(t, anna.follow(anna.post("/settings/insights", url.Values{"on": {"trend", "links"}, "sleep": {"7,5"}, "rate": {"185"}}),
-		"/settings?done=insights", nil).Body, `value="7.5"`, `value="185"`, `value="trend" checked`, `value="unusual_days">`)
-	s.want(t, "6 450 185", "SELECT concat_ws(' ', cardinality(turned_off), sleep_target_minutes, max_heart_rate) FROM insight_setting")
-	for _, f := range []url.Values{{"sleep": {"NaN"}}, {"sleep": {"20"}}, {"rate": {"20"}}, {"rate": {"x"}}} {
+	contains(t, anna.follow(anna.post("/settings/insights", url.Values{"on": {"trend", "links"}, "rate": {"185"}}),
+		"/settings?done=insights", nil).Body, `value="185"`, `value="trend" checked`, `value="unusual_days">`)
+	s.want(t, "6 185", "SELECT concat_ws(' ', cardinality(turned_off), sleep_target_minutes, max_heart_rate) FROM insight_setting")
+	for _, f := range []url.Values{{"rate": {"20"}}, {"rate": {"x"}}} {
 		if r := anna.post("/settings/insights", f); r.Status != http.StatusUnprocessableEntity {
 			t.Errorf("%v: %d", f, r.Status)
 		}
@@ -231,7 +231,8 @@ func TestNoCommandLineTexts(t *testing.T) {
 		"/settings/sources":  {{"metric": {"x"}, "source": {"1"}, "before": {"2"}}, {"metric": {"steps"}, "source": {"1"}, "before": {"2"}}},
 		"/settings/first":    {{"metric": {"x"}, "first": {"auto"}}, {"metric": {"steps"}, "first": {"1"}}},
 		"/settings/theme":    {{"theme": {"x"}}},
-		"/settings/insights": {{"sleep": {"1"}}},
+		"/settings/insights": {{"rate": {"1"}}},
+		"/goals":             {{"kind": {"x"}}, {"kind": {"steps"}, "value": {"x"}}},
 		"/people":            {{"name": {"anna"}, "zone": {"UTC"}}, {"name": {"A B"}, "zone": {"UTC"}}, {"name": {"carl"}, "zone": {"Mars"}}},
 		"/people/password":   {{"name": {"nobody"}}, {"name": {"anna"}}},
 	} {

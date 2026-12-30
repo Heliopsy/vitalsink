@@ -23,6 +23,7 @@ vitalsink is a self-hosted service for one household. It collects data from Garm
 - **Any dates.** Last week, last summer or everything, on every chart.
 - **Your routes on a map.** All of them with a timeline, on streets that your own server draws. [Streets](docs/map.md)
 - **Your week, your records, your notes.** Last week beside a usual one, all-time records, and "sick" or "travel" marked in the charts. [Web app](docs/web-app.md)
+- **Your own goals.** Sleep, steps, active minutes, workouts and weight, with any watch. Without reminders or praise. [Goals](docs/web-app.md#goals)
 - **It says when something stops.** A message on your phone when a device goes silent, without any health values in it.
 - **Share a card.** Turn a run, a night or your week into a picture, with your nickname only if you want. Nothing gets published by itself.
 - **Yours to take away.** Every original is kept as it came. One click downloads all of it, with a guide to the files.
@@ -34,7 +35,7 @@ vitalsink is a self-hosted service for one household. It collects data from Garm
 
 | Part | More |
 |---|---|
-| Web app: today, heart, sleep, activity, body, week, all time, map, notes, compare, devices | [Web app](docs/web-app.md) |
+| Web app: today, heart, sleep, activity, body, week, all time, map, goals, notes, compare, devices | [Web app](docs/web-app.md) |
 | Garmin: hourly sync and import of the history, with a personal key | [Garmin](docs/garmin.md) |
 | Android, including Samsung Health, through the open source app HealthLog Sync | [Android](docs/android.md) |
 | iPhone and Apple Watch, through the open source app Health Bridge | [iPhone](docs/iphone.md) |
@@ -60,9 +61,9 @@ All with invented data.
 |---|---|
 | ![Fifty invented routes around Sofia on a map with streets](docs/images/map.webp) | ![Time asleep and steps of the last full week, beside a usual one](docs/images/week.webp) |
 
-| All time |
-|---|
-| ![Totals since the first day, and the records](docs/images/all-time.webp) |
+| Goals | All time |
+|---|---|
+| ![Goals for sleep, steps, workouts and weight, with the days that reached them](docs/images/goals.webp) | ![Totals since the first day, and the records](docs/images/all-time.webp) |
 
 | Connect a device | On a phone | In the dark |
 |---|---|---|
@@ -108,7 +109,7 @@ More in [Security](docs/security.md).
 
 - [Documentation](docs/README.md)
 - [The plan](openspec/changes/build-vitalsink/proposal.md) and [its tasks](openspec/changes/build-vitalsink/tasks.md)
-- Ideas for later: [copies of backups in object storage](openspec/changes/add-remote-backup/proposal.md), [marking wrong values](openspec/changes/add-corrections/proposal.md), [own goals and streaks](openspec/changes/add-personal-goals/proposal.md), [second phase with choosing what to import](openspec/changes/add-second-phase/proposal.md), [Oura, WHOOP, Polar, Withings, Strava](openspec/changes/add-cloud-providers/proposal.md), [health records](openspec/changes/add-health-records/proposal.md)
+- Ideas for later: [copies of backups in object storage](openspec/changes/add-remote-backup/proposal.md), [marking wrong values](openspec/changes/add-corrections/proposal.md), [second phase with choosing what to import](openspec/changes/add-second-phase/proposal.md), [Oura, WHOOP, Polar, Withings, Strava](openspec/changes/add-cloud-providers/proposal.md), [health records](openspec/changes/add-health-records/proposal.md)
 - [Contributing](CONTRIBUTING.md) and [reporting a security problem](SECURITY.md)
 
 vitalsink is not a medical device and gives no medical advice. It is not affiliated with any company named here.

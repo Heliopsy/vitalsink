@@ -1,0 +1,13 @@
+{{define "head"}}{{template "health-head"}}<link rel="stylesheet" href="{{asset "goals.css"}}">{{end}}
+{{define "goal-form"}}<form method="post" action="/goals" class="goal-form"><input type="hidden" name="kind" value="{{.Name}}">
+<label class="field">{{.Label}}<input name="value" value="{{.Typed}}" inputmode="{{if .Whole}}numeric{{else}}decimal{{end}}" autocomplete="off" maxlength="12" required aria-describedby="hint-{{.Name}}"></label>
+<button>{{if .Set}}Save{{else}}Set this goal{{end}}</button><p class="hint" id="hint-{{.Name}}">{{.Hint}}.</p></form>{{end}}
+{{define "content"}}{{with .Data}}<header class="opening"><h1>Goals</h1>
+<p class="lead">What you want to reach, with any device. A changed goal counts from today, and earlier days keep the one they had.</p></header>
+{{if .Cards}}<div class="goals">{{range .Cards}}<section class="card goal c-{{.Hue}}" id="{{.Name}}">{{template "goal" .}}
+<details{{if .Editable}} open{{end}}><summary>Change<span class="hidden"> the goal for {{.Title}}</span></summary>{{template "goal-form" .}}
+<form method="post" action="/goals/off"><input type="hidden" name="kind" value="{{.Name}}"><button class="quiet">Turn off</button></form></details></section>{{end}}</div>{{end}}
+{{if .More}}<section class="block"><h2>{{if .Cards}}More goals{{else}}Set your first goal{{end}}</h2>
+<div class="goals">{{range .More}}<section class="card goal c-{{.Hue}}" id="{{.Name}}"><h2>{{template "icon" .Icon}}{{.Title}}</h2>{{template "goal-form" .}}</section>{{end}}</div></section>{{end}}
+<p class="hint">Days from before your first goal are measured with it. A day or week without data is left out of the count, and ends a row.</p>
+{{end}}{{end}}

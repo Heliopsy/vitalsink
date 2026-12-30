@@ -89,3 +89,9 @@
 {{define "record"}}<li>{{template "icon" .Icon}}<div class="what">{{with .Name}}<span>{{.}}</span>{{end}}<b>{{.Value}}{{with .Unit}} <span class="unit">{{.}}</span>{{end}}</b><a class="hint" href="{{.Address}}">{{.When}}</a></div></li>{{end}}
 {{define "also"}}{{if .Cards}}<section class="block"><h2>Also measured</h2><div class="tiles">{{range .Cards}}<div class="with-share"><div class="tile c-{{.Hue}}">{{template "tile" .}}</div>{{template "share" .Share}}</div>{{end}}</div>
 {{with .Table}}{{template "card-table" .}}{{end}}</section>{{end}}{{end}}
+{{define "goal"}}<h2><a href="{{.Address}}">{{template "icon" .Icon}}{{.Title}}</a></h2>
+<p class="figure"><span class="value">{{.Now}}</span> <span class="hint">{{.Text}}</span></p>
+<svg class="bar" width="100%" height="10" aria-hidden="true"><rect class="rail" width="100%" height="10" rx="5"/><rect class="fill" width="{{.Share}}" height="10" rx="5"/></svg>
+<p class="hint">Goal: {{.Of}}</p>
+{{if .Marks}}<ol class="goal-marks" aria-hidden="true">{{range .Marks}}<li class="{{.Class}}"></li>{{end}}</ol><p class="hint ends" aria-hidden="true"><span>{{.Since}}</span><span>Now</span></p>{{end}}
+{{range .Lines}}<p class="line">{{.}}</p>{{end}}{{end}}

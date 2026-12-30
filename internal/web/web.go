@@ -114,6 +114,7 @@ func Routes(mux *http.ServeMux, pool *pgxpool.Pool, cfg config.Config, in *inges
 	a.compareRoutes()
 	a.settingRoutes()
 	a.noteRoutes()
+	a.goalRoutes()
 	if err := a.alertRoutes(); err != nil {
 		return err
 	}
@@ -300,7 +301,7 @@ func (v visitor) location() *time.Location {
 // Links returns the menu for the template. The chart pages keep the period.
 func (v visitor) Links(keep string) []Link {
 	l := []Link{{"today", "/", "Today"}, {"heart", "/heart", "Heart"}, {"sleep", "/sleep", "Sleep"},
-		{"activity", "/activity", "Activity"}, {"body", "/body", "Body"}, {"week", weekPath, "Your week"}, {"ever", everPath, "All time"}, {"map", mapPath, "Map"}, {"notes", notesPath, "Notes"},
+		{"activity", "/activity", "Activity"}, {"body", "/body", "Body"}, {"week", weekPath, "Your week"}, {"ever", everPath, "All time"}, {"map", mapPath, "Map"}, {"goals", goalsPath, "Goals"}, {"notes", notesPath, "Notes"},
 		{"compare", comparePath, "Compare"}, {"devices", "/devices", "Devices"},
 		{"settings", "/settings", "Settings"}}
 	if v.Admin {

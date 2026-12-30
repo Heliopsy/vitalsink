@@ -75,10 +75,9 @@
 {{range .Insights}}<label class="choice"><input type="checkbox" name="on" value="{{.Name}}"{{if .On}} checked{{end}}><span>{{.Title}}<span class="hint">{{.Text}}</span></span></label>
 {{end}}</fieldset>
 <p class="hint">Turning one off removes its results. They come back when you turn it on again.</p>
-<div class="pair"><div><label class="field">Sleep target in hours <input name="sleep" inputmode="decimal" value="{{.SleepTarget}}" placeholder="{{.DefaultSleep}}" autocomplete="off" aria-describedby="sleep-hint"></label>
-<p class="hint" id="sleep-hint">{{.MinSleep}} to {{.MaxSleep}}, for example 7.5. Empty means {{.DefaultSleep}} hours.</p></div>
 <div><label class="field">Maximum heart rate in beats per minute <input name="rate" inputmode="numeric" value="{{.MaxHeartRate}}" autocomplete="off" aria-describedby="rate-hint"></label>
-<p class="hint" id="rate-hint">{{.MinRate}} to {{.MaxRate}}. Use a measured value if you have one. Without it there are no heart rate zones and no training load.</p></div></div>
+<p class="hint" id="rate-hint">{{.MinRate}} to {{.MaxRate}}. Use a measured value if you have one. Without it there are no heart rate zones and no training load.</p></div>
+<p class="hint">How long you want to sleep is on the page <a href="/goals#sleep">Goals</a>.</p>
 <div><button>Save insights</button></div>
 </form>
 </section>

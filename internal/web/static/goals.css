@@ -1,0 +1,28 @@
+/* Goals: a bar for now, and a mark for each day or week before */
+.goals { display: grid; gap: var(--gap); grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); }
+.goal { display: flex; flex-direction: column; gap: .5rem; min-width: 0; }
+.block .goals { gap: 2rem; margin-top: 1.25rem; }
+.block .goal { padding: 0; background: none; box-shadow: none; }
+.goal h2, .goal h2 a { display: flex; align-items: center; gap: .55rem; margin: 0; font-size: .95rem; font-weight: 650; color: var(--hue-text); text-decoration: none; }
+.goal h2 a:hover { text-decoration: underline; }
+.goal p { margin: 0; }
+.goal .value { font-size: 1.95rem; line-height: 1.2; font-weight: 700; letter-spacing: -.03em; }
+.goal .hint { font-size: .85rem; }
+.goal .line { font-size: .9rem; line-height: 1.45; }
+.goal .bar { display: block; }
+.goal .rail { fill: color-mix(in srgb, var(--hue) 16%, var(--card)); }
+.goal .fill { fill: var(--hue); }
+.goal-marks { display: flex; align-items: center; gap: 3px; height: 1.4rem; list-style: none; margin: .4rem 0 0; padding: 0; }
+/* Size and outline tell the state as well, not only the colour. */
+.goal-marks li { flex: 1 1 0; min-width: 0; height: .4rem; border-radius: 3px; background: color-mix(in srgb, var(--hue) 30%, var(--card)); }
+.goal-marks .yes { height: 1.4rem; background: var(--hue); }
+.goal-marks .off { height: 1px; border-radius: 0; background: var(--soft); }
+.goal-marks .open { height: 1.4rem; background: none; border: 1.5px dashed var(--hue); }
+.ends { display: flex; justify-content: space-between; }
+.goal details { margin-top: auto; padding-top: .5rem; }
+.goal summary { width: fit-content; min-height: 2.75rem; display: flex; align-items: center; cursor: pointer; color: var(--soft); text-decoration: underline; text-underline-offset: .25em; list-style: none; }
+.goal summary::-webkit-details-marker { display: none; }
+.goal-form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .5rem .75rem; align-items: end; }
+.goal-form .hint { grid-column: 1 / -1; }
+.goal-form input { width: 100%; }
+.goal details form + form { margin-top: .75rem; }
