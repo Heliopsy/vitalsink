@@ -312,6 +312,13 @@ func (d day) judged(u *upload, next day) {
 	add("readiness_score", "points", math.Round(min(max(88-34*(strain-0.6)+5*rnd.NormFloat64(), 5), 98)), d.night.End, nil)
 	add("training_load", "points", math.Round(260+90*progress+70*strain+12*rnd.NormFloat64()), d.night.End, nil)
 	add("endurance_score", "points", math.Round(5200+500*progress+25*rnd.NormFloat64()), d.night.End, nil)
+	add("recovery_time", "min", math.Round(max(strain-0.7, 0)*2400), d.night.End, nil)
+	for _, r := range []struct {
+		metric  string
+		minutes float64
+	}{{"race_time_5k", 25.6}, {"race_time_10k", 53.4}, {"race_time_half_marathon", 119}, {"race_time_marathon", 252}} {
+		add(r.metric, "min", round(r.minutes*(1-0.05*progress)+0.05*rnd.NormFloat64(), 2), d.night.End, nil)
+	}
 	add("sleep_need", "min", math.Round(470+12*rnd.NormFloat64()), d.night.End, nil)
 	add("hrv_week", "ms", math.Round(46+6*progress+rnd.NormFloat64()), d.night.End, nil)
 	add("hrv_range_low", "ms", math.Round(41+6*progress), d.night.End, nil)

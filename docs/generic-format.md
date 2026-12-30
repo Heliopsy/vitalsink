@@ -98,7 +98,7 @@ A full example:
 | `bpm` | `heart_rate`, `resting_heart_rate` |
 | `ms`, `s` | `hrv_rmssd`, `hrv_sdnn`, `hrv_week`, `hrv_range_low`, `hrv_range_high` |
 | `breaths/min` | `respiratory_rate` |
-| `%`, `fraction` | `oxygen_saturation`, `body_fat`, `body_water` |
+| `%`, `fraction` | `oxygen_saturation`, `body_fat`, `body_water`, `heat_acclimation` |
 | `degC`, `degF`, `K` | `body_temperature`, `skin_temperature_change` |
 | `mmHg`, `kPa` | `blood_pressure_systolic`, `blood_pressure_diastolic` |
 | `mmol/L`, `mg/dL` | `blood_glucose` |
@@ -110,7 +110,7 @@ A full example:
 | `m`, `km`, `cm`, `mm`, `mi`, `yd`, `ft`, `in` | `height`, `distance` |
 | `count` | `steps`, `floors`, `step_goal` |
 | `kcal`, `kJ`, `J` | `active_energy`, `resting_energy`, `total_energy` |
-| `min`, `h`, `s`, `ms` | `moderate_activity`, `vigorous_activity`, `sedentary_time`, `stress_rest`, `stress_low`, `stress_medium`, `stress_high`, `sleep_need`, `intensity_goal` (for a week) |
+| `min`, `h`, `s`, `ms` | `moderate_activity`, `vigorous_activity`, `sedentary_time`, `stress_rest`, `stress_low`, `stress_medium`, `stress_high`, `sleep_need`, `intensity_goal` (for a week), `recovery_time`, `race_time_5k`, `race_time_10k`, `race_time_half_marathon`, `race_time_marathon` |
 | `mL`, `L`, `fl_oz_us` | `hydration` |
 
 - A value measured at a moment needs only `start`. For a total, such as steps, give the period with `end`.

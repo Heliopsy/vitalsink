@@ -166,12 +166,13 @@ var oldSources = []oldSource{
 		Arrives: []template.HTML{
 			"Pulse about once a minute, also for the time before the last months, and heart rate variability of each night every five minutes.",
 			"Stress, breathing rate and blood oxygen over the day.",
-			"Training readiness after waking up, training load and endurance score.",
+			"Body Battery once a minute, and when each sleep stage was. Nights that are missing in Garmin's own list come too.",
+			"Training readiness and recovery time after waking up, training load, endurance score, possible race times and how used to heat you are.",
 			"Totals of each day, and how long you slept. If the key has brought the same day, its values are shown and nothing is added up.",
 		},
 		Missing: []template.HTML{
-			"Workouts, weight, sleep stages over the night, race predictions, hill score, acclimation and everything else about sports and health is kept, but not shown yet. Workouts and weight come with the key.",
-			"The file is a copy of one day. Training readiness, load and endurance score stop there, because Garmin does not give them to a key. Get a new file now and then if you want them.",
+			"Workouts, weight, hill score, altitude, breathing at night and everything else about sports and health is kept, but not shown yet. Workouts and weight come with the key.",
+			"The file is a copy of one day. Training readiness, load, race times and the like stop there, because Garmin does not give them to a key. Get a new file now and then if you want them.",
 			"Your name, email address, friends, devices and purchases are not stored. Of your profile, only birth date and sex are.",
 		}},
 	{Slug: "health-connect", Title: "Android phone in use", Text: "Needs no file, Health Connect sends its past", Icon: "phone", Live: true,

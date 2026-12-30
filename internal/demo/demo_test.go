@@ -35,7 +35,8 @@ func TestMessagesAreValidAndRepeatable(t *testing.T) {
 			"body_battery_wake": {5, 100}, "body_battery_highest": {5, 100}, "body_battery_lowest": {5, 60}, "bmi": {22, 26},
 			"stress_rest": {380, 460}, "stress_low": {180, 300}, "stress_medium": {60, 120}, "stress_high": {15, 35}, "sedentary_time": {540, 580},
 			"step_goal": {8000, 8000}, "intensity_goal": {150, 150}, "sleep_need": {400, 540}, "fitness_age": {34, 38},
-			"readiness_score": {5, 98}, "training_load": {200, 600}, "endurance_score": {5000, 5900},
+			"readiness_score": {5, 98}, "training_load": {200, 600}, "endurance_score": {5000, 5900}, "recovery_time": {0, 1200},
+			"race_time_5k": {23, 27}, "race_time_10k": {49, 55}, "race_time_half_marathon": {110, 121}, "race_time_marathon": {235, 254},
 			"hrv_week": {40, 60}, "hrv_range_low": {40, 48}, "hrv_range_high": {52, 60}, "vo2_max": {43, 49}, "vo2_max_cycling": {46, 51},
 		}
 		seen := map[string]int{}

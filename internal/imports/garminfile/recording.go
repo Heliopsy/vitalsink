@@ -25,6 +25,7 @@ const (
 	monitoringA = typedef.FileMonitoringA
 	monitoringB = typedef.FileMonitoringB
 	hrvStatus   = typedef.File(68)
+	nightly     = typedef.File(49)
 )
 
 // typeName says what is in a recording that is only kept.
@@ -34,7 +35,7 @@ func typeName(t typedef.File) string {
 		return "recordings of workouts, which the live connection shows"
 	case typedef.FileWeight:
 		return "recordings of the scale"
-	case typedef.File(49):
+	case nightly:
 		return "recordings of the night"
 	case typedef.FileInvalid:
 		return "recordings that cannot be read"
@@ -94,6 +95,9 @@ func (p *parser) recording(body []byte) (err error) {
 				// Negative means not measured, for example in motion.
 				if s := mesgdef.NewStressLevel(m); s.StressLevelValue >= 0 && s.StressLevelValue <= 100 {
 					p.measured(id, "stress", "points", float64(s.StressLevelValue), s.StressLevelTime, offset)
+				}
+				if v, ok := bodyBattery(m); ok {
+					p.measured(id, "body_battery", "points", v, mesgdef.NewStressLevel(m).StressLevelTime, offset)
 				}
 			case mesgnum.RespirationRate:
 				r := mesgdef.NewRespirationRate(m)

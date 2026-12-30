@@ -18,6 +18,7 @@
 | [Read API](read-api.md) | Let another program read your data with a token, and keep it in sync |
 | [iPhone](iphone.md) | Connect Apple Health, what the app sends, known gaps |
 | [Garmin](garmin.md) | Enter and renew a key, what arrives, what is missing |
+| [Garmin recordings](garmin-recordings.md) | What was found out about the parts that Garmin does not describe |
 | [Dashboards](dashboards.md) | Give people access, what the charts show, how they are kept apart |
 | [Single sign-on](single-sign-on.md) | Sign in to Grafana with Kanidm, Authentik or another provider |
 | [Single sign-on in the web app](web-sso.md) | Kanidm, Authentik or another provider, which group is which person |

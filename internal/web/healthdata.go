@@ -29,6 +29,7 @@ type metric struct {
 	Span       float64 // least height of the scale of its chart
 	Sparse     bool    // not measured every day
 	Steps      []float64
+	Race       bool // minutes whose seconds matter
 }
 
 var metrics = map[string]metric{
@@ -55,6 +56,14 @@ var metrics = map[string]metric{
 	"readiness_score":          {Name: "Training readiness", Unit: "points", Page: "activity", Icon: "activity", Span: 40},
 	"training_load":            {Name: "Load of the last days", Unit: "points", Page: "activity", Icon: "activity", Span: 100},
 	"endurance_score":          {Name: "Endurance score", Unit: "points", Page: "activity", Icon: "activity", Span: 500},
+	"recovery_time":            {Name: "Recovery time", Page: "activity", Icon: "activity", Steps: []float64{60, 120, 360, 720, 1440}},
+	"race_time_5k":             {Name: "Possible time, 5 km", Page: "activity", Icon: "run", Race: true, Span: 2},
+	"race_time_10k":            {Name: "Possible time, 10 km", Page: "activity", Icon: "run", Race: true, Span: 4},
+	"race_time_half_marathon":  {Name: "Possible time, half marathon", Page: "activity", Icon: "run", Race: true, Span: 8},
+	"race_time_marathon":       {Name: "Possible time, marathon", Page: "activity", Icon: "run", Race: true, Span: 16},
+	"heat_acclimation":         {Name: "Used to heat", Unit: "%", Page: "activity", Icon: "drop", Span: 100},
+	"resting_energy":           {Name: "Energy at rest", Unit: "kcal", Page: "activity", Icon: "activity", Total: true},
+	"total_energy":             {Name: "Energy in all", Unit: "kcal", Page: "activity", Icon: "activity", Total: true},
 	"sedentary_time":           {Name: "Sitting time", Page: "activity", Icon: "activity", Total: true, Steps: []float64{60, 120, 180, 240, 360}},
 	"weight":                   {Name: "Weight", Unit: "kg", Digits: 1, Page: "body", Icon: "body", Span: 3, Sparse: true},
 	"body_fat":                 {Name: "Body fat", Unit: "%", Digits: 1, Page: "body", Icon: "body", Span: 4, Sparse: true},
@@ -62,6 +71,8 @@ var metrics = map[string]metric{
 	"lean_mass":                {Name: "Lean mass", Unit: "kg", Digits: 1, Page: "body", Icon: "body", Span: 4, Sparse: true},
 	"body_water":               {Name: "Body water", Unit: "%", Digits: 1, Page: "body", Icon: "body", Span: 4, Sparse: true},
 	"bmi":                      {Name: "BMI", Digits: 1, Page: "body", Icon: "body", Span: 2, Sparse: true},
+	"bone_mass":                {Name: "Bone mass", Unit: "kg", Digits: 1, Page: "body", Icon: "body", Span: 1, Sparse: true},
+	"height":                   {Name: "Height", Unit: "m", Digits: 2, Page: "body", Icon: "body", Span: 0.1, Sparse: true},
 	"oxygen_saturation":        {Name: "Blood oxygen", Unit: "%", Digits: 1, Page: "body", Icon: "drop", Span: 6},
 	"respiratory_rate":         {Name: "Breathing rate", Unit: "a minute", Digits: 1, Page: "body", Icon: "wave", Span: 5},
 	"body_temperature":         {Name: "Body temperature", Unit: "°C", Digits: 1, Page: "body", Icon: "drop", Span: 2, Sparse: true},
@@ -95,6 +106,9 @@ func (m metric) plain(v float64) string {
 	if m.minutes() {
 		return duration(v)
 	}
+	if m.Race {
+		return raceTime(v)
+	}
 	return number(m.shown(v), m.Digits)
 }
 
@@ -113,6 +127,9 @@ func (m metric) axis(v, most float64) string {
 	if m.minutes() {
 		return hours(v)
 	}
+	if m.Race {
+		return raceTime(v)
+	}
 	return short(v, most)
 }
 
@@ -121,6 +138,9 @@ func (m metric) about(v float64) string {
 	v = math.Abs(v)
 	if m.minutes() {
 		return duration(max(v, 1))
+	}
+	if m.Race {
+		return raceTime(v)
 	}
 	v = m.size(v)
 	digits := 0
@@ -423,14 +443,31 @@ func numbers(body []byte) map[string]float64 {
 	return out
 }
 
+// raceTime writes minutes as a stopwatch does: 24:05 or 1:52:30.
+func raceTime(minutes float64) string {
+	s := int(math.Round(minutes * 60))
+	if s < 3600 {
+		return fmt.Sprintf("%d:%02d", s/60, s%60)
+	}
+	return fmt.Sprintf("%d:%02d:%02d", s/3600, s/60%60, s%60)
+}
+
 type stagePart struct {
 	Stage         string
 	From, Minutes float64 // from the start of the night
 }
 
+// stages returns when each stage was. Garmin gives a key only the sums, and its file has the
+// rest. Two devices never agree on the start and the end of a night to the minute, so a night
+// for which both are the same is the same recording.
 func (q query) stages(id int64) ([]stagePart, error) {
 	rows, _ := q.tx.Query(q.ctx, `SELECT g.stage, extract(epoch FROM g.start_at - s.start_at)::float8 / 60, extract(epoch FROM g.end_at - g.start_at)::float8 / 60
-		FROM session s JOIN session_stage g ON g.tenant_id = s.tenant_id AND g.session_id = s.id
+		FROM session s JOIN session_stage g ON g.tenant_id = s.tenant_id AND g.session_id = (
+			SELECT c.id FROM session c WHERE c.tenant_id = s.tenant_id AND c.kind = 'sleep' AND c.deleted_at IS NULL
+				AND c.start_at BETWEEN s.start_at - interval '1 minute' AND s.start_at + interval '1 minute'
+				AND c.end_at BETWEEN s.end_at - interval '1 minute' AND s.end_at + interval '1 minute'
+				AND EXISTS (SELECT FROM session_stage x WHERE x.tenant_id = c.tenant_id AND x.session_id = c.id AND x.deleted_at IS NULL)
+			ORDER BY c.id <> s.id, c.id LIMIT 1)
 		WHERE s.id = $1 AND g.deleted_at IS NULL ORDER BY g.start_at`, id)
 	return pgx.CollectRows(rows, pgx.RowToStructByPos[stagePart])
 }

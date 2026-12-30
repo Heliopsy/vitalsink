@@ -45,7 +45,7 @@ Where people get stuck:
 | Apple Health | Steps, distance, floors, energy, heart rate, resting heart rate, HRV, oxygen, breathing rate, VO2 max, weight and body composition, height, blood pressure, blood sugar, body temperature, water, sleep with stages, workouts with route and curve | ECG, documents of doctors, cycle, mindfulness, food, exercise minutes |
 | Xiaomi Mi Fitness | Steps, distance, heart rate, resting heart rate, oxygen, stress, weight, body fat, sleep with stages and score, workouts as summaries | Calories, VO2 max, blood pressure, training load |
 | Zepp Life | Steps and distance per day, heart rate measured by hand, weight, body fat, body water, bone mass, nights with minutes of deep, light and REM sleep, workouts as summaries | Heart rate of the whole day, steps per minute, sleep per minute, calories, muscle, visceral fat, naps, body measurements |
-| Garmin | Pulse, stress, breathing rate and blood oxygen over the day, about once a minute, HRV every five minutes at night, training readiness after waking up, training load, endurance score, totals of days, nights with minutes of each stage and score | Workouts and weight (they come with [the key](garmin.md)), when each sleep stage was, race predictions, hill score, acclimation |
+| Garmin | Pulse, stress, breathing rate, blood oxygen and Body Battery over the day, about once a minute, HRV every five minutes at night, training readiness and recovery time after waking up, training load, endurance score, possible race times, how used to heat you are, totals of days, nights with stages and score, also nights that are missing in Garmin's own list | Workouts and weight (they come with [the key](garmin.md)), hill score, altitude, breathing at night, drinks |
 
 After reading, the page has two lists:
 
@@ -119,7 +119,7 @@ If something is missing or wrong, please report the names in the two lists, neve
 | Zepp Life: not certain, so not shown | The time zone of the heart rate of the whole day and of everything per minute, whether calories include those at rest, whether muscle is in percent or kg, naps. Other codes of workouts, on which the sources disagree, are shown with their number |
 | Zepp Life: nights one day too early in some files | [health-dashboard](https://github.com/fcardia/health-dashboard) and [Zeitgeber](https://github.com/jimliddle/Zeitgeber). Both saw it, but blame different tables. [healthOS](https://github.com/alexshibu1/healthOS) had a file without it |
 | Garmin: steps, 48 hours, 30 days | [Garmin](https://support.garmin.com/en-US/?faq=W1TvTPW8JZ6LfJSfK512Q8) |
-| Garmin: recordings | Garmin's description of the FIT format, as in [muktihari/fit](https://github.com/muktihari/fit). It does not describe all types, and those are kept but not shown |
+| Garmin: recordings | Garmin's description of the FIT format, as in [muktihari/fit](https://github.com/muktihari/fit). For the rest see [what is in the recordings](garmin-recordings.md) |
 | Health Connect: export and import | [Google](https://support.google.com/android/answer/15323271), and the source code of Android 15 and 16 (`DatabaseMerger.java`) |
 
 Only facts about the files were taken from these programs, no code.

@@ -101,3 +101,35 @@ func TestAverageOnlyWithoutHoles(t *testing.T) {
 		}
 	}
 }
+
+// What only the file of Garmin has: small cards, and the stages of a night of which the key gave the sums.
+//
+// spec: history-import/Undescribed data of Garmin
+// spec: web-app/Scores, goals and ranges of the device
+func TestFromTheFileOfGarmin(t *testing.T) {
+	t.Parallel()
+	s := newSite(t, config.Config{})
+	s.run(t, "anna", `SELECT set_config('app.tenant_id', $person::text, false);
+		INSERT INTO source (tenant_id, provider) VALUES ($person, 'garmin'), ($person, 'garmin_export'), ($person, 'health-connect');
+		INSERT INTO summary (tenant_id, source_id, metric_id, day, min, max, sum, count)
+		SELECT $person, s.id, m.id, (now() AT TIME ZONE 'Europe/Berlin')::date - n, v, v, v, 1 FROM source s, (VALUES
+			('race_time_5k', 1, 24.5), ('race_time_marathon', 1, 230.25), ('recovery_time', 1, 90), ('resting_energy', 1, 1700), ('bone_mass', 1, 3.1), ('height', 1, 1.75)) x (name, n, v)
+		JOIN metric m USING (name) WHERE s.tenant_id = $person AND s.provider = 'garmin_export';
+		INSERT INTO session (tenant_id, source_id, kind, start_at, end_at, record_id, record_version, details)
+		SELECT $person, s.id, 'sleep', d + interval '1 hour' + late, d + interval '7 hours', 'n', now(), '{"totals":{"asleep_s":21600,"deep_s":7200,"light_s":14400}}'
+		FROM source s JOIN (VALUES ('garmin', interval '0'), ('garmin_export', interval '0'), ('health-connect', interval '20 minutes')) x (provider, late) USING (provider),
+			(SELECT date_trunc('day', now(), 'Europe/Berlin') AS d) y WHERE s.tenant_id = $person;
+		INSERT INTO session_stage (tenant_id, session_id, start_at, end_at, stage, record_version)
+		SELECT $person, e.id, e.start_at + a * interval '1 hour', e.start_at + b * interval '1 hour', stage, now()
+		FROM session e JOIN source s ON s.id = e.source_id, (VALUES (0, 2, 'deep'), (2, 6, 'light')) x (a, b, stage)
+		WHERE e.tenant_id = $person AND s.provider = 'garmin_export';
+		INSERT INTO summary (tenant_id, source_id, metric_id, day, sum, count)
+		SELECT $person, s.id, m.id, (now() AT TIME ZONE 'Europe/Berlin')::date, 360, 1 FROM source s, metric m WHERE m.name = 'sleep_duration' AND s.tenant_id = $person;`)
+	anna := s.as(t, "anna")
+	anna.shows("/activity", "Also measured", "Possible time, 5 km", "24:30", "3:50:15", "Recovery time", "1 h 30 min", "Energy at rest")
+	anna.shows("/body", "Bone mass", "Height", "1.75")
+	// The deep sleep is a third of the night, from its start. Without times there would be no hours.
+	if page := anna.shows("/sleep"); !strings.Contains(page, `<rect class="deep" x="0%" width="33.33%"`) {
+		t.Error("the night does not say when the stages were")
+	}
+}

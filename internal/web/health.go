@@ -756,8 +756,9 @@ type sportChoice struct {
 const workoutsPerPage = 15
 
 func activityPage(q query, form url.Values) (any, error) {
-	l, err := q.load(form, "steps", "distance", "active_energy", "moderate_activity", "vigorous_activity", "workout_duration", "floors",
-		"step_goal", "intensity_goal", "sedentary_time", "readiness_score", "training_load", "endurance_score")
+	small := []string{"recovery_time", "race_time_5k", "race_time_10k", "race_time_half_marathon", "race_time_marathon", "heat_acclimation", "resting_energy", "total_energy"}
+	l, err := q.load(form, slices.Concat(small, []string{"steps", "distance", "active_energy", "moderate_activity", "vigorous_activity", "workout_duration", "floors",
+		"step_goal", "intensity_goal", "sedentary_time", "readiness_score", "training_load", "endurance_score"})...)
 	if err != nil {
 		return nil, err
 	}
@@ -772,6 +773,7 @@ func activityPage(q query, form url.Values) (any, error) {
 		charts[0] = l.bars("distance")
 	}
 	d := l.page(charts...)
+	l.also(d, small)
 	all, err := q.workouts(min(l.first(), -7), 0)
 	if err != nil {
 		return nil, err
@@ -1155,7 +1157,7 @@ func (w workout) curve(title, unit string, digits int, span float64, get func(mo
 
 func bodyPage(q query, form url.Values) (any, error) {
 	big := []string{"weight", "body_fat", "muscle_mass", "lean_mass"}
-	small := []string{"body_water", "oxygen_saturation", "respiratory_rate", "stress", "body_battery", "hydration", "body_temperature", "skin_temperature_change", "blood_glucose", "bmi"}
+	small := []string{"body_water", "oxygen_saturation", "respiratory_rate", "stress", "body_battery", "hydration", "body_temperature", "skin_temperature_change", "blood_glucose", "bmi", "bone_mass", "height"}
 	garmin := []string{"body_battery_highest", "body_battery_lowest", "body_battery_wake", "stress_rest", "stress_low", "stress_medium", "stress_high"}
 	l, err := q.load(form, slices.Concat(big, small, garmin)...)
 	if err != nil {
@@ -1168,11 +1170,7 @@ func bodyPage(q query, form url.Values) (any, error) {
 	} else if c := l.line("lean_mass"); c != nil {
 		d.Charts = append(d.Charts, c)
 	}
-	for _, name := range small {
-		if day, ok := l.latest[name]; ok && day >= l.first() {
-			d.Cards = append(d.Cards, l.card(name, day))
-		}
-	}
+	l.also(d, small)
 	day, ok := l.latest["weight"]
 	if ok && day > -7 && !l.past {
 		d.Say = glue(sayWeight(l.show.metric("weight"), l.daily["weight"][day].Value, l.normal["weight"], l.trends["weight"]))
@@ -1183,11 +1181,20 @@ func bodyPage(q query, form url.Values) (any, error) {
 	if d.Main != nil && ok && l.trends["weight"] != 0 && day > -7 {
 		d.Main.Notes = nil // the sentence says the same
 	}
+	return d, nil
+}
+
+// also adds small cards below the charts, for what was measured in the period.
+func (l loaded) also(d *details, names []string) {
+	for _, name := range names {
+		if day, ok := l.latest[name]; ok && day >= l.first() {
+			d.Cards = append(d.Cards, l.card(name, day))
+		}
+	}
 	if len(d.Cards) > 0 {
 		t := cardTable{Title: "These values as a table", First: capital(l.Unit)}
 		d.Table = t.fill(l.Slots, d.Cards)
 	}
-	return d, nil
 }
 
 const soFar = "Today so far"

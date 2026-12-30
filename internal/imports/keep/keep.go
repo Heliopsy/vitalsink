@@ -174,12 +174,20 @@ func (k *Files) Flush() error {
 
 // Parse counts the files by label. Nothing in them is shown yet.
 func Parse(body []byte) (ingest.Batch, error) {
+	return ParseWith(body, func(Piece) bool { return false })
+}
+
+// ParseWith counts only the files that read does not want.
+func ParseWith(body []byte, read func(Piece) bool) (ingest.Batch, error) {
 	var m message
 	b := ingest.Batch{Unknown: map[string]int{}}
 	if json.Unmarshal(body, &m) != nil {
 		return b, errors.New("not a message with kept files")
 	}
 	for _, p := range m.Files {
+		if read(p) {
+			continue
+		}
 		if p.Part == 0 {
 			b.Unknown[p.Label]++
 		}

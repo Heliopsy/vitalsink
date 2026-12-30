@@ -12,6 +12,7 @@
 <p class="hint about">{{if .Latest}}The last two years of the period. {{end}}Choose a day to see all of it.</p>
 </section>{{end}}
 {{template "charts" .}}
+{{template "also" .}}
 {{with .Workouts}}{{if or .Rows .Sports}}<section class="block c-activity" id="workouts"><h2>Workouts</h2>
 {{with .Sports}}<nav class="pick sports" aria-label="Which workouts">{{range .}}<a href="{{.Address}}"{{if .On}} aria-current="true"{{end}}>{{.Text}} <span>{{.Count}}</span></a>{{end}}</nav>{{end}}
 {{with .Sum}}<p class="hint">{{.}}</p>{{end}}

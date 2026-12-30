@@ -154,6 +154,21 @@ The system SHALL read from the file of "Export Your Data" the heart rate, stress
 - **WHEN** a recording has a type that Garmin does not describe
 - **THEN** it is kept but not shown
 
+### Requirement: Undescribed data of Garmin
+The system SHALL read from the same file the Body Battery over the day, the time of each sleep stage, recovery time, possible race times and acclimation to heat. The documentation SHALL say how the meaning of what Garmin does not describe was found.
+
+#### Scenario: Night in the list and as a recording
+- **WHEN** the list and a recording have a night with the same end
+- **THEN** they are one night with the time of each stage
+
+#### Scenario: Night of the key without times
+- **WHEN** the key gave only the sums of a night, and the file has the same start and end with the time of each stage
+- **THEN** the page of that night shows when each stage was
+
+#### Scenario: File imported before
+- **WHEN** a version that reads more is installed after the import
+- **THEN** it reads the stored originals again, without another upload
+
 ### Requirement: Zepp Life
 The system SHALL read steps and distance per day, heart rate that was measured by hand, weight, body fat, body water, bone mass, sleep with the minutes of each stage, and workouts from the copy that Huami gives out for Zepp Life, Mi Fit and Zepp.
 

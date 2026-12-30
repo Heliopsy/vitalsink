@@ -10,7 +10,10 @@ import (
 )
 
 // Parser reads the messages that Read makes.
-var Parser = ingest.Parser{Version: "1", Parse: parse}
+//
+// Version 2 reads the stages of each night, the Body Battery, race times, recovery and heat.
+var Parser = ingest.Parser{Version: "2", Parse: parse,
+	Reread: ingest.Reread{Versions: []string{"1"}, Kinds: []string{sleep, keep.Kind, monitoring, readiness}}}
 
 // It is not the source of the live connection, so that nothing is added up.
 var source = ingest.Source{Provider: "garmin_export"}
@@ -22,7 +25,7 @@ func parse(m ingest.Message) (ingest.Batch, error) {
 	var err error
 	switch m.Kind {
 	case keep.Kind:
-		return keep.Parse(m.Body)
+		err = p.kept(m.Body)
 	case left:
 		p.Unknown, err = leftOut(m.Body)
 	case monitoring, hrv:
@@ -165,7 +168,7 @@ type night struct {
 	Naps []nap `json:"napList"`
 }
 
-// night reads how long somebody slept. When each stage was is only in the recordings.
+// night reads how long somebody slept. When each stage was is only in the recordings, see stages.
 func (p *parser) night(n night) {
 	if isDay(n.Day) && n.End.After(n.Start.Time) && !n.Start.IsZero() {
 		t := totals{Awake: n.Awake, Deep: n.Deep, Light: n.Light, REM: n.REM}
@@ -176,8 +179,11 @@ func (p *parser) night(n night) {
 			}
 		}
 		t.Asleep = positive(&sum)
-		p.sleep("sleep:"+n.Day, "", n.Start.Time, n.End.Time, t)
-		p.add("sleep:"+n.Day, n.End.Time, "sleep_score", "points", positive(n.Scores.Overall), n.End.Time, n.End.Time, nil)
+		id := nightID(n.End.Time)
+		// Version 1 named a night by its day.
+		p.Deletions = append(p.Deletions, ingest.Deletion{Provider: source.Provider, RecordID: "sleep:" + n.Day})
+		p.sleep(id, "", n.Start.Time, n.End.Time, t)
+		p.add(id, n.End.Time, "sleep_score", "points", positive(n.Scores.Overall), n.End.Time, n.End.Time, nil)
 	}
 	for _, s := range n.Naps {
 		if s.Start.IsZero() || !s.End.After(s.Start.Time) {
@@ -199,9 +205,9 @@ func (p *parser) sleep(id, activity string, start, end time.Time, t totals) {
 
 // daily adds a value that belongs to a date and to no time. Noon without an offset is on that
 // date in every time zone of the person.
-func (p *parser) daily(metric string, date, version time.Time, v *float64) {
+func (p *parser) daily(metric, unit string, date, version time.Time, v *float64) {
 	at := date.Add(12 * time.Hour)
-	p.add(metric+":"+date.Format(time.DateOnly), version, metric, "points", v, at, at, new(int))
+	p.add(metric+":"+date.Format(time.DateOnly), version, metric, unit, v, at, at, new(int))
 }
 
 // readiness reads the value after waking up. It changes during the day, and only this one can
@@ -212,6 +218,7 @@ func (p *parser) readiness(body []byte) error {
 		At    stamp    `json:"timestamp"`
 		Why   string   `json:"inputContext"`
 		Score *float64 `json:"score"`
+		Rest  *float64 `json:"recoveryTime"` // in minutes
 	}) {
 		date, err := time.Parse(time.DateOnly, r.Day)
 		switch {
@@ -220,7 +227,8 @@ func (p *parser) readiness(body []byte) error {
 		case r.Why != "AFTER_WAKEUP_RESET":
 			p.Unknown["TrainingReadinessDTO (later on the day)"]++
 		default:
-			p.daily("readiness_score", date, r.At.Time, positive(r.Score))
+			p.daily("readiness_score", "points", date, r.At.Time, positive(r.Score))
+			p.daily("recovery_time", "min", date, r.At.Time, r.Rest) // zero means ready
 		}
 	})
 }
@@ -247,7 +255,7 @@ func (p *parser) latest(body []byte, field, metric string) error {
 			return
 		}
 		if v != nil && *v >= 0 { // no load at all is a real value
-			p.daily(metric, date, time.UnixMilli(d.At).UTC(), v)
+			p.daily(metric, "points", date, time.UnixMilli(d.At).UTC(), v)
 		}
 	})
 }

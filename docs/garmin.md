@@ -83,7 +83,7 @@ This forgets the key and keeps the data. Delete the key in Garmin Connect too. A
 | Scale | `weight`, `bmi`, `body_fat`, `body_water`, `bone_mass`, `muscle_mass` |
 | Activities | Workouts with totals, heart rate, speed, power, cadence and route |
 
-Garmin gives the pulse over the day and the HRV of each night only for about the last five months, seen with one account. The [file from Garmin](backfill.md) has them for all years, and also stress, breathing and blood oxygen over the day, training readiness, training load and the endurance score.
+Garmin gives the pulse over the day and the HRV of each night only for about the last five months, seen with one account. The [file from Garmin](backfill.md) has them for all years, and also stress, breathing and blood oxygen over the day, Body Battery once a minute, when each sleep stage was, training readiness, training load, the endurance score, recovery time and possible race times. [What is in the recordings](garmin-recordings.md) lists what was found out about them.
 
 Scores such as Body Battery, stress, sleep need and fitness age are Garmin's own estimates. How they are made is not public.
 
@@ -134,7 +134,7 @@ Not fetched, because it is a copy:
 
 ## What is missing
 
-- **Sleep stages over time.** Garmin gives only how long each stage lasted, so `session_stage` stays empty. The time asleep is right.
+- **Sleep stages over time.** Garmin gives only how long each stage lasted, so `session_stage` stays empty. The time asleep is right. The [file from Garmin](backfill.md) has the times, and a night that is in both shows them.
 - **Pulse over the day of older days.** For one account it went back about five months. Before that Garmin gave only the resting pulse. The request that brings it back in Garmin's own app answers "not found" to a personal key (tried on 2026-12-29). What vitalsink has fetched once, it keeps.
 - **Stress over the day.** The API has only sums for the day.
 - **Training readiness, training status, race predictions, blood pressure.** The API does not have them.

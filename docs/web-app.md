@@ -228,12 +228,14 @@ A new person also needs `just admin dashboards sync` for Grafana.
 |---|---|
 | Today | Body Battery after waking up with the range of the day, and the step goal |
 | Heart | The HRV over 7 nights in Garmin's range, and the fitness age |
-| Activity | Training readiness, load of the last days and endurance score, from a [file of Garmin](backfill.md) |
+| Activity | Training readiness, load of the last days, endurance score, recovery time, possible race times and how used to heat you are, from a [file of Garmin](backfill.md) |
 | Sleep | Time asleep beside the sleep need, for nights that have both |
 | Activity | Days on which the step goal was reached, full weeks in which the goal for active minutes was reached, and sitting time |
 | Body | Body Battery, time at each stress level, and BMI |
 
 The step goal is a line in the chart only if it was the same on all days, because Garmin can move it daily. Each day counts by its own goal. For the weekly goal, vigorous minutes count twice, as Garmin does it.
+
+**Night in lanes:** Garmin gives a key only the sum of each sleep stage. If you have uploaded a [file of Garmin](backfill.md) with the same night, its times are used.
 
 **Training days:** each day of the period leads to that day. Larger marks mean longer training.
 

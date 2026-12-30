@@ -3,6 +3,5 @@
 {{if .Any}}{{template "periods" .Period}}{{end}}
 {{with .Main}}<div class="card hero">{{template "chart" .}}</div>{{end}}
 {{if or .Charts (and (not .Main) (not .Cards))}}{{template "charts" .}}{{end}}
-{{if .Cards}}<section class="block"><h2>Also measured</h2><div class="tiles">{{range .Cards}}<div class="with-share"><div class="tile c-{{.Hue}}">{{template "tile" .}}</div>{{template "share" .Share}}</div>{{end}}</div>
-{{with .Table}}{{template "card-table" .}}{{end}}</section>{{end}}
+{{template "also" .}}
 {{end}}{{end}}

@@ -15,6 +15,8 @@ import (
 	"time"
 
 	"github.com/muktihari/fit/encoder"
+	"github.com/muktihari/fit/profile"
+	"github.com/muktihari/fit/profile/basetype"
 	"github.com/muktihari/fit/profile/factory"
 	"github.com/muktihari/fit/profile/mesgdef"
 	"github.com/muktihari/fit/profile/typedef"
@@ -55,6 +57,7 @@ func dayFile(t testing.TB) []byte {
 		mesgdef.NewStressLevel(nil).SetStressLevelTime(evening.Add(time.Minute)).SetStressLevelValue(-2).ToMesg(nil),
 		mesgdef.NewRespirationRate(nil).SetTimestamp(evening).SetRespirationRate(1450).ToMesg(nil),
 		mesgdef.NewRespirationRate(nil).SetTimestamp(evening.Add(time.Minute)).SetRespirationRate(-200).ToMesg(nil),
+		charged(evening.Add(2*time.Minute), 64), charged(evening.Add(3*time.Minute), 127),
 		mesgdef.NewSpo2Data(nil).SetTimestamp(evening).SetReadingSpo2(96).ToMesg(nil))
 }
 
@@ -77,6 +80,26 @@ func packed(t testing.TB, files map[string][]byte) []byte {
 	return b.Bytes()
 }
 
+// nightFile has two stages, whose times are their ends. Garmin writes the local time as data of the events.
+func nightFile(t testing.TB) []byte {
+	start, end := time.Date(2026, 3, 7, 22, 0, 0, 0, time.UTC), time.Date(2026, 3, 8, 6, 0, 0, 0, time.UTC)
+	event := func(at time.Time, kind typedef.EventType) proto.Message {
+		local := uint32(at.Add(2*time.Hour).Sub(watchStart) / time.Second) //nolint:gosec // long before the end of the clock
+		return mesgdef.NewEvent(nil).SetTimestamp(at).SetEventType(kind).SetData(local).ToMesg(nil)
+	}
+	return fit(t, nightly, event(start, typedef.EventTypeStart),
+		mesgdef.NewSleepLevel(nil).SetTimestamp(start.Add(time.Hour)).SetSleepLevel(typedef.SleepLevelLight).ToMesg(nil),
+		mesgdef.NewSleepLevel(nil).SetTimestamp(end).SetSleepLevel(typedef.SleepLevelDeep).ToMesg(nil),
+		mesgdef.NewSleepAssessment(nil).SetOverallSleepScore(81).ToMesg(nil), event(end, typedef.EventTypeStop))
+}
+
+// charged is a message about stress with the Body Battery, which the library has no name for.
+func charged(at time.Time, v int8) proto.Message {
+	m := mesgdef.NewStressLevel(nil).SetStressLevelTime(at).SetStressLevelValue(-1).ToMesg(nil)
+	m.Fields = append(m.Fields, proto.Field{FieldBase: &proto.FieldBase{Name: "unknown", Num: bodyBatteryField, Type: profile.Sint8, BaseType: basetype.Sint8, Scale: 1}, Value: proto.Int8(v)})
+	return m
+}
+
 const mail = "anna_b@example.org"
 
 // invented is an export with the names and forms of a real one.
@@ -88,6 +111,7 @@ func invented(t testing.TB) fstest.MapFS {
 		mail + "_100000000002.fit": fit(t, hrvStatus, mesgdef.NewHrvValue(nil).SetTimestamp(evening).SetValueScaled(41.3).ToMesg(nil)),
 		mail + "_100000000003.fit": fit(t, 44),
 		mail + "_100000000004.fit": []byte("no recording"),
+		mail + "_100000000005.fit": nightFile(t),
 	})}
 	add("DI_CONNECT/DI-Connect-Aggregator/UDSFile_2026-01-01_2026-04-11.json", `[
 		{"calendarDate":"2026-03-08","wellnessStartTimeGmt":"2026-03-07T22:00:00.0","wellnessStartTimeLocal":"2026-03-08T00:00:00.0","wellnessEndTimeGmt":"2026-03-08T22:00:00.0",
@@ -99,13 +123,17 @@ func invented(t testing.TB) fstest.MapFS {
 			"remSleepSeconds":6000,"awakeSleepSeconds":1200,"sleepScores":{"overallScore":81},"napList":[{"napTimeSec":1200,"napStartTimestampGMT":"2026-03-08T12:00:00.0","napEndTimestampGMT":"2026-03-08T12:25:00.0"}]}]`)
 	add("DI_CONNECT/DI-Connect-Wellness/"+mail+"_heartRateZones.json", `[{"zone1Floor":100}]`)
 	add("DI_CONNECT/DI-Connect-Metrics/TrainingReadinessDTO_20260101_20260411_100000001.json", `[
-		{"calendarDate":"2026-03-08","timestamp":"2026-03-08T06:01:00.0","inputContext":"AFTER_WAKEUP_RESET","score":70},
+		{"calendarDate":"2026-03-08","timestamp":"2026-03-08T06:01:00.0","inputContext":"AFTER_WAKEUP_RESET","score":70,"recoveryTime":90},
 		{"calendarDate":"2026-03-08","timestamp":"2026-03-08T18:01:00.0","inputContext":"UPDATE_REALTIME_VARIABLES","score":20}]`)
 	add("DI_CONNECT/DI-Connect-Metrics/MetricsAcuteTrainingLoad_20260101_20260411_100000001.json", `[
 		{"calendarDate":1772928000000,"timestamp":1772960000000,"dailyTrainingLoadAcute":0},{"calendarDate":1772928000001,"timestamp":1772960000000,"dailyTrainingLoadAcute":9}]`)
 	add("DI_CONNECT/DI-Connect-Metrics/EnduranceScore_20260101_20260411_100000001.json", `[
 		{"calendarDate":1772928000000,"timestamp":1772960000000,"overallScore":5000},{"calendarDate":1773014400000,"timestamp":1773040000000}]`)
 	add("DI_CONNECT/DI-Connect-Metrics/HillScore_20260101_20260411_100000001.json", `[{"calendarDate":1772928000000}]`)
+	add("DI_CONNECT/DI-Connect-Metrics/RunRacePredictions_20260101_20260411_100000001.json", `[
+		{"calendarDate":"2026-03-08","timestamp":"2026-03-08T06:01:00.0","raceTime5K":1500,"raceTime10K":3150,"raceTimeHalf":7000,"raceTimeMarathon":0},{"raceTime5K":1}]`)
+	add("DI_CONNECT/DI-Connect-Metrics/MetricsHeatAltitudeAcclimation_20260101_20260411_100000001.json", `[
+		{"calendarDate":"2026-03-08","timestamp":"2026-03-08T06:01:00.0","heatAcclimationPercentage":0},{"calendarDate":5}]`)
 	add("DI_CONNECT/DI-Connect-Fitness/"+mail+"_1_summarizedActivities.json", `[{"summarizedActivitiesExport":[]}]`)
 	add("DI_CONNECT/DI-Connect-Fitness/"+mail+"_gear.json", `[{}]`)
 	add("DI_CONNECT/DI-Connect-User/user_profile.json", `{"firstName":"Anna","emailAddress":"`+mail+`","gender":"FEMALE","birthDate":"1990-01-01"}`)
@@ -121,6 +149,7 @@ func read(t testing.TB, fsys fs.FS) (ingest.Batch, string) {
 		bodies += m.Kind + string(m.Body)
 		b, err := Parser.Parse(m)
 		all.Readings, all.Sessions = append(all.Readings, b.Readings...), append(all.Sessions, b.Sessions...)
+		all.Deletions = append(all.Deletions, b.Deletions...)
 		for k, n := range b.Unknown {
 			all.Unknown[k] += n
 		}
@@ -132,6 +161,17 @@ func read(t testing.TB, fsys fs.FS) (ingest.Batch, string) {
 	return all, bodies
 }
 
+func parts(s ingest.Session) string {
+	if len(s.Stages) == 0 {
+		return string(s.Details)
+	}
+	var out []string
+	for _, g := range s.Stages {
+		out = append(out, g.Name, g.End.Sub(g.Start).String())
+	}
+	return strings.Join(out, " ")
+}
+
 func describe(b ingest.Batch) (out []string) {
 	for _, r := range b.Readings {
 		zone := "-"
@@ -141,7 +181,7 @@ func describe(b ingest.Batch) (out []string) {
 		out = append(out, fmt.Sprintf("%s %g %s %s+%s %s", r.Metric, r.Value, r.Unit, r.Start.Format("0102T1504"), r.End.Sub(r.Start), zone))
 	}
 	for _, s := range b.Sessions {
-		out = append(out, fmt.Sprintf("%s%s %s+%s %s", s.Kind, s.Activity, s.Start.Format("0102T1504"), s.End.Sub(s.Start), s.Details))
+		out = append(out, fmt.Sprintf("%s%s %s+%s %s", s.Kind, s.Activity, s.Start.Format("0102T1504"), s.End.Sub(s.Start), parts(s)))
 	}
 	slices.Sort(out)
 	return out
@@ -159,16 +199,24 @@ func TestExport(t *testing.T) {
 	b, bodies := read(t, files)
 	want := []string{
 		"active_energy 300.5 kcal 0307T2200+24h0m0s 120",
+		"body_battery 64 points 0308T2200+0s 120",
 		"distance 5600 m 0307T2200+24h0m0s 120",
 		"endurance_score 5000 points 0308T1200+0s 0",
 		"heart_rate 60 bpm 0308T2159+0s 120",
 		"heart_rate 72 bpm 0309T1458+0s 120", // the lower half of the time has started again
+		"heat_acclimation 0 % 0308T1200+0s 0",
 		"hrv_rmssd 41 ms 0308T2158+0s -",
 		"oxygen_saturation 96 % 0308T2158+0s 120",
+		"race_time_10k 3150 s 0308T1200+0s 0",
+		"race_time_5k 1500 s 0308T1200+0s 0",
+		"race_time_half_marathon 7000 s 0308T1200+0s 0",
 		"readiness_score 70 points 0308T1200+0s 0",
+		"recovery_time 90 min 0308T1200+0s 0",
 		"respiratory_rate 14.5 breaths/min 0308T2158+0s 120",
 		"resting_heart_rate 52 bpm 0307T2200+0s 120",
+		"sleep 0307T2200+8h0m0s light 1h0m0s deep 7h0m0s",
 		`sleep 0307T2200+8h0m0s {"totals":{"asleep_s":27600,"awake_s":1200,"deep_s":3600,"light_s":18000,"rem_s":6000}}`,
+		"sleep_score 81 points 0308T0600+0s -",
 		"sleep_score 81 points 0308T0600+0s -",
 		`sleepnap 0308T1200+25m0s {"totals":{"asleep_s":1200}}`,
 		"step_goal 7500 count 0307T2200+24h0m0s 120",
@@ -181,6 +229,7 @@ func TestExport(t *testing.T) {
 	}
 	unknown := map[string]int{
 		"UDSFile (day not clear)": 1, "UDSFile (not as expected)": 1, "TrainingReadinessDTO (later on the day)": 1, "dailyTrainingLoadAcute (day not clear)": 1,
+		"RunRacePredictions (day not clear)": 1, "MetricsHeatAltitudeAcclimation (day not clear)": 1,
 		"HillScore": 1, "summarizedActivities": 1, "heartRateZones": 1, "birth date and sex of the profile": 1,
 		"recordings of type 44, which Garmin does not describe": 1, "recordings that cannot be read": 1,
 		keep.LeftOut + "friends, devices and other details of the account":       1,
@@ -200,6 +249,26 @@ func TestExport(t *testing.T) {
 	}
 	if _, again := read(t, invented(t)); again != bodies {
 		t.Error("the messages differ")
+	}
+}
+
+// The list and the recording have to agree on the name and the version, or a night counts twice.
+//
+// spec: history-import/Undescribed data of Garmin
+func TestOneNight(t *testing.T) {
+	t.Parallel()
+	b, _ := read(t, invented(t))
+	var nights []ingest.Record
+	for _, s := range b.Sessions {
+		if s.Activity == "" {
+			nights = append(nights, s.Record)
+		}
+	}
+	if len(nights) != 2 || nights[0] != nights[1] || nights[0].ID != "night:2026-03-08T06:00:00Z" {
+		t.Errorf("%+v", nights)
+	}
+	if want := []ingest.Deletion{{Provider: source.Provider, RecordID: "sleep:2026-03-08"}}; !slices.Equal(b.Deletions, want) {
+		t.Errorf("the night of version 1 stays: %v", b.Deletions)
 	}
 }
 
@@ -280,10 +349,13 @@ func TestStops(t *testing.T) {
 
 func FuzzParse(f *testing.F) {
 	f.Add(dayFile(f), "[]")
+	f.Add(nightFile(f), "[]")
 	f.Add([]byte{}, `[{"calendarDate":"2026-03-08"}]`)
 	f.Fuzz(func(_ *testing.T, recording []byte, list string) {
 		_ = fileType(recording)
 		_, _ = Parser.Parse(ingest.Message{Kind: monitoring, Body: recording})
+		p := parser{ingest.Batch{Unknown: map[string]int{}}}
+		_, _, _ = p.stages(recording), p.races([]byte(list)), p.heat([]byte(list))
 		for _, kind := range []string{days, sleep, readiness, load, endurance, left} {
 			_, _ = Parser.Parse(ingest.Message{Kind: kind, Body: []byte(list)})
 		}

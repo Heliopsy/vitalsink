@@ -59,6 +59,12 @@
             "readiness_score",
             "training_load",
             "endurance_score",
+            "recovery_time",
+            "race_time_5k",
+            "race_time_10k",
+            "race_time_half_marathon",
+            "race_time_marathon",
+            "heat_acclimation",
             "weight",
             "lean_mass",
             "muscle_mass",
@@ -121,7 +127,7 @@
           "then": {"properties": {"unit": {"enum": ["breaths/min"]}}}
         },
         {
-          "if": {"properties": {"metric": {"enum": ["oxygen_saturation", "body_fat", "body_water"]}}},
+          "if": {"properties": {"metric": {"enum": ["oxygen_saturation", "body_fat", "body_water", "heat_acclimation"]}}},
           "then": {"properties": {"unit": {"enum": ["%", "fraction"]}}}
         },
         {
@@ -161,7 +167,7 @@
           "then": {"properties": {"unit": {"enum": ["J", "kJ", "kcal"]}}}
         },
         {
-          "if": {"properties": {"metric": {"enum": ["moderate_activity", "vigorous_activity", "stress_rest", "stress_low", "stress_medium", "stress_high", "sedentary_time", "intensity_goal", "sleep_need"]}}},
+          "if": {"properties": {"metric": {"enum": ["moderate_activity", "vigorous_activity", "stress_rest", "stress_low", "stress_medium", "stress_high", "sedentary_time", "intensity_goal", "sleep_need", "recovery_time", "race_time_5k", "race_time_10k", "race_time_half_marathon", "race_time_marathon"]}}},
           "then": {"properties": {"unit": {"enum": ["h", "min", "ms", "s"]}}}
         },
         {

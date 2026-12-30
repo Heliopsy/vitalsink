@@ -87,3 +87,5 @@
 <dl>{{range $i, $b := .Bars}}<div{{if $i}} class="earlier"{{end}}><dt>{{.Name}}</dt><dd>{{.Value}} <span class="hint">{{.Days}}</span></dd>{{with .Width}}<dd class="length" aria-hidden="true"><svg width="100%" height="6"><rect width="{{.}}" height="6" rx="1.5"/></svg></dd>{{end}}</div>{{end}}</dl></li>{{end}}</ul>{{end}}
 
 {{define "record"}}<li>{{template "icon" .Icon}}<div class="what">{{with .Name}}<span>{{.}}</span>{{end}}<b>{{.Value}}{{with .Unit}} <span class="unit">{{.}}</span>{{end}}</b><a class="hint" href="{{.Address}}">{{.When}}</a></div></li>{{end}}
+{{define "also"}}{{if .Cards}}<section class="block"><h2>Also measured</h2><div class="tiles">{{range .Cards}}<div class="with-share"><div class="tile c-{{.Hue}}">{{template "tile" .}}</div>{{template "share" .Share}}</div>{{end}}</div>
+{{with .Table}}{{template "card-table" .}}{{end}}</section>{{end}}{{end}}
