@@ -228,6 +228,11 @@
                         "color": "text",
                         "index": 2
                       },
+                      "file": {
+                        "text": "From a file",
+                        "color": "text",
+                        "index": 9
+                      },
                       "no data yet": {
                         "text": "No data yet",
                         "color": "text",
@@ -296,7 +301,7 @@
         "cellHeight": "sm",
         "showHeader": true
       },
-      "description": "Late means a longer break than usual for this source. After 60 days it counts as not used."
+      "description": "Late means a longer break than usual for this source. After 60 days it counts as not used. A file with old data is never late."
     },
     {
       "id": 3,
@@ -651,6 +656,11 @@
                         "color": "text",
                         "index": 2
                       },
+                      "file": {
+                        "text": "From a file",
+                        "color": "text",
+                        "index": 9
+                      },
                       "no data yet": {
                         "text": "No data yet",
                         "color": "text",
@@ -894,6 +904,11 @@
                         "text": "Not used",
                         "color": "text",
                         "index": 2
+                      },
+                      "file": {
+                        "text": "From a file",
+                        "color": "text",
+                        "index": 9
                       },
                       "no data yet": {
                         "text": "No data yet",

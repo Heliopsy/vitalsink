@@ -34,7 +34,7 @@ To use an identity provider instead, see [Single sign-on](single-sign-on.md).
 - **Your notes** from the [web app](web-app.md#notes) mark their days in the charts. A switch at the top hides them.
 - **Days** are the days of the person, not of the browser. Grafana uses the time zone of the tenant, unless the person picks another one in their profile. Then daily values can appear next to the wrong date. After a person changed their time zone in the web app, run `just admin dashboards sync`.
 - **No data**: a chart without data says what is needed to fill it.
-- **Late** means a longer break than usual for this source, and at least three days. After 60 days a source counts as not used.
+- **Late** means a longer break than usual for this source, and at least three days. After 60 days a source counts as not used. A [file with old data](backfill.md) is never late.
 
 People can look but not change anything. To change a dashboard, edit its file in `deploy/grafana/dashboards/` and run `just up`. Changes made in Grafana by the administrator are lost then.
 

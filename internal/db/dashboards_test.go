@@ -380,3 +380,19 @@ func TestSleepStagesFromTotals(t *testing.T) {
 		}
 	}
 }
+
+// A file is a copy of the past. That nothing new comes from it is no problem to report.
+//
+// spec: history-import/Files are not silent devices
+func TestFilesAreNeverLate(t *testing.T) {
+	t.Parallel()
+	f, ctx := setup(t), t.Context()
+	mustExec(t, f.owner, `WITH s AS (INSERT INTO source (tenant_id, provider, device) VALUES ($1, 'garmin', 'state'), ($1, 'garmin_export', 'state') RETURNING id)
+		INSERT INTO summary (tenant_id, source_id, metric_id, day, min, max, sum, count)
+		SELECT $1, s.id, m.id, current_date - n, 1, 1, 1, 1 FROM s, metric m, generate_series(5, 8) n WHERE m.name = 'steps'`, f.a.id)
+	rows, _ := f.dashboard(t, f.a.id).Query(ctx, "SELECT v.state FROM source_state v JOIN source s ON s.id = v.source_id WHERE s.device = 'state' ORDER BY s.id")
+	states, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil || !slices.Equal(states, []string{"late", "file"}) {
+		t.Errorf("%v, %v", states, err)
+	}
+}

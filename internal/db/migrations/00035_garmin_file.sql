@@ -40,3 +40,25 @@ CREATE OR REPLACE FUNCTION provider_adapter(provider text) RETURNS text
         WHEN 'zepp_life' THEN 'zepp-export'
         WHEN 'garmin_export' THEN 'garmin-export'
         ELSE provider END;
+
+-- Otherwise unchanged from 00014. A file is a copy of the past, so nothing is late when its
+-- source sends nothing new.
+CREATE OR REPLACE VIEW source_state WITH (security_invoker = true) AS
+SELECT o.tenant_id, o.source_id, o.name AS source,
+    x.last_day, x.days_ago,
+    CASE WHEN x.last_day IS NULL THEN 'no data yet'
+        WHEN source_order(e.provider, '') >= 2 THEN 'file'
+        WHEN x.days_ago > 60 THEN 'not used'
+        WHEN x.days_ago > greatest(2, 2 * x.usual_gap) THEN 'late'
+        ELSE 'ok' END AS state
+FROM chart_source o
+JOIN source e ON e.tenant_id = o.tenant_id AND e.id = o.source_id
+JOIN tenant t ON t.id = o.tenant_id
+CROSS JOIN LATERAL (
+    SELECT max(day) AS last_day, (now() AT TIME ZONE t.time_zone)::date - max(day) AS days_ago,
+        (max(day) - min(day))::float8 / nullif(count(DISTINCT day) - 1, 0) AS usual_gap
+    FROM (
+        SELECT s.day, max(s.day) OVER () AS newest FROM summary s
+        WHERE s.tenant_id = o.tenant_id AND s.source_id = o.source_id AND s.hour_at IS NULL
+    ) d
+    WHERE day > newest - 60) x;

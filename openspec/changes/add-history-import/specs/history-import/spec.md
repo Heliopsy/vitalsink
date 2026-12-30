@@ -84,6 +84,13 @@ Imported data SHALL have sources of its own, so that the same steps from the imp
 - **WHEN** a person imports a file first and connects the phone on the same day
 - **THEN** that day shows the total of the phone, and not the half day in the file
 
+### Requirement: Files are not silent devices
+The system SHALL NOT report a source as late if its data came from a file.
+
+#### Scenario: Days after the import
+- **WHEN** a file was imported a week ago and the person sent no other one
+- **THEN** the dashboards show its source as a file, and not as a problem
+
 ### Requirement: Nothing silently wrong
 The system SHALL import only values whose unit and time are known. It SHALL count everything else by type and show it with the result, in two lists: what is kept but not shown, and what is not stored.
 
