@@ -167,7 +167,7 @@ var oldSources = []oldSource{
 			"Pulse about once a minute, also for the time before the last months, and heart rate variability of each night every five minutes.",
 			"Stress, breathing rate and blood oxygen over the day.",
 			"Body Battery once a minute, and when each sleep stage was. Nights that are missing in Garmin's own list come too.",
-			"Training readiness and recovery time after waking up, training load, endurance score, possible race times and how used to heat you are.",
+			"Training readiness and recovery time after waking up, training load, endurance score, race forecasts and how used to heat you are.",
 			"Totals of each day, and how long you slept. If the key has brought the same day, its values are shown and nothing is added up.",
 		},
 		Missing: []template.HTML{
