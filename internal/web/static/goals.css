@@ -22,6 +22,8 @@
 .goal details { margin-top: auto; padding-top: .5rem; }
 .goal summary { width: fit-content; min-height: 2.75rem; display: flex; align-items: center; cursor: pointer; color: var(--soft); text-decoration: underline; text-underline-offset: .25em; list-style: none; }
 .goal summary::-webkit-details-marker { display: none; }
+.suggestion { display: grid; gap: .4rem; justify-items: start; padding: 1rem; margin-bottom: .75rem; border-radius: 1rem; background: color-mix(in srgb, var(--hue) 9%, var(--card)); }
+.suggestion button { margin-top: .3rem; }
 .goal-form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .5rem .75rem; align-items: end; }
 .goal-form .hint { grid-column: 1 / -1; }
 .goal-form input { width: 100%; }

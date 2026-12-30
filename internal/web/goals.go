@@ -48,7 +48,7 @@ var goalKinds = []goalKind{
 	{Name: "active", Title: "Active minutes", Icon: "activity", Hue: "activity", Address: "/activity", Label: "Minutes each week", Hint: "For example 150. Vigorous minutes count twice",
 		Low: 10, High: 5000, Scale: 1, Whole: true, Weekly: true, write: func(v float64) string { return number(v, 0) + " min" }, per: "a week"},
 	{Name: "workouts", Title: "Workouts", Icon: "weights", Hue: "activity", Address: "/activity#workouts", Label: "Workouts each week", Hint: "For example 3",
-		Low: 1, High: 50, Scale: 1, Whole: true, Weekly: true, write: func(v float64) string { return counted(int(v), "workout", "workouts") }, per: "a week"},
+		Low: 1, High: 50, Scale: 1, Whole: true, Weekly: true, write: func(v float64) string { return counted(int(math.Round(v)), "workout", "workouts") }, per: "a week"},
 	{Name: "weight", Title: "Weight", Icon: "body", Hue: "body", Address: "/body", Low: 20, High: 400, Scale: 1},
 }
 
@@ -129,6 +129,8 @@ type goalCard struct {
 	Lines    []string
 	Problem  string
 	Editable bool // the field is open
+
+	Suggestion *suggestion // nil for none
 }
 
 type goalsView struct{ Cards, More []goalCard }
@@ -144,14 +146,11 @@ type goalData struct {
 	workouts map[int]int // number by day
 }
 
-func (q query) goalData(g goals) (d goalData, err error) {
+func (q query) goalData() (d goalData, err error) {
 	if d.daily, err = q.daily(-goalPast-7, 0, "sleep_duration", "steps", "distance", "active_energy", "heart_rate", "workout_duration", "moderate_activity", "vigorous_activity", "weight"); err != nil {
 		return d, err
 	}
 	d.workouts = map[int]int{}
-	if _, ok := g.on("workouts", 0); !ok {
-		return d, nil
-	}
 	list, err := q.workouts(-goalPast-7, 0)
 	for _, s := range list {
 		d.workouts[s.Day]++
@@ -175,39 +174,49 @@ func (d goalData) week(kind string, from int) (sum float64, some bool) {
 	return sum, some
 }
 
-// goalCards returns those that are set.
+// goalCards returns those that are set, for Today.
 func (q query) goalCards() ([]goalCard, error) {
 	g, err := q.goals()
 	if err != nil {
 		return nil, err
 	}
-	some := false
-	for _, k := range goalKinds {
-		_, ok := g.on(k.Name, 0)
-		some = some || ok
-	}
-	if !some {
+	if !slices.ContainsFunc(goalKinds, func(k goalKind) bool { _, ok := g.on(k.Name, 0); return ok }) {
 		return nil, nil
 	}
-	d, err := q.goalData(g)
+	cards, _, err := q.cardsOf(g)
+	return cards, err
+}
+
+// cardsOf returns the goals that are set, and those that could be.
+func (q query) cardsOf(g goals) (set, more []goalCard, err error) {
+	d, err := q.goalData()
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
-	var out []goalCard
 	for _, k := range q.show.goalKinds() {
+		c := goalCard{goalKind: k}
 		goal, ok := g.on(k.Name, 0)
+		if s, found := q.suggest(k, d); found && (!ok || s.Value != goal) {
+			c.Suggestion = &s
+		}
 		if !ok {
+			more = append(more, c)
 			continue
 		}
-		c := goalCard{goalKind: k, Set: true, Typed: strconv.FormatFloat(math.Round(goal/k.Scale*100)/100, 'f', -1, 64)}
+		c.Set, c.Typed = true, k.typed(goal)
 		if k.Name == "weight" {
 			q.weightGoal(&c, g, d, goal)
 		} else {
 			q.repeated(&c, g, d, goal)
 		}
-		out = append(out, c)
+		set = append(set, c)
 	}
-	return out, nil
+	return set, more, nil
+}
+
+// typed writes a stored value as a person would type it.
+func (k goalKind) typed(v float64) string {
+	return strconv.FormatFloat(math.Round(v/k.Scale*100)/100, 'f', -1, 64)
 }
 
 // slotOf is a day or a week, counted back from the one that goes on.
@@ -362,15 +371,12 @@ func (a *app) goalsPage(w http.ResponseWriter, r *http.Request, v visitor, kind,
 	var d goalsView
 	err := a.in(r.Context(), v, func(tx pgx.Tx) (err error) {
 		q := newQuery(r.Context(), tx, v)
-		if d.Cards, err = q.goalCards(); err != nil {
+		g, err := q.goals()
+		if err != nil {
 			return err
 		}
-		for _, k := range q.show.goalKinds() {
-			if !slices.ContainsFunc(d.Cards, func(c goalCard) bool { return c.Name == k.Name }) {
-				d.More = append(d.More, goalCard{goalKind: k})
-			}
-		}
-		return nil
+		d.Cards, d.More, err = q.cardsOf(g)
+		return err
 	})
 	if err != nil {
 		return err

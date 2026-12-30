@@ -5,3 +5,4 @@
 - [x] 1.3 One sleep goal: the target that insights use, moved from the settings
 - [x] 1.4 Goals on Today, and the own step goal on Activity beside the one of the watch
 - [x] 1.5 Tests, documentation and screenshots
+- [x] 1.6 Suggestions from the own data, to accept with one button

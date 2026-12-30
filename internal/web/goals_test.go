@@ -1,6 +1,7 @@
 package web
 
 import (
+	"fmt"
 	"net/http"
 	"net/url"
 	"strings"
@@ -99,6 +100,46 @@ func TestOwnGoals(t *testing.T) {
 	}
 	contains(t, anna.get("/goals").Body, "Set your first goal")
 	s.want(t, "0", "SELECT count(*) FROM insight_setting WHERE sleep_target_minutes IS NOT NULL")
+}
+
+// spec: personal-goals/Suggested goals
+func TestSuggestedGoals(t *testing.T) {
+	t.Parallel()
+	for _, x := range []struct {
+		kind        string
+		usual, want float64
+	}{
+		{"sleep", 380, 420}, {"sleep", 420, 420}, {"sleep", 463, 465}, {"sleep", 700, 540},
+		{"steps", 0, 1000}, {"steps", 7300, 8000}, {"steps", 12100, 12000},
+		{"active", 0, 30}, {"active", 62, 90}, {"active", 140, 150}, {"active", 313, 310},
+		{"workouts", 0, 1}, {"workouts", 2.5, 3}, {"workouts", 5, 5},
+	} {
+		if got, why := suggested(x.kind, x.usual); got != x.want || why == "" {
+			t.Errorf("%s %g: %g", x.kind, x.usual, got)
+		}
+	}
+
+	s := newSite(t, config.Config{})
+	const some = `INSERT INTO source (tenant_id, provider, device) VALUES ($person, 'test', 'Watch A');
+		INSERT INTO summary (tenant_id, source_id, metric_id, day, count, sum, min, max)
+		SELECT $person, o.id, m.id, (now() AT TIME ZONE 'Europe/Berlin')::date - n, 1, 7300, 7300, 7300 FROM source o, metric m, generate_series(1, %d) n WHERE m.name = 'steps' AND o.tenant_id = $person`
+	s.run(t, "anna", fmt.Sprintf(some, 14))
+	s.run(t, "ben", fmt.Sprintf(some, 13))
+	anna, ben := s.as(t, "anna"), s.as(t, "ben")
+	if strings.Contains(ben.get("/goals").Body, "Suggested:") {
+		t.Error("a suggestion from 13 days")
+	}
+	page := anna.shows("/goals", "Suggested: 8,000 steps a day", "You usually have 7,300 steps a day. This is a little more.")
+	if n := strings.Count(page, "Suggested:"); n != 1 {
+		t.Errorf("%d suggestions", n)
+	}
+	s.want(t, "0", "SELECT count(*) FROM goal")
+	setAGoal(anna, "steps", "8000")
+	if strings.Contains(anna.shows("/goals", "Goal: 8,000 steps a day"), "Suggested:") {
+		t.Error("the goal that is set is suggested")
+	}
+	setAGoal(anna, "steps", "9000")
+	anna.shows("/goals", "Suggested: 8,000 steps a day")
 }
 
 // spec: personal-goals/Goals change from a day on

@@ -23,7 +23,7 @@ vitalsink is a self-hosted service for one household. It collects data from Garm
 - **Any dates.** Last week, last summer or everything, on every chart.
 - **Your routes on a map.** All of them with a timeline, on streets that your own server draws. [Streets](docs/map.md)
 - **Your week, your records, your notes.** Last week beside a usual one, all-time records, and "sick" or "travel" marked in the charts. [Web app](docs/web-app.md)
-- **Your own goals.** Sleep, steps, active minutes, workouts and weight, with any watch. Without reminders or praise. [Goals](docs/web-app.md#goals)
+- **Your own goals.** Sleep, steps, active minutes, workouts and weight, with any watch, and suggestions from your own data. Without reminders. [Goals](docs/web-app.md#goals)
 - **It says when something stops.** A message on your phone when a device goes silent, without any health values in it.
 - **Share a card.** Turn a run, a night or your week into a picture, with your nickname only if you want. Nothing gets published by itself.
 - **Yours to take away.** Every original is kept as it came. One click downloads all of it, with a guide to the files.

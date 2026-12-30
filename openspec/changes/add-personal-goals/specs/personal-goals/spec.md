@@ -32,8 +32,19 @@ The system SHALL show the current and the longest row of days or weeks in which 
 - **WHEN** a row ends on a day without data
 - **THEN** the page says that there was no data on that day
 
+### Requirement: Suggested goals
+With enough data, the page SHALL suggest goals for sleep, steps, active minutes and workouts from what the person usually does, say why, and let them accept each in one step. Nothing SHALL change before that. There SHALL be no suggestion for weight.
+
+#### Scenario: Accept
+- **WHEN** a person usually walks 7,300 steps a day and accepts the suggestion
+- **THEN** their goal is 8,000 steps a day from today on
+
+#### Scenario: Too little data
+- **WHEN** there are fewer than 14 days or 4 weeks with data
+- **THEN** nothing is suggested
+
 ### Requirement: No pressure
-Goals SHALL NOT cause messages, advice or judgement. A person SHALL be able to turn off each goal at any time.
+Goals SHALL NOT cause messages or judgement. A person SHALL be able to turn off each goal at any time.
 
 #### Scenario: Goal missed
 - **WHEN** a person misses a goal

@@ -22,7 +22,7 @@ None. The sleep target of `insights` becomes the sleep goal, so that there is on
 
 ## Impact
 
-- vitalsink does not suggest goals and does not judge. There is no reminder to move, and a missed day is stated without comment.
+- vitalsink suggests goals only on the page Goals, from what the person usually does, and sets none by itself. It does not judge. There is no reminder to move, and a missed day is stated without comment.
 - A changed goal must not rewrite the past, so each goal has the day from which it counts.
 - A day without data ends a row, and the page says so.
 - The sleep target moves from the settings to the page Goals.

@@ -82,6 +82,18 @@ The Sleep Regularity Index [7]: the share of minutes in which you were in the sa
 
 Uses `sleep_duration`, naps included, on the day the sleep ends. Set your own under [Goals](web-app.md#goals).
 
+### Suggested goals
+
+The page [Goals](web-app.md#goals) starts from the median of your last 28 full days or 12 full weeks. It needs 14 days or 4 weeks with data. The steps between are our choice.
+
+| Goal | Suggestion |
+|---|---|
+| Sleep | 7 hours if you usually sleep less [2], otherwise what you usually sleep, up to 9 hours |
+| Steps | 10 % more, in steps of 500. From 10,000 on, what you usually walk |
+| Active minutes | 30 more, up to the 150 a week that the World Health Organization recommends for adults [9]. Above that, what you usually do |
+| Workouts | One more a week. From 4 on, what you usually do |
+| Weight | None. What is healthy depends on more than these figures |
+
 ### Links
 
 Spearman's rank correlation for a fixed list of eight pairs:
@@ -141,3 +153,4 @@ Checked on 2026-12-28. For the books and papers marked with *, we read a later s
 6. Edwards 1993*, zones and weights in [this 2020 study](https://www.frontiersin.org/journals/physiology/articles/10.3389/fphys.2020.00480/full)
 7. Phillips and others 2017, [Irregular sleep/wake patterns](https://pmc.ncbi.nlm.nih.gov/articles/PMC5468315/)
 8. Quenouille 1947*, in [this 2024 preprint](https://arxiv.org/html/2401.02387v1). The p-value of Spearman's correlation uses the [Fisher transformation](https://en.wikipedia.org/wiki/Spearman%27s_rank_correlation_coefficient) with a variance of 1.06 / (n - 3)
+9. World Health Organization, [Physical activity](https://www.who.int/news-room/fact-sheets/detail/physical-activity)

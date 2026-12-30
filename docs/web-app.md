@@ -127,7 +127,8 @@ Write what was special about a day, such as "sick", "travel" or "new watch": **A
 - **A changed goal** counts from today. Earlier days keep the goal they had, and days before your first goal are measured with that one.
 - **In a row:** a day or week without data ends a row, and the card says so. The one that is still going on does not.
 - **The goal of your watch** stays on **Activity**, with its name.
-- There are no reminders, no praise and no advice. Turn off each goal at any time.
+- **Suggestions** come from your own data and say why. **Accept** sets the goal, and nothing changes before that. See [how they are calculated](insights.md#suggested-goals).
+- There are no reminders and no praise. Turn off each goal at any time.
 
 ## Compare devices
 
