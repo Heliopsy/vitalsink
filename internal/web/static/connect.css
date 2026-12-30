@@ -117,3 +117,4 @@ pre { margin: 0; padding: .9rem 1rem; max-height: 22rem; overflow: auto; backgro
   .pairing .code { font-size: 1.6rem; }
   .pass { position: sticky; top: 5rem; }
 }
+.past > .hint { margin: 0 0 .9rem; }

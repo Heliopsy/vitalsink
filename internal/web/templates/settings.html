@@ -64,7 +64,7 @@
 
 <section class="chapter" aria-labelledby="sources">
 <h2 id="sources">Which device to show</h2>
-{{if .Metrics}}<p>These values come from more than one source. Choose for each value which one to show. On days on which it has no data, the next one steps in. Nothing is added up twice, and nothing is deleted. <a href="/compare">See the sources side by side</a></p>
+{{if .Metrics}}<p>These values come from more than one source. Choose for each value which one to show. On days on which it has no data, the next one steps in. Nothing is added up twice, and nothing is deleted. <a href="/compare">See the sources side by side</a>, or <a href="/devices?names=1#names">give them other names</a>.</p>
 {{range .Metrics}}{{$metric := .Metric}}{{$title := .Title}}<details class="metric" id="{{.Metric}}"{{if .Open}} open{{end}}><summary>{{.Title}} <span class="hint">{{(index .Sources 0).Name}}</span></summary>
 {{template "first" .}}
 <p class="hint">If it has no data for a day, the next one in this order is shown:</p>

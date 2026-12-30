@@ -42,6 +42,7 @@ The first line says whether something needs attention. Below it is each phone, s
 - **Does it arrive?** The page with the code notices by itself when the device is paired and when its first data is here. `/devices/check` shows the same for the newest device, with what to check if nothing came.
 - **Ways that are turned off** stay visible and say what to change, such as `VITALSINK_ADAPTERS` or a missing HTTPS address.
 - **Needs a look:** a phone that sent nothing for 2 days, a device that sent nothing in the first day, a message that could not be read, or a problem with Garmin. A script can be silent as long as it wants.
+- **Rename:** each phone or script has it here. For the watches and apps behind your data, open **Watches and apps behind your data** below. Their names are shown on all pages, in Grafana and in the spreadsheet files of your download. The stored data does not change. An empty name brings back the usual one. Garmin itself stays "Garmin" in the list of connections.
 - **Block:** the device can never send again. Its data stays. Pair it again to undo this.
 - **Stored:** about how much space the data of each connection takes on the server, and of all together. 1 MB is a million bytes.
   - **Original messages** are what the devices sent, compressed. Their size is exact. Usually the values read from them need far more, because each can be found on its own.

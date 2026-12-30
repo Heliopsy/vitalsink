@@ -1,7 +1,6 @@
 package web
 
 import (
-	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -13,13 +12,9 @@ import (
 	"strconv"
 	"strings"
 	"time"
-	"unicode"
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/heliopsy/vitalsink/internal/adapters/garmin"
-	"github.com/heliopsy/vitalsink/internal/adapters/healthbridge"
-	"github.com/heliopsy/vitalsink/internal/adapters/healthlog"
 	"github.com/heliopsy/vitalsink/internal/identity"
 	"github.com/heliopsy/vitalsink/internal/insights"
 	"github.com/heliopsy/vitalsink/internal/jobs"
@@ -428,7 +423,7 @@ func metricsWithChoice(ctx context.Context, tx pgx.Tx, person, metric, open stri
 	if err != nil {
 		return nil, err
 	}
-	names, err := phones(ctx, tx)
+	names, err := namesOf(ctx, tx)
 	if err != nil {
 		return nil, err
 	}
@@ -466,63 +461,6 @@ func metricTitle(name string) string {
 		return "VO2 max"
 	}
 	return strings.ToUpper(name[:1]) + strings.ReplaceAll(name[1:], "_", " ")
-}
-
-// androidApps are the apps that often write into Health Connect. It names them by package.
-var androidApps = map[string]string{
-	"com.sec.android.app.shealth":           "Samsung Health",
-	"com.google.android.apps.fitness":       "Google Fit",
-	"com.fitbit.FitbitMobile":               "Fitbit",
-	"com.garmin.android.apps.connectmobile": "Garmin Connect",
-	"com.xiaomi.wearable":                   "Mi Fitness",
-	"com.xiaomi.hm.health":                  "Zepp Life",
-	"com.strava":                            "Strava",
-	"com.withings.wiscale2":                 "Withings",
-}
-
-// phoneNames are the names that people gave their phones when they paired them, by adapter. A
-// person has one phone per adapter. After a new one, the name is of the one that sent last.
-type phoneNames map[string]string
-
-func phones(ctx context.Context, tx pgx.Tx) (phoneNames, error) {
-	rows, _ := tx.Query(ctx, `SELECT DISTINCT ON (c.adapter) c.adapter, c.label
-		FROM credential c CROSS JOIN LATERAL (SELECT m.received_at FROM raw_message m
-			WHERE m.tenant_id = c.tenant_id AND m.credential_id = c.id ORDER BY m.received_at DESC LIMIT 1) m
-		WHERE c.adapter = ANY($1) ORDER BY c.adapter, m.received_at DESC`, []string{healthlog.Name, healthbridge.Name})
-	names := phoneNames{}
-	var adapter, label string
-	_, err := pgx.ForEachRow(rows, []any{&adapter, &label}, func() error {
-		names[adapter] = label
-		return nil
-	})
-	return names, err
-}
-
-// title names a source with all that is known of it. The parts come from uploads.
-func (p phoneNames) title(s summary.Source) string {
-	adapter := adapterOf(s.Provider)
-	from := cmp.Or(p[adapter], kindTitle(adapter))
-	switch {
-	case s.Provider == garmin.Name:
-		from = "Garmin"
-	case s.Provider == generic && s.Device != "":
-		from = ""
-	}
-	parts := slices.DeleteFunc([]string{s.Device, cmp.Or(androidApps[s.App], s.App), from}, func(p string) bool { return p == "" })
-	return strings.Map(func(r rune) rune {
-		if unicode.IsPrint(r) {
-			return r
-		}
-		return -1
-	}, strings.Join(slices.Compact(parts), ", "))
-}
-
-// short is the name for a sentence.
-func (p phoneNames) short(s summary.Source) string {
-	if name := cmp.Or(s.Device, androidApps[s.App]); name != "" {
-		return p.title(summary.Source{Provider: generic, Device: name})
-	}
-	return p.title(s)
 }
 
 // chooseFirst decides which source is shown when it has data. The others fill the other days

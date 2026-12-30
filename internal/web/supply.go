@@ -52,7 +52,7 @@ func quietLimit(usual *float64, c *client) time.Duration {
 // supplies returns everything that sent data in the last 60 days and may still do so. Files
 // with old data are not among it.
 func supplies(ctx context.Context, tx pgx.Tx, v visitor, now time.Time) ([]supply, error) {
-	names, err := phones(ctx, tx)
+	names, err := namesOf(ctx, tx)
 	if err != nil {
 		return nil, err
 	}
@@ -106,7 +106,7 @@ func supplies(ctx context.Context, tx pgx.Tx, v visitor, now time.Time) ([]suppl
 	y, m, d := now.In(v.location()).Date()
 	today := time.Date(y, m, d, 0, 0, 0, 0, time.UTC)
 	// New data that is not calculated yet counts as arrived. source_order knows the files.
-	rows, _ = tx.Query(ctx, `SELECT o.id::text, o.provider, o.device, o.app, $1::date - x.last, x.gap
+	rows, _ = tx.Query(ctx, `SELECT o.id::text, o.id, o.provider, o.device, o.app, $1::date - x.last, x.gap
 		FROM (SELECT source_id, max(day) AS last, (max(day) - min(day))::float8 / nullif(count(DISTINCT day) - 1, 0) AS gap
 			FROM summary WHERE hour_at IS NULL AND day > $1::date - $2::int GROUP BY source_id) x
 		JOIN source o ON o.id = x.source_id
@@ -115,7 +115,7 @@ func supplies(ctx context.Context, tx pgx.Tx, v visitor, now time.Time) ([]suppl
 	devices := out
 	var o summary.Source
 	var ago int
-	_, err = pgx.ForEachRow(rows, []any{&id, &o.Provider, &o.Device, &o.App, &ago, &usual}, func() error {
+	_, err = pgx.ForEachRow(rows, []any{&id, &o.ID, &o.Provider, &o.Device, &o.App, &ago, &usual}, func() error {
 		s := supply{Key: "source:" + id, Name: names.short(o), Last: today.AddDate(0, 0, -ago), Daily: true, adapter: adapterOf(o.Provider), Old: ago > int(forgotten/oneDay)}
 		// After a single day nobody knows how often it sends.
 		s.Stale = usual != nil && float64(ago) > math.Max(2, 2**usual)

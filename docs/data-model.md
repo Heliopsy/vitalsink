@@ -6,7 +6,7 @@
 | `pairing_code` | One-time codes, hashed |
 | `app_token` | Tokens of programs that [read](read-api.md) a person's data: name, scope `read`, hash, end, last use, revocation |
 | `changed_day` | Per metric and local day, the id of the transaction (`xid8`) that last changed its combined view. The summary job and a new order of sources write it, the [read API](read-api.md#staying-in-sync) reads it |
-| `source` | One provider, device and app |
+| `source` | One provider, device and app. `own_name` is what the person calls it |
 | `metric` | Name, unit and kind: sample, total or score |
 | `raw_message` | Originals, compressed by PostgreSQL, with adapter, message kind and device for replay, and with the day or activity that was asked for (`subject`) if we fetched them. Also what the last parsing found: how many readings, sleeps and workouts, unknown types, the number of rejected items and the readings that came too late. `stored_size` is the size of the compressed original, empty until the message is parsed or has failed |
 | `import` | Files with [old data](backfill.md) and what came of them: numbers and names of types, never values. The file itself is deleted |

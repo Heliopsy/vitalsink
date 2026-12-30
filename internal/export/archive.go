@@ -111,7 +111,7 @@ func (a archive) table(name, header, sql string, row func(pgx.Rows) ([]string, e
 }
 
 // sourceName names the source o as a person knows it.
-const sourceName = "coalesce(nullif(concat_ws(' / ', nullif(o.device, ''), nullif(o.app, '')), ''), o.provider)"
+const sourceName = "coalesce(o.own_name, nullif(concat_ws(' / ', nullif(o.device, ''), nullif(o.app, '')), ''), o.provider)"
 
 func (a archive) days() error {
 	return a.table("daily-summaries.csv", "day,metric,unit,average,lowest,highest,total,count,source",

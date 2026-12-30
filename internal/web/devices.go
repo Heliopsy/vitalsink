@@ -39,6 +39,8 @@ func (a *app) deviceRoutes() {
 	a.page("GET /devices/check/{device}", a.check)
 	a.page("GET "+codePage, a.showCode)
 	a.page("POST /devices/revoke", a.revoke)
+	a.page("POST /devices/rename", a.renameDevice)
+	a.page("POST /devices/sources", a.renameSource)
 	if a.cfg.GarminSecret != "" {
 		a.page("POST /devices/garmin", a.connectGarmin)
 		a.page("POST /devices/garmin/disconnect", a.disconnectGarmin)
@@ -127,11 +129,14 @@ type devicesPage struct {
 	Lead         string
 	Active, Past []device
 	Garmin       *garminState // nil if it is not connected
-	Messages     string       // size of all originals, empty if nothing is stored
-	Total        string       // about everything, empty if it cannot be estimated
+	Sources      []knownSource
+	ShowSources  bool
+	Messages     string // size of all originals, empty if nothing is stored
+	Total        string // about everything, empty if it cannot be estimated
 }
 
 var deviceNotices = map[string]string{
+	"renamed":      "The new name is saved.",
 	"revoked":      "The device is blocked. Its data stays.",
 	"garmin":       "Garmin accepted the key. The last days arrive within 5 minutes, the history follows.",
 	"garmin-again": "Garmin accepted the new key. It replaces the old one, and fetching continues within 5 minutes.",
@@ -164,6 +169,9 @@ func (a *app) devicesPage(w http.ResponseWriter, r *http.Request, v visitor, sta
 		if err != nil {
 			return err
 		}
+		if p.Sources, err = v.knownSources(r.Context(), tx); err != nil {
+			return err
+		}
 		held, err := holdings(r.Context(), tx, v)
 		if err != nil {
 			return err
@@ -176,6 +184,7 @@ func (a *app) devicesPage(w http.ResponseWriter, r *http.Request, v visitor, sta
 		return err
 	}
 	p.Lead = devicesLead(p)
+	p.ShowSources = r.URL.Query().Has("names") || r.URL.Path == "/devices/sources"
 	return a.render(w, status, view{Title: "Devices", Page: "devices", Visitor: &v,
 		Notice: deviceNotices[r.URL.Query().Get("done")], Error: problem, Data: p})
 }

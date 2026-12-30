@@ -77,6 +77,17 @@ People SHALL be able to pair a phone, revoke a device, connect or disconnect Gar
 - **WHEN** a person enters a Garmin key
 - **THEN** it is checked, stored encrypted and never shown again
 
+### Requirement: Own names for devices
+People SHALL be able to rename each phone, script, watch and app that their data comes from. All pages, dashboards and downloads for a spreadsheet SHALL show the new name. The stored data SHALL NOT change, and new data SHALL still find its source. An empty name for a watch or app SHALL bring the usual one back.
+
+#### Scenario: Watch with a model number
+- **WHEN** a person names the source "SM-R930" "My Galaxy Watch"
+- **THEN** the pages and Grafana say "My Galaxy Watch", and new data of the watch goes on in the same line
+
+#### Scenario: Name in use
+- **WHEN** another source of the person has this name already
+- **THEN** nothing changes and the page says so
+
 ### Requirement: Size of the data
 The devices page SHALL show for each connection, also blocked and disconnected ones, about how much space its data takes with everything made from it, and the total for the person. Estimates SHALL be marked as such and be at most a third off with the usual kinds of data. Beside the total it SHALL show the exact size of the original messages after compression. Opening the page SHALL NOT read the messages or count the readings.
 

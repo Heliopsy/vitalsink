@@ -124,7 +124,7 @@ func TestSigned(t *testing.T) {
 
 // spec: web-app/Compare sources
 func TestSourceNames(t *testing.T) {
-	names := phoneNames{"health-bridge": "My iPhone"}
+	names := sourceNames{phones: map[string]string{"health-bridge": "My iPhone"}}
 	for _, x := range []struct{ provider, device, app, title, name string }{
 		{"garmin", "", "", "Garmin", "Garmin"},
 		{"health-connect", "", "", "Android phone", "Android phone"},
@@ -180,9 +180,9 @@ func TestDashboardsUseTheSameNames(t *testing.T) {
 		apps = append(apps, app)
 	}
 	compare := func(provider, device, app, phone string) {
-		names := phoneNames{}
+		names := sourceNames{phones: map[string]string{}}
 		if phone != "" {
-			names[adapterOf(provider)] = phone
+			names.phones[adapterOf(provider)] = phone
 		}
 		var got string
 		if err := c.QueryRow(t.Context(), "SELECT source_label($1, $2, $3, $4)", provider, device, app, phone).Scan(&got); err != nil {

@@ -18,7 +18,7 @@ vitalsink is a self-hosted service for one household. It collects data from Garm
 - **It fills itself.** Data arrives in the background, and Garmin also brings its history. No manual exports.
 - **Old data too.** Upload an export from Google Takeout, Samsung Health, Apple Health, Xiaomi Mi Fitness, Zepp Life or Garmin. The one of Garmin has your pulse of all years, each sleep stage and Body Battery by the minute, where its live connection gives only the last months. [Bring in old data](docs/backfill.md)
 - **Nothing counted twice.** Two watches on one day give one set of steps, not the sum. Each device's own values stay available.
-- **See which device differs.** Compare two devices side by side, for any metric. [Compare](docs/web-app.md)
+- **See which device differs.** Compare two devices side by side, for any metric. Give each the name you like. [Compare](docs/web-app.md)
 - **What is normal for you.** Your own usual range, trends and unusual days, instead of general advice. [Insights](docs/insights.md)
 - **Any dates.** Last week, last summer or everything, on every chart.
 - **Your routes on a map.** All of them with a timeline, on streets that your own server draws. [Streets](docs/map.md)

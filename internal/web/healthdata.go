@@ -571,7 +571,7 @@ func (q query) workout(id int64) (w workout, ok bool, err error) {
 	if err != nil {
 		return w, false, err
 	}
-	names, err := phones(q.ctx, q.tx)
+	names, err := namesOf(q.ctx, q.tx)
 	if err != nil {
 		return w, false, err
 	}

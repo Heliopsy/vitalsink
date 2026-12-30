@@ -15,6 +15,12 @@
 {{if .Warning}}<p class="warning">{{.Warning}}{{if .LastContact}} Last contact {{.LastContact}}.{{end}}</p>{{end}}
 <div class="acts">{{if or .Warning (not .LastData)}}<a href="/devices/check/{{.ID}}">What to check</a>{{end}}
 {{if .Unreadable}}<a href="/devices/history?show=problems">See what failed</a>{{end}}
+<details><summary>Rename</summary>
+<form method="post" action="/devices/rename">
+<input type="hidden" name="device" value="{{.ID}}">
+<label class="field">Name <input name="name" value="{{.Label}}" required maxlength="100" dir="auto" autocomplete="off"></label>
+<p><button>Save name</button></p>
+</form></details>
 <details><summary>Block</summary>
 <form method="post" action="/devices/revoke">
 <input type="hidden" name="device" value="{{.ID}}">
@@ -34,6 +40,20 @@
 <ul class="links">{{range .Past}}
 <li><div class="what"><strong>{{.Label}}</strong><span class="hint">{{with .Kind}}{{.}}, {{end}}{{.State}}</span></div>
 <div class="when"><span class="hint">{{if .LastData}}last data {{.LastData}}{{else if .ID}}never sent anything{{else}}its messages were deleted{{end}}</span>{{if or .LastData (not .ID)}}<span class="hint">stored: {{.Size}}</span>{{end}}</div></li>{{end}}</ul>
+</details>{{end}}
+
+{{if .Sources}}<details class="past" id="names"{{if .ShowSources}} open{{end}}><summary>Watches and apps behind your data ({{len .Sources}})</summary>
+<p class="hint">One phone or file can bring data of several. Your name for each is shown on all pages and in Grafana. Nothing else changes.</p>
+<ul class="links">{{range .Sources}}
+<li><div class="what"><strong>{{.Name}}</strong>{{with .Given}}<span class="hint">{{.}}</span>{{end}}</div>
+<div class="when"><span class="hint">{{.Period}}</span></div>
+<div class="acts"><details><summary>Rename<span class="hidden"> {{.Name}}</span></summary>
+<form method="post" action="/devices/sources">
+<input type="hidden" name="source" value="{{.ID}}">
+<label class="field">Name <input name="name" value="{{.Own}}" placeholder="{{.Name}}" maxlength="100" dir="auto" autocomplete="off"></label>
+<p class="hint">Up to 40 characters. Empty brings back the usual name.</p>
+<p><button>Save name</button></p>
+</form></details></div></li>{{end}}</ul>
 </details>{{end}}
 
 {{if or .Active .Garmin .Past}}<p class="hint intro">{{if .Total}}<strong>All your data takes {{.Total}} on the server.</strong> {{with .Messages}}{{.}} of it are the original messages. The rest are{{else}}It holds{{end}} the values read from them, ready for the charts.

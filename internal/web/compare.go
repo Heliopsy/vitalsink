@@ -204,7 +204,7 @@ func (q query) perSource(person, name string, from int) ([]measured, error) {
 	if err != nil {
 		return nil, err
 	}
-	names, err := phones(q.ctx, q.tx)
+	names, err := namesOf(q.ctx, q.tx)
 	if err != nil {
 		return nil, err
 	}
