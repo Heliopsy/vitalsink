@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.17.1](https://github.com/Heliopsy/vitalsink/compare/v0.17.0...v0.17.1) (2026-12-30)
+
+
+### Dependencies
+
+* **deps:** grpc-gateway 2.29.0, for GHSA-6gx8-r37x-4vw8 ([f32d36c](https://github.com/Heliopsy/vitalsink/commit/f32d36ce54b5d99d8b44694bb49c8a79cd8595cf))
+
 ## [0.17.0](https://github.com/Heliopsy/vitalsink/compare/v0.16.0...v0.17.0) (2026-12-30)
 
 ### Features
