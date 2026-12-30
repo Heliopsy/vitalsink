@@ -216,7 +216,7 @@ a.tile:hover { box-shadow: var(--shade), 0 0 0 2px color-mix(in srgb, var(--hue)
 .key.a3 { background: repeating-linear-gradient(90deg, var(--hue) 0 .35rem, transparent 0 .55rem); }
 .key.a4 { background: repeating-linear-gradient(90deg, var(--hue) 0 .15rem, transparent 0 .35rem); }
 .pick { display: flex; flex-wrap: wrap; gap: .4rem; }
-.pick a { display: inline-flex; align-items: center; min-height: 2.5rem; padding: 0 1rem; border-radius: 2rem; background: var(--card); box-shadow: var(--shade); color: var(--text); font-size: .85rem; font-weight: 500; text-decoration: none; }
+.pick a { display: inline-flex; align-items: center; gap: .4rem; min-height: 2.5rem; padding: 0 1rem; border-radius: 2rem; background: var(--card); box-shadow: var(--shade); color: var(--text); font-size: .85rem; font-weight: 500; text-decoration: none; }
 .pick a:hover { background: color-mix(in srgb, var(--soft) 14%, var(--card)); }
 .sports a { background: color-mix(in srgb, var(--soft) 10%, transparent); box-shadow: none; gap: .4rem; }
 .sports span { color: var(--soft); font-variant-numeric: tabular-nums; }

@@ -16,7 +16,7 @@ vitalsink is a self-hosted service for one household. It collects data from Garm
 
 - **All your devices in one place.** Garmin, Samsung, Pixel and Apple watches, phones, scales, Home Assistant and your own scripts. [Connect](docs/connect.md)
 - **It fills itself.** Data arrives in the background, and Garmin also brings its history. No manual exports.
-- **Old data too.** Upload an export from Google Takeout, Samsung Health, Apple Health, Xiaomi Mi Fitness, Zepp Life or Garmin. [Bring in old data](docs/backfill.md)
+- **Old data too.** Upload an export from Google Takeout, Samsung Health, Apple Health, Xiaomi Mi Fitness, Zepp Life or Garmin. The one of Garmin has your pulse of all years, where its live connection gives only the last months. [Bring in old data](docs/backfill.md)
 - **Nothing counted twice.** Two watches on one day give one set of steps, not the sum. Each device's own values stay available.
 - **See which device differs.** Compare two devices side by side, for any metric. [Compare](docs/web-app.md)
 - **What is normal for you.** Your own usual range, trends and unusual days, instead of general advice. [Insights](docs/insights.md)
@@ -55,6 +55,14 @@ All with invented data.
 | Sleep | Activity |
 |---|---|
 | ![Sleep stages of one night, time asleep and bed times of 30 days](docs/images/sleep.webp) | ![Calendar with the training days of the last 30 days](docs/images/activity.webp) |
+
+| Map of your routes | Your week |
+|---|---|
+| ![Fifty invented routes around Sofia on a map with streets](docs/images/map.webp) | ![Time asleep and steps of the last full week, beside a usual one](docs/images/week.webp) |
+
+| All time |
+|---|
+| ![Totals since the first day, and the records](docs/images/all-time.webp) |
 
 | Connect a device | On a phone | In the dark |
 |---|---|---|
