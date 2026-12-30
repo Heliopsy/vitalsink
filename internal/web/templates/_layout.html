@@ -28,10 +28,11 @@
 <a class="skip" href="#main">Skip to the content</a>
 {{with .Visitor}}<header class="top">
 <a class="brand" href="/"><img src="{{asset "icon.svg"}}" width="30" height="30" alt="">vitalsink</a>
-{{/* The first five are the health pages. On phones they are a bar at the bottom. */}}
-<nav class="tabs" aria-label="Main">{{range $i, $l := .Links $.Keep}}{{if lt $i 5}}<a href="{{.Address}}"{{if or (eq .Page $.Page) (and (eq .Page "activity") (eq $.Page "workout"))}} aria-current="page"{{end}}>{{template "icon" .Page}}<span>{{.Text}}</span></a>{{end}}{{end}}</nav>
+{{/* Each person chooses what is here. On phones it is a bar at the bottom. */}}
+<nav class="tabs" aria-label="Main">{{range .Bar $.Keep}}<a href="{{.Address}}"{{if or (eq .Page $.Page) (and (eq .Page "activity") (eq $.Page "workout"))}} aria-current="page"{{end}}>{{template "icon" .Page}}<span>{{.Text}}</span></a>{{end}}</nav>
 <details class="menu"><summary aria-label="Account of {{.Shown}}"><span class="initial" aria-hidden="true">{{.Initial}}</span><bdi class="who">{{.Shown}}</bdi></summary>
-<div><nav aria-label="Manage">{{range $i, $l := .Links $.Keep}}{{if ge $i 5}}<a href="{{.Address}}"{{if eq .Page $.Page}} aria-current="page"{{end}}>{{template "icon" .Page}}{{.Text}}</a>{{end}}{{end}}
+<div><nav aria-label="Manage">{{range .More $.Keep}}<a href="{{.Address}}"{{if or (eq .Page $.Page) (and (eq .Page "activity") (eq $.Page "workout"))}} aria-current="page"{{end}}>{{template "icon" .Page}}{{.Text}}</a>{{end}}
+<a href="/settings#bar">{{template "icon" "pin"}}Choose the bar</a>
 <a href="/settings#install" data-install data-install-now>{{template "icon" "install"}}Install as an app</a></nav>
 {{template "theme" .}}
 <form method="post" action="/logout"><button>{{template "icon" "out"}}Sign out</button></form></div></details>

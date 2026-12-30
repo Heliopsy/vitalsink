@@ -20,7 +20,7 @@
 | `workout_heart_rate` | Seconds per heart rate of each workout, read once from its curve. `source_id` names the source whose readings stand in if it has none |
 | `dirty_period` | Days per source and metric that need new summaries, one mark per storing transaction |
 | `metric_setting`, `source_priority` | Settings per tenant |
-| `region_setting` | How a person reads dates, times, weeks and units in the web app, and light or dark pages. No row means the defaults. Stored values stay metric |
+| `region_setting` | How a person reads dates, times, weeks and units in the web app, light or dark pages, and which pages are in the bar. No row means the defaults. Stored values stay metric |
 | `nickname` | What a person is called on their own pages and shared pictures. No row means the user name |
 | `goal` | What a person wants to reach, with the day from which it counts. Without a value it was turned off. For sleep, `insight_setting` has the present one |
 | `day_note` | What a person wrote about one or more of their days, up to 80 characters |

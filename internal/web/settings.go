@@ -38,6 +38,7 @@ func (a *app) settingRoutes() {
 	a.page("POST /settings/nickname", a.changeNickname)
 	a.page("POST /settings/region", a.changeRegion)
 	a.page("POST /settings/theme", a.changeTheme)
+	a.page("POST /settings/bar", a.changeBar)
 	a.page("POST /settings/password", a.changePassword)
 	a.page("POST /settings/sources", a.moveSource)
 	a.page("POST /settings/first", a.chooseFirst)
@@ -118,6 +119,7 @@ type settingsPage struct {
 
 var settingNotices = map[string]string{
 	"nickname":     "Your nickname is saved.",
+	"bar":          "Your bar is saved.",
 	"alerts":       "Your choice of messages is saved.",
 	"alert-device": "This browser gets messages now. Send a test to see one.",
 	"alert-gone":   "This browser gets no more messages.",

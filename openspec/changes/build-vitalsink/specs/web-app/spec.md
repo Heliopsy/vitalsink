@@ -320,6 +320,17 @@ Each person SHALL be able to choose light pages, dark pages or the setting of th
 - **WHEN** a person chooses dark
 - **THEN** they stay on the page they were on, and all their pages are dark until they choose something else
 
+### Requirement: Pages in the bar
+Each person SHALL be able to choose which one to five pages are in the bar and in which order. All other pages SHALL stay in the menu. Without a choice, the bar SHALL have Today, Heart, Sleep, Activity and Body.
+
+#### Scenario: Goals in the bar
+- **WHEN** a person puts Goals in the bar in place of Body
+- **THEN** Goals is in the bar and Body in the menu, on every device on which they sign in
+
+#### Scenario: Page that they may not open
+- **WHEN** an administrator has People in the bar and stops being one
+- **THEN** the page is neither in the bar nor in the menu
+
 ### Requirement: Which source to show
 Each person SHALL be able to choose, for every metric that more than one of their sources measured, which source the pages, insights and dashboards show, in one step from the settings and from the comparison. On a day without data of the chosen source, the next one in the order SHALL be shown.
 

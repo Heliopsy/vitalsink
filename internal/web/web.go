@@ -67,6 +67,7 @@ type visitor struct {
 	Nickname                 string // empty for none. Never for finding out who somebody is
 	Theme                    string // auto, light or dark
 
+	bar     []string // names of the pages in the bar, empty for the usual ones
 	show    region
 	session []byte
 }
@@ -298,8 +299,8 @@ func (v visitor) location() *time.Location {
 	return l
 }
 
-// Links returns the menu for the template. The chart pages keep the period.
-func (v visitor) Links(keep string) []Link {
+// links are all pages of the menu. The chart pages keep the period.
+func (v visitor) links(keep string) []Link {
 	l := []Link{{"today", "/", "Today"}, {"heart", "/heart", "Heart"}, {"sleep", "/sleep", "Sleep"},
 		{"activity", "/activity", "Activity"}, {"body", "/body", "Body"}, {"week", weekPath, "Your week"}, {"ever", everPath, "All time"}, {"map", mapPath, "Map"}, {"goals", goalsPath, "Goals"}, {"notes", notesPath, "Notes"},
 		{"compare", comparePath, "Compare"}, {"devices", "/devices", "Devices"},
@@ -312,7 +313,7 @@ func (v visitor) Links(keep string) []Link {
 			l[i].Address += "?" + keep
 		}
 	}
-	return slices.Clip(l)
+	return l
 }
 
 // Link is one entry of the menu.

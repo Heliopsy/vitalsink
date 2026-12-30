@@ -17,7 +17,7 @@ The first command prints a password once. Open the address of vitalsink and sign
 
 Use the [private HTTPS address](network.md). On the server itself, `http://127.0.0.1:8080` works too, but without a link and QR code for phones.
 
-Devices, settings and people are in the menu behind your name. The five health pages are in the bar at the top, on phones at the bottom.
+The health pages are in the bar at the top, on phones at the bottom. All other pages are in the menu behind your name. **Choose the bar** in that menu changes which pages are where.
 
 ## On the home screen
 
@@ -146,6 +146,7 @@ A device that is connected in two ways is two sources here, for example "Garmin 
 
 - **Nickname:** shown on your own pages instead of your user name, and on pictures if you tick it. Up to 40 characters in any language, also emoji. You still sign in with the user name, and administrators and commands see only that one.
 - **Light or dark:** Auto follows your device. It is also in the menu under your name. The sign-in page always follows the device.
+- **Pages in the bar:** one to five pages in the order you like, for example Goals first. The rest is in the menu, so nothing gets lost. It counts on every device on which you sign in.
 - **Region and format:** only for you. Without a choice, dates look like 28 Dec 2026, the clock has 24 hours, weeks start on Monday and values are metric.
   - **Units:** US units are lb, miles, mph, ft and °F. Everything else, such as drinks in litres, stays the same. The database, exports and Grafana stay metric.
   - **First day of the week** changes the calendar and the weeks in the charts of a long period. The training load is stored per week from Monday to Sunday and stays so.

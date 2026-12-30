@@ -7,6 +7,7 @@
 <nav class="contents" aria-label="On this page"><ul>
 <li><a href="#nickname">Nickname</a></li>
 <li><a href="#look">Light or dark</a></li>
+<li><a href="#bar">Pages in the bar</a></li>
 <li><a href="#region">Region and format</a></li>
 <li><a href="#sources">Which device to show</a></li>
 <li><a href="#insights">Insights</a></li>
@@ -33,6 +34,16 @@
 <h2 id="look">Light or dark</h2>
 <p>Auto follows your device. Your choice counts wherever you sign in.</p>
 {{template "theme" $.Visitor}}
+</section>
+
+<section class="chapter" aria-labelledby="bar">
+<h2 id="bar">Pages in the bar</h2>
+<p>The bar is at the top, and on phones at the bottom. Choose one to five pages and their order. All others are in the menu behind your name.</p>
+<form method="post" action="/settings/bar" class="stack">
+<div class="places">{{range $.Visitor.Places}}<label class="field">Place {{.Number}} <select name="page">{{range .Pages}}<option value="{{.Value}}"{{if .On}} selected{{end}}>{{.Text}}</option>{{end}}</select></label>
+{{end}}</div>
+<div class="row"><button>Save bar</button><button name="usual" value="1" class="quiet">Back to the usual five</button></div>
+</form>
 </section>
 
 <section class="chapter" aria-labelledby="region">
