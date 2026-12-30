@@ -155,6 +155,7 @@ func TestDaysOfAYear(t *testing.T) {
 		b.t = t
 		for _, p := range []string{at(2), at(100), "/activity?days=365"} {
 			body := b.get(p).Body
+			body = regexp.MustCompile(`\?v=[0-9a-f]+`).ReplaceAllString(body, "") // the hash of a file can have any digits
 			for _, theirs := range []string{"Demo", "class=\"value\"", "day-mark", "pattern over", "320", "rel=\"prev\""} {
 				if strings.Contains(body, theirs) {
 					t.Errorf("%s shows %q", p, theirs)
