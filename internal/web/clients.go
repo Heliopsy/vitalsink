@@ -254,9 +254,9 @@ var garminKey = &client{Adapter: garmin.Name, Title: "Garmin Connect", App: "Gar
 	}}},
 	Missing: []template.HTML{
 		"When you were in which sleep stage. Garmin gives only how long each one lasted.",
-		"Stress during the day. Garmin gives only sums for the day.",
+		"Stress during the day. Garmin gives only sums for the day. <a href=\"/devices/import#garmin\">A file from Garmin</a> has it, and also the pulse of the time before the last months.",
 		"Food, cycle, blood oxygen over the day and some others are kept, but no page shows them yet.",
-		"Training readiness, training status, race predictions and blood pressure. Garmin does not give them to a personal key.",
+		"Training readiness, training status, race predictions and blood pressure. Garmin does not give them to a personal key. The file has readiness and training load.",
 		"What you delete at Garmin stays here.",
 	},
 	Help: []template.HTML{

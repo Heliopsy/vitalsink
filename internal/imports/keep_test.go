@@ -47,6 +47,10 @@ func TestKeptDataIsInTheDownload(t *testing.T) {
 			"1/HEARTRATE_AUTO/HEARTRATE_AUTO_1773144000000.csv": "date,time,heartRate,note\n2026-03-10,08:00,60,keep-me\n",
 			"1/USER/USER_1773144000000.csv":                     "userId,gender,nickName\n1,1,leave-me\n",
 		},
+		"garmin-export": {
+			"DI_CONNECT/DI-Connect-Metrics/HillScore_20260101_20260411_1.json": `[{"note":"keep-me"}]`,
+			"DI_CONNECT/DI-Connect-User/user_profile.json":                     `{"firstName":"leave-me","gender":"FEMALE"}`,
+		},
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()

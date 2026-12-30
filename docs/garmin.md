@@ -83,6 +83,8 @@ This forgets the key and keeps the data. Delete the key in Garmin Connect too. A
 | Scale | `weight`, `bmi`, `body_fat`, `body_water`, `bone_mass`, `muscle_mass` |
 | Activities | Workouts with totals, heart rate, speed, power, cadence and route |
 
+Garmin gives the pulse over the day and the HRV of each night only for about the last five months, seen with one account. The [file from Garmin](backfill.md) has them for all years, and also stress, breathing and blood oxygen over the day, training readiness, training load and the endurance score.
+
 Scores such as Body Battery, stress, sleep need and fitness age are Garmin's own estimates. How they are made is not public.
 
 Garmin does not document the unit of the sleep need. Real answers have minutes, so a value that cannot be minutes of sleep (below 2 or above 16 hours) is left out and counted as unknown.

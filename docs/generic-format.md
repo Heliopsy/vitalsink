@@ -105,7 +105,7 @@ A full example:
 | `mL/kg/min` | `vo2_max` (running and walking), `vo2_max_cycling`, `vo2_max_rowing` |
 | `years` | `fitness_age` |
 | `kg/m2` | `bmi` |
-| `points` | `stress`, `body_battery`, `sleep_score`, `readiness_score`, `body_battery_highest`, `body_battery_lowest`, `body_battery_wake` |
+| `points` | `stress`, `body_battery`, `sleep_score`, `readiness_score`, `training_load`, `endurance_score`, `body_battery_highest`, `body_battery_lowest`, `body_battery_wake` |
 | `kg`, `g`, `lb`, `st` | `weight`, `lean_mass`, `muscle_mass`, `bone_mass` |
 | `m`, `km`, `cm`, `mm`, `mi`, `yd`, `ft`, `in` | `height`, `distance` |
 | `count` | `steps`, `floors`, `step_goal` |

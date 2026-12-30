@@ -309,6 +309,9 @@ func (d day) judged(u *upload, next day) {
 	} {
 		add(x.metric, x.unit, x.value, d.midnight, &end)
 	}
+	add("readiness_score", "points", math.Round(min(max(88-34*(strain-0.6)+5*rnd.NormFloat64(), 5), 98)), d.night.End, nil)
+	add("training_load", "points", math.Round(260+90*progress+70*strain+12*rnd.NormFloat64()), d.night.End, nil)
+	add("endurance_score", "points", math.Round(5200+500*progress+25*rnd.NormFloat64()), d.night.End, nil)
 	add("sleep_need", "min", math.Round(470+12*rnd.NormFloat64()), d.night.End, nil)
 	add("hrv_week", "ms", math.Round(46+6*progress+rnd.NormFloat64()), d.night.End, nil)
 	add("hrv_range_low", "ms", math.Round(41+6*progress), d.night.End, nil)

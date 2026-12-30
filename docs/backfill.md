@@ -14,7 +14,7 @@ You can upload a file twice: only what is new is added. If a phone, Garmin and a
 | Apple Health | Health app: **Summary**, your picture or initials, **Export All Health Data** | Apple does not say | Never |
 | Xiaomi Mi Fitness | [Xiaomi account](https://account.xiaomi.com/), **Privacy**, **Manage your data**, **Mi Fitness**, **Download**. Open the file with the password from the email, and make a new ZIP file without one | Often minutes, others report up to 15 working days | Others report 7 days |
 | Zepp Life, once Mi Fit | [Privacy page of Huami](https://user.huami.com/privacy2/index.html), **Export data**, all types and all dates. Open the file with its password, for example with 7-Zip, and make a new ZIP file without one. Or [move the data to Mi Fitness](#zepp-life) | Others report minutes | Huami does not say |
-| Garmin | No file: [connect it](garmin.md), the history comes by itself | Half an hour per year | |
+| Garmin | First [connect it](garmin.md): most of the history comes by itself. For pulse over the day before the last months: [Export Your Data](https://www.garmin.com/account/datamanagement/exportdata/), ask for the export | Usually 48 hours, up to 30 days, Garmin sends an email | Garmin does not say |
 | Android phone in use | No file: [connect it](android.md) and allow **past data** | Hours | |
 | Old Android phone | See [below](#an-old-android-phone) | Minutes | Never |
 
@@ -45,6 +45,7 @@ Where people get stuck:
 | Apple Health | Steps, distance, floors, energy, heart rate, resting heart rate, HRV, oxygen, breathing rate, VO2 max, weight and body composition, height, blood pressure, blood sugar, body temperature, water, sleep with stages, workouts with route and curve | ECG, documents of doctors, cycle, mindfulness, food, exercise minutes |
 | Xiaomi Mi Fitness | Steps, distance, heart rate, resting heart rate, oxygen, stress, weight, body fat, sleep with stages and score, workouts as summaries | Calories, VO2 max, blood pressure, training load |
 | Zepp Life | Steps and distance per day, heart rate measured by hand, weight, body fat, body water, bone mass, nights with minutes of deep, light and REM sleep, workouts as summaries | Heart rate of the whole day, steps per minute, sleep per minute, calories, muscle, visceral fat, naps, body measurements |
+| Garmin | Pulse, stress, breathing rate and blood oxygen over the day, about once a minute, HRV every five minutes at night, training readiness after waking up, training load, endurance score, totals of days, nights with minutes of each stage and score | Workouts and weight (they come with [the key](garmin.md)), when each sleep stage was, race predictions, hill score, acclimation |
 
 After reading, the page has two lists:
 
@@ -84,13 +85,15 @@ It prints the same result. If it is interrupted, run it again and it continues.
 
 ## What was checked
 
-Checked on 2026-12-28 and 2026-12-29. **No reader has been tried with a real file that has data in it.** All tests use invented files with the described form.
+Checked on 2026-12-28 and 2026-12-29. Garmin on 2026-12-30. The readers for **Garmin, Samsung, Xiaomi and Zepp Life** have read real files of one person each. Google and Apple have not. All tests use invented files with the described form.
 
 - **Google:** folders, names and columns were compared with a real but nearly empty export. It had tables for weight, height, calories, daily heart rate zones and calories per zone. It had no steps, heart rate, HRV, sleep, workouts or Google Fit. Those rest on the sources below.
 - **Samsung:** the structure was compared with published files. Curves are only described, and tested as invented files. Not confirmed: the names of the tables for blood pressure, blood sugar and body temperature, and the columns for VO2 max and skin temperature.
 - **Apple:** descriptions and small samples only.
-- **Xiaomi:** descriptions of real exports by others only.
-- **Zepp Life:** descriptions of real exports by others, and programs that read them. Nobody here has seen a real file, and nobody has tried the steps on the page of Huami to the end.
+- **Xiaomi:** descriptions of real exports by others. One real file was read after that.
+- **Zepp Life:** descriptions of real exports by others, and programs that read them. One real file was read after that.
+
+- **Garmin:** the form was taken from one real export with 18 months of data. Its values were compared with those of the live connection: HRV, totals of days, resting heart rate and sleep scores were the same on every finished day, and the pulse is the same without the averaging over two minutes that Garmin does for the key.
 
 If something is missing or wrong, please report the names in the two lists, never the values.
 
@@ -115,6 +118,8 @@ If something is missing or wrong, please report the names in the two lists, neve
 | Zepp Life: codes of workouts 1, 6, 9 and 14 | [open-fit-project](https://github.com/mstraa/open-fit-project), which checked the speeds, [zepp-life-takeout](https://github.com/difeid/zepp-life-takeout), [zepp-mcp](https://github.com/DhavalBhimani44/zepp-mcp), [zepp-life-mcp](https://github.com/kubulashvili/zepp-life-mcp) |
 | Zepp Life: not certain, so not shown | The time zone of the heart rate of the whole day and of everything per minute, whether calories include those at rest, whether muscle is in percent or kg, naps. Other codes of workouts, on which the sources disagree, are shown with their number |
 | Zepp Life: nights one day too early in some files | [health-dashboard](https://github.com/fcardia/health-dashboard) and [Zeitgeber](https://github.com/jimliddle/Zeitgeber). Both saw it, but blame different tables. [healthOS](https://github.com/alexshibu1/healthOS) had a file without it |
+| Garmin: steps, 48 hours, 30 days | [Garmin](https://support.garmin.com/en-US/?faq=W1TvTPW8JZ6LfJSfK512Q8) |
+| Garmin: recordings | Garmin's description of the FIT format, as in [muktihari/fit](https://github.com/muktihari/fit). It does not describe all types, and those are kept but not shown |
 | Health Connect: export and import | [Google](https://support.google.com/android/answer/15323271), and the source code of Android 15 and 16 (`DatabaseMerger.java`) |
 
 Only facts about the files were taken from these programs, no code.

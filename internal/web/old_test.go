@@ -210,9 +210,7 @@ func TestPageForOldData(t *testing.T) {
 	contains(t, b.get("/devices").Body, `href="/devices/import"`)
 	contains(t, b.get("/devices/connect").Body, `href="/devices/import"`)
 	contains(t, b.get("/devices/connect/fitbit/android").Body, `href="/devices/import#google-health"`)
-	if strings.Contains(b.get("/devices/connect/garmin/key").Body, `href="/devices/import#`) {
-		t.Error("the key of Garmin needs no file")
-	}
+	contains(t, b.get("/devices/connect/garmin/key").Body, `href="/devices/import#garmin"`)
 
 	off := newSite(t, config.Config{}).as(t, "anna")
 	page = off.get(importPath).Body

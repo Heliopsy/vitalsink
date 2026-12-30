@@ -5,6 +5,7 @@ import (
 	"github.com/heliopsy/vitalsink/internal/adapters/healthbridge"
 	"github.com/heliopsy/vitalsink/internal/adapters/healthlog"
 	"github.com/heliopsy/vitalsink/internal/imports/apple"
+	"github.com/heliopsy/vitalsink/internal/imports/garminfile"
 	"github.com/heliopsy/vitalsink/internal/imports/google"
 	"github.com/heliopsy/vitalsink/internal/imports/keep"
 	"github.com/heliopsy/vitalsink/internal/imports/samsung"
@@ -122,5 +123,16 @@ band. Distances are in metres, weights in kg, heights in cm, the parts of a slee
 minutes, energy in kcal.`,
 		Kinds: map[string]string{"activity": "totals of days", "body": "values of a scale", "heartrate": "heart rate that somebody measured by hand",
 			"sleep": "one row per night", "sport": "workouts", keep.Kind: keptFiles + ", such as the heart rate of the whole day (heartrate_auto)", "left": leftFiles},
+	},
+	garminfile.Name: {
+		Title: "A file from Garmin: Export Your Data",
+		Text: `Recordings of the watch as they were, in the FIT format of Garmin, and JSON lists with the
+names of Garmin. Times in FIT files are in UTC. In the lists, names that end in "GMT" are in
+UTC too, and numbers with 13 digits are milliseconds since 1970. Durations are in seconds,
+distances in metres.`,
+		Kinds: map[string]string{"monitoring": "FIT: pulse, stress, breathing and blood oxygen of about a day, about once a minute",
+			"hrv": "FIT: heart rate variability of one night, every five minutes", "days": "totals of days", "sleep": "nights and naps",
+			"readiness": "training readiness", "training-load": "training load", "endurance": "endurance score",
+			keep.Kind: keptFiles + ", such as the other recordings and the list of workouts", "left": leftFiles},
 	},
 }

@@ -50,6 +50,27 @@ func (l loaded) fitnessAge() *chart {
 	return c
 }
 
+// noted is a line with a word about where its figure comes from.
+func (l loaded) noted(name, note string) *chart {
+	c := l.line(name)
+	if c != nil {
+		c.Notes = append(c.Notes, note)
+	}
+	return c
+}
+
+func (l loaded) readiness() *chart {
+	return l.noted("readiness_score", "The estimate of your watch or its app, from 0 to 100. How it is made is not public.")
+}
+
+func (l loaded) acuteLoad() *chart {
+	return l.noted("training_load", "How much your workouts of about the last week add up to, as Garmin counts it.")
+}
+
+func (l loaded) endurance() *chart {
+	return l.noted("endurance_score", "Garmin's own estimate of how long you can keep going.")
+}
+
 // sleepNeed puts the time asleep beside what Garmin thought necessary for that night.
 func (l loaded) sleepNeed() *chart {
 	got, need := days{}, days{}

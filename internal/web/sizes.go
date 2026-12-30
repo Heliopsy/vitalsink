@@ -13,6 +13,7 @@ import (
 	"github.com/heliopsy/vitalsink/internal/adapters/healthbridge"
 	"github.com/heliopsy/vitalsink/internal/adapters/healthlog"
 	"github.com/heliopsy/vitalsink/internal/imports/apple"
+	"github.com/heliopsy/vitalsink/internal/imports/garminfile"
 	"github.com/heliopsy/vitalsink/internal/imports/google"
 	"github.com/heliopsy/vitalsink/internal/imports/samsung"
 	"github.com/heliopsy/vitalsink/internal/imports/xiaomi"
@@ -130,6 +131,8 @@ func adapterOf(provider string) string {
 		return xiaomi.Name
 	case "zepp_life":
 		return zepp.Name
+	case "garmin_export":
+		return garminfile.Name
 	}
 	return provider
 }

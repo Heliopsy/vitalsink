@@ -228,6 +228,7 @@ A new person also needs `just admin dashboards sync` for Grafana.
 |---|---|
 | Today | Body Battery after waking up with the range of the day, and the step goal |
 | Heart | The HRV over 7 nights in Garmin's range, and the fitness age |
+| Activity | Training readiness, load of the last days and endurance score, from a [file of Garmin](backfill.md) |
 | Sleep | Time asleep beside the sleep need, for nights that have both |
 | Activity | Days on which the step goal was reached, full weeks in which the goal for active minutes was reached, and sitting time |
 | Body | Body Battery, time at each stress level, and BMI |

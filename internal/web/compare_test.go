@@ -192,7 +192,7 @@ func TestDashboardsUseTheSameNames(t *testing.T) {
 			t.Errorf("%q, %q, %q, %q: %q in the dashboards, %q in the app", provider, device, app, phone, got, want)
 		}
 	}
-	for _, provider := range []string{garmin.Name, generic, "health-connect", "apple_health", "google_takeout", "samsung_health", "apple_health_export", "mi_fitness", "zepp_life", "new"} {
+	for _, provider := range []string{garmin.Name, generic, "health-connect", "apple_health", "google_takeout", "samsung_health", "apple_health_export", "mi_fitness", "zepp_life", "garmin_export", "new"} {
 		for _, app := range apps {
 			for _, device := range []string{"", "Watch", "Garmin", "a\u202e\u200bb\tc"} {
 				compare(provider, device, app, "")

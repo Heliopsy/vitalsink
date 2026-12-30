@@ -13,7 +13,7 @@ Checked in source code and documentation on 2026-12-27. Not tested with real acc
 
 Use one app per phone.
 
-Files with old data from Google, Samsung, Apple, Xiaomi and Zepp Life: [Old data](backfill.md), tested with invented files only.
+Files with old data from Google, Samsung, Apple, Xiaomi, Zepp Life and Garmin: [Old data](backfill.md), which also says [which were tried with real files](backfill.md#what-was-checked).
 
 Scripts and other tools can upload with the [generic format](generic-format.md), tested with synthetic messages only.
 

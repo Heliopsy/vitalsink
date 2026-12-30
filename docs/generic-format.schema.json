@@ -57,6 +57,8 @@
             "body_battery",
             "sleep_score",
             "readiness_score",
+            "training_load",
+            "endurance_score",
             "weight",
             "lean_mass",
             "muscle_mass",
@@ -139,7 +141,7 @@
           "then": {"properties": {"unit": {"enum": ["mL/kg/min"]}}}
         },
         {
-          "if": {"properties": {"metric": {"enum": ["stress", "body_battery", "sleep_score", "readiness_score", "body_battery_highest", "body_battery_lowest", "body_battery_wake"]}}},
+          "if": {"properties": {"metric": {"enum": ["stress", "body_battery", "sleep_score", "readiness_score", "training_load", "endurance_score", "body_battery_highest", "body_battery_lowest", "body_battery_wake"]}}},
           "then": {"properties": {"unit": {"enum": ["points"]}}}
         },
         {

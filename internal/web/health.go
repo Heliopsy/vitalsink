@@ -757,7 +757,7 @@ const workoutsPerPage = 15
 
 func activityPage(q query, form url.Values) (any, error) {
 	l, err := q.load(form, "steps", "distance", "active_energy", "moderate_activity", "vigorous_activity", "workout_duration", "floors",
-		"step_goal", "intensity_goal", "sedentary_time")
+		"step_goal", "intensity_goal", "sedentary_time", "readiness_score", "training_load", "endurance_score")
 	if err != nil {
 		return nil, err
 	}
@@ -766,7 +766,7 @@ func activityPage(q query, form url.Values) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	charts := []*chart{l.steps(), l.active(), load, l.bars("active_energy"), l.sitting()}
+	charts := []*chart{l.steps(), l.active(), load, l.readiness(), l.acuteLoad(), l.endurance(), l.bars("active_energy"), l.sitting()}
 	// Distance says the same as steps, so it only stands in for them.
 	if charts[0] == nil {
 		charts[0] = l.bars("distance")

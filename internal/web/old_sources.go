@@ -5,6 +5,7 @@ import (
 	"slices"
 
 	"github.com/heliopsy/vitalsink/internal/imports/apple"
+	"github.com/heliopsy/vitalsink/internal/imports/garminfile"
 	"github.com/heliopsy/vitalsink/internal/imports/google"
 	"github.com/heliopsy/vitalsink/internal/imports/samsung"
 	"github.com/heliopsy/vitalsink/internal/imports/xiaomi"
@@ -145,7 +146,7 @@ var oldSources = []oldSource{
 			"Weight, body fat, body water and bone mass from a scale, heart rate that you measured by hand, and workouts as summaries.",
 		},
 		Missing: []template.HTML{
-			"We have not seen a real file yet. The steps and the reader follow the descriptions of others.",
+			"The reader follows the descriptions of others, and one real file was read with it.",
 			"The heart rate of the whole day is kept, but not shown yet. Its times are local, and the file does not say in which time zone.",
 			"Steps per minute, calories, muscle, visceral fat and everything else about health is kept, but not shown yet. Of your profile, only birth date, sex, height and weight are.",
 			"Others report files with all nights one day too early. vitalsink notices this only if the file also has the minutes of each night. Then it keeps the nights and does not show them. Compare one night that you remember.",
@@ -154,14 +155,25 @@ var oldSources = []oldSource{
 			"On the way you land on a page of huami.com. Tap <b>Open</b> there, not <b>Download</b>. One person has tried it: Download led in circles, Open started Zepp Life, which then passed the data on.",
 			"Until the move is done, the page <b>Manage your data</b> of Xiaomi may not list Mi Fitness, and shows Zepp Life only among the apps with access to your account. Do not remove that access before the move: we assume that it needs it.",
 		}},
-	{Slug: "garmin", Title: "Garmin", Text: "Needs no file", Icon: "watch", Live: true,
-		Takes: "About half an hour for each year.",
+	{Slug: "garmin", Title: "Garmin", Text: "A file from Garmin, for the pulse of past years", Things: []string{"garmin"}, Icon: "watch", Format: garminfile.Name,
+		Takes:   "Garmin says usually 48 hours, and up to 30 days. It sends an email.",
+		Expires: "Garmin does not say. Download it soon.",
 		Steps: []template.HTML{
-			`<a href="/devices/connect/garmin/key">Connect Garmin with a key</a>. The last days arrive first. Then vitalsink fetches the years before by itself.`,
-			"<a href=\"/devices\">Devices</a> shows how far back it is.",
+			`<b>First <a href="/devices/connect/garmin/key">connect Garmin with a key</a>.</b> It brings new data every hour, and most of the past by itself. The file adds what Garmin does not give to a key.`,
+			`Open <a href="https://www.garmin.com/account/datamanagement/exportdata/" rel="noreferrer" target="_blank">Export Your Data</a> at Garmin, sign in and ask for the export.`,
+			"Wait for the email, download the ZIP file and do not unpack it.",
 		},
-		Arrives: []template.HTML{"The same as every day: steps, heart rate, sleep, heart rate variability, weight, and workouts with their route."},
-		Missing: []template.HTML{"The file from Garmin's own data export cannot be read here."}},
+		Arrives: []template.HTML{
+			"Pulse about once a minute, also for the time before the last months, and heart rate variability of each night every five minutes.",
+			"Stress, breathing rate and blood oxygen over the day.",
+			"Training readiness after waking up, training load and endurance score.",
+			"Totals of each day, and how long you slept. If the key has brought the same day, its values are shown and nothing is added up.",
+		},
+		Missing: []template.HTML{
+			"Workouts, weight, sleep stages over the night, race predictions, hill score, acclimation and everything else about sports and health is kept, but not shown yet. Workouts and weight come with the key.",
+			"The file is a copy of one day. Training readiness, load and endurance score stop there, because Garmin does not give them to a key. Get a new file now and then if you want them.",
+			"Your name, email address, friends, devices and purchases are not stored. Of your profile, only birth date and sex are.",
+		}},
 	{Slug: "health-connect", Title: "Android phone in use", Text: "Needs no file, Health Connect sends its past", Icon: "phone", Live: true,
 		Takes: "Hours for the first time. Leave the phone on Wi-Fi and power.",
 		Steps: []template.HTML{

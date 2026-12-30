@@ -132,6 +132,16 @@ func (k *Files) Profile(path, name, label string) (bool, error) {
 	return true, k.put(Piece{Name: name, Label: label, Text: out.String()}, true)
 }
 
+// Text stores a text that was made from a file.
+func (k *Files) Text(name, label, text string) error {
+	return k.put(Piece{Name: name, Label: label, Text: text}, true)
+}
+
+// Data stores a small file that is in memory already.
+func (k *Files) Data(name, label string, data []byte) error {
+	return k.put(Piece{Name: name, Label: label, Data: data}, true)
+}
+
 func (k *Files) put(p Piece, last bool) error {
 	size := len(p.Text) + len(p.Data)*4/3
 	if len(k.open) > 0 && k.size+size > 2*split.Piece {

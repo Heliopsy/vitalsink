@@ -18,6 +18,7 @@ import (
 
 	"github.com/heliopsy/vitalsink/internal/db"
 	"github.com/heliopsy/vitalsink/internal/imports/apple"
+	"github.com/heliopsy/vitalsink/internal/imports/garminfile"
 	"github.com/heliopsy/vitalsink/internal/imports/google"
 	"github.com/heliopsy/vitalsink/internal/imports/keep"
 	"github.com/heliopsy/vitalsink/internal/imports/samsung"
@@ -47,6 +48,7 @@ var Formats = []Format{
 	{apple.Name, "Apple Health", apple.Detect, apple.Read, apple.Parser},
 	{xiaomi.Name, "Xiaomi Mi Fitness", xiaomi.Detect, xiaomi.Read, xiaomi.Parser},
 	{zepp.Name, "Zepp Life", zepp.Detect, zepp.Read, zepp.Parser},
+	{garminfile.Name, "Garmin Connect", garminfile.Detect, garminfile.Read, garminfile.Parser},
 }
 
 // Title is the name of a format for people, or empty.

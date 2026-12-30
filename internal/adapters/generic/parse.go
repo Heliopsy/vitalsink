@@ -43,6 +43,7 @@ var metrics = map[string]string{
 	"vo2_max":       "mL/kg/min", "vo2_max_cycling": "mL/kg/min", "vo2_max_rowing": "mL/kg/min",
 	"fitness_age": "years",
 	"stress":      "points", "body_battery": "points", "sleep_score": "points", "readiness_score": "points",
+	"training_load": "points", "endurance_score": "points",
 	"body_battery_highest": "points", "body_battery_lowest": "points", "body_battery_wake": "points",
 	"weight": "kg", "lean_mass": "kg", "muscle_mass": "kg", "bone_mass": "kg",
 	"height": "m", "distance": "m",

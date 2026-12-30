@@ -132,6 +132,21 @@ The system SHALL read steps, distance, heart rate, resting heart rate, oxygen sa
 - **WHEN** the ZIP file has a password
 - **THEN** it is refused with a hint how to make one without
 
+### Requirement: Garmin
+The system SHALL read from the file of "Export Your Data" the heart rate, stress, breathing rate and oxygen saturation over the day and the heart rate variability of each night from the recordings of the watch, and the totals of days, nights with the minutes of each stage, sleep score, training readiness, training load and endurance score. It SHALL NOT store the name and email address, which are also in the names of files.
+
+#### Scenario: Older than the live connection
+- **WHEN** a file has the pulse of a day that the key of Garmin did not bring
+- **THEN** that day shows the pulse of the file
+
+#### Scenario: Day in both
+- **WHEN** the key and the file have the same day
+- **THEN** the values of the key are shown, and nothing is added up
+
+#### Scenario: Recording of an unknown type
+- **WHEN** a recording has a type that Garmin does not describe
+- **THEN** it is kept but not shown
+
 ### Requirement: Zepp Life
 The system SHALL read steps and distance per day, heart rate that was measured by hand, weight, body fat, body water, bone mass, sleep with the minutes of each stage, and workouts from the copy that Huami gives out for Zepp Life, Mi Fit and Zepp.
 
