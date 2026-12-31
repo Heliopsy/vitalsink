@@ -20,6 +20,16 @@ You can upload a file twice: only what is new is added. If a phone, Garmin and a
 
 Upload the file as you got it. If Google makes several, upload one after the other. A single night can lose its stages if they are in another file: choose the largest size so that there is only one.
 
+### New files later
+
+A file ends on the day it was made, and no maker sends the next one by itself. What only the file has, such as the training readiness of Garmin, stops there. So vitalsink reminds everybody who brought in a file:
+
+- **Today** says when a new one is due, with a link to the steps. The usual time is 3 months after the last file of that maker.
+- **Devices**, **Old data**, **Remind me to get a new file** changes that for each maker: every month, 3 months, 6 months, year, or never. Choose never for an old watch that you no longer wear.
+- For a message on your phone, choose **It is time for a new file** under **Settings**, [Messages](web-app.md#messages).
+
+Files that were read with the command count too. A damaged one does not.
+
 ### Zepp Life
 
 Zepp Life is the older app for Mi Band and Xiaomi scales. Its data is at Huami, not in the file of Mi Fitness. There are two ways, and you need only one:

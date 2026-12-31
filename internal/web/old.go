@@ -55,10 +55,19 @@ type oldPage struct {
 	Current *shownImport
 	Past    []shownImport
 	Sources []oldSource
+	// Reminders are the formats of which there is a file already.
+	Reminders []fileReminder
 }
 
 func (a *app) oldPage(w http.ResponseWriter, r *http.Request, v visitor, status int, problem string) error {
 	p := oldPage{Off: a.inbox == nil, Sources: oldSources}
+	err := a.in(r.Context(), v, func(tx pgx.Tx) (err error) {
+		p.Reminders, err = fileReminders(r.Context(), tx)
+		return err
+	})
+	if err != nil {
+		return err
+	}
 	if a.inbox != nil {
 		var all []imports.Import
 		err := a.in(r.Context(), v, func(tx pgx.Tx) error {
@@ -78,7 +87,7 @@ func (a *app) oldPage(w http.ResponseWriter, r *http.Request, v visitor, status 
 		}
 	}
 	return a.render(w, status, view{Title: "Bring in old data", Page: "import", Visitor: &v,
-		Notice: map[string]string{"sent": "The file is here. You can close this page, it is read in the background."}[r.URL.Query().Get("done")],
+		Notice: map[string]string{"sent": "The file is here. You can close this page, it is read in the background.", "reminders": "Saved."}[r.URL.Query().Get("done")],
 		Error:  problem, Data: p})
 }
 

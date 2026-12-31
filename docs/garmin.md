@@ -83,7 +83,7 @@ This forgets the key and keeps the data. Delete the key in Garmin Connect too. A
 | Scale | `weight`, `bmi`, `body_fat`, `body_water`, `bone_mass`, `muscle_mass` |
 | Activities | Workouts with totals, heart rate, speed, power, cadence and route |
 
-Garmin gives the pulse over the day and the HRV of each night only for about the last five months, seen with one account. The [file from Garmin](backfill.md) has them for all years, and also stress, breathing and blood oxygen over the day, Body Battery once a minute, when each sleep stage was, training readiness, training load, the endurance score, recovery time and race forecasts. [What is in the recordings](garmin-recordings.md) lists what was found out about them.
+Garmin gives the pulse over the day and the HRV of each night only for about the last five months, seen with one account. The [file from Garmin](backfill.md) has them for all years, and also stress, breathing and blood oxygen over the day, Body Battery once a minute, when each sleep stage was, training readiness, training load, the endurance score, recovery time and race forecasts. [What is in the recordings](garmin-recordings.md) lists what was found out about them. These values stop on the day the file was made, so vitalsink [reminds you](backfill.md#new-files-later) to get a new one.
 
 Scores such as Body Battery, stress, sleep need and fitness age are Garmin's own estimates. How they are made is not public.
 

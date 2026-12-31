@@ -5,6 +5,7 @@
 {{with .Say}}<p class="say">{{.}}</p>{{end}}
 <div class="day-notes">{{range .Notes}}<p>Note: <bdi>{{.Text}}</bdi> <a href="{{.Address}}">Edit<span class="hidden"> this note</span></a></p>{{end}}<a href="{{.AddNote}}">Add a note</a></div></header>
 {{if .Problems}}<p class="quiet-line">{{range .Problems}}{{.}} {{end}}<a href="/devices">See your devices</a></p>{{end}}
+{{range .Files}}<p class="quiet-line">Your last file from {{.Title}} came {{.Ago}}. <a href="{{.Address}}">Get a new one</a> or <a href="/devices/import#reminders">change the reminder</a></p>{{end}}
 {{if .Empty}}<section class="empty">
 {{if .Past}}<h2>Nothing was recorded up to this day</h2><p><a href="/">Go to today</a></p>
 {{else if .Waiting}}<h2>Your first data has arrived</h2><p>It is being prepared and will show up here in a few minutes.</p>

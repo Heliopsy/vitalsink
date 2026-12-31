@@ -61,15 +61,15 @@ func (a *app) alertRoutes() error {
 		}
 		on := func(name string) bool { return slices.Contains(r.PostForm["on"], name) }
 		err := a.in(r.Context(), v, func(tx pgx.Tx) error {
-			_, err := tx.Exec(r.Context(), `INSERT INTO alert_setting (tenant_id, silent, garmin, week) VALUES ($1, $2, $3, $4)
-				ON CONFLICT (tenant_id) DO UPDATE SET silent = excluded.silent, garmin = excluded.garmin, week = excluded.week`,
-				v.TenantID, on("silent"), on("garmin"), on("week"))
+			_, err := tx.Exec(r.Context(), `INSERT INTO alert_setting (tenant_id, silent, garmin, week, files) VALUES ($1, $2, $3, $4, $5)
+				ON CONFLICT (tenant_id) DO UPDATE SET silent = excluded.silent, garmin = excluded.garmin, week = excluded.week, files = excluded.files`,
+				v.TenantID, on("silent"), on("garmin"), on("week"), on("files"))
 			if err != nil {
 				return err
 			}
 			// What was noticed is forgotten, or turning it on again would start with old news.
 			_, err = tx.Exec(r.Context(), `DELETE FROM alert_state WHERE NOT $1 AND (subject LIKE 'device:%' OR subject LIKE 'source:%')
-				OR NOT $2 AND subject = 'garmin'`, on("silent"), on("garmin"))
+				OR NOT $2 AND subject = 'garmin' OR NOT $3 AND subject LIKE 'file:%'`, on("silent"), on("garmin"), on("files"))
 			return err
 		})
 		if err != nil {
@@ -133,9 +133,9 @@ type alertDevice struct {
 }
 
 type alertsForm struct {
-	Possible             bool // the server has a secret for the keys
-	Silent, Garmin, Week bool
-	Devices              []alertDevice
+	Possible                    bool // the server has a secret for the keys
+	Silent, Garmin, Week, Files bool
+	Devices                     []alertDevice
 }
 
 func (p *settingsPage) alerts(ctx context.Context, tx pgx.Tx, v visitor, cfg config.Config) error {
@@ -144,7 +144,7 @@ func (p *settingsPage) alerts(ctx context.Context, tx pgx.Tx, v visitor, cfg con
 		return nil
 	}
 	f := &p.Alerts
-	err := tx.QueryRow(ctx, "SELECT silent, garmin, week FROM alert_setting").Scan(&f.Silent, &f.Garmin, &f.Week)
+	err := tx.QueryRow(ctx, "SELECT silent, garmin, week, files FROM alert_setting").Scan(&f.Silent, &f.Garmin, &f.Week, &f.Files)
 	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 		return err
 	}
@@ -412,12 +412,12 @@ type noticed struct {
 // over without anybody having heard of it.
 func dueAlerts(ctx context.Context, tx pgx.Tx, tenant string, now time.Time) ([]alert, error) {
 	v := visitor{TenantID: tenant}
-	var silent, keys, week, paused, ended, data bool
-	err := tx.QueryRow(ctx, `SELECT t.time_zone, coalesce(r.date_style, 'words'), coalesce(r.clock, 24) = 12, s.silent, s.garmin, s.week,
+	var silent, keys, week, files, paused, ended, data bool
+	err := tx.QueryRow(ctx, `SELECT t.time_zone, coalesce(r.date_style, 'words'), coalesce(r.clock, 24) = 12, s.silent, s.garmin, s.week, s.files,
 			coalesce(g.paused, false), coalesce(g.key_expires_at <= $1, false),
 			EXISTS (SELECT FROM summary y WHERE y.hour_at IS NULL AND y.day BETWEEN ($1 AT TIME ZONE t.time_zone)::date - 7 AND ($1 AT TIME ZONE t.time_zone)::date - 1)
 		FROM tenant t JOIN alert_setting s ON s.tenant_id = t.id LEFT JOIN region_setting r ON r.tenant_id = t.id LEFT JOIN garmin_account g ON g.tenant_id = t.id`, now).
-		Scan(&v.TimeZone, &v.show.Dates, &v.show.Twelve, &silent, &keys, &week, &paused, &ended, &data)
+		Scan(&v.TimeZone, &v.show.Dates, &v.show.Twelve, &silent, &keys, &week, &files, &paused, &ended, &data)
 	if err != nil {
 		return nil, err
 	}
@@ -486,6 +486,24 @@ func dueAlerts(ctx context.Context, tx pgx.Tx, tenant string, now time.Time) ([]
 		// The person entered the new key and knows.
 		if err := forget("garmin"); err != nil {
 			return nil, err
+		}
+	}
+
+	if files {
+		list, err := fileReminders(ctx, tx)
+		if err != nil {
+			return nil, err
+		}
+		for _, f := range list {
+			subject, since := "file:"+f.Format, f.Last
+			// Without a new file it is said again after the same time.
+			if n := state[subject]; n.Told != nil && n.Told.After(since) {
+				since = *n.Told
+			}
+			if f.due(now, since) {
+				out = append(out, alert{Message: push.Message{Title: "Time for a new file from " + f.Title,
+					Text: "The last one came on " + v.show.longDate(f.Last.In(v.location())) + ". Ask for a new one and upload it.", Address: f.Address}, Subject: subject, Last: &f.Last})
+			}
 		}
 	}
 

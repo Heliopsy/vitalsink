@@ -177,6 +177,7 @@ Under **Settings**, **Messages**, each person chooses what vitalsink tells them.
 |---|---|
 | A source stopped sending | Once when it is silent for twice as long as its usual longest break of a day, but at least 12 hours. Once more when it sends again |
 | Garmin needs a new key | Once when the key has ended or Garmin refuses it |
+| It is time for a new file | Once when the last file of a maker is older than the time chosen on [Bring in old data](backfill.md#new-files-later). Again after the same time without a new file |
 | Your week is ready | Monday from 8 in the morning, in your time zone, if the last 7 days have data |
 
 - **Usual** comes from the last 60 days. With fewer than 3 days, phones get 2 days and scripts are not watched yet. The server waits another hour before it says anything, so that a restart causes no false alarm.

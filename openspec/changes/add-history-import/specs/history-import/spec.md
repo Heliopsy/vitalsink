@@ -91,6 +91,25 @@ The system SHALL NOT report a source as late if its data came from a file.
 - **WHEN** a file was imported a week ago and the person sent no other one
 - **THEN** the dashboards show its source as a file, and not as a problem
 
+### Requirement: Reminder of a new file
+A maker sends no new file by itself. For each format of which a person brought in a file, the page of today SHALL say when a new one is due, and SHALL lead to the steps for it. The usual time SHALL be 3 months after the last file. The person SHALL be able to choose another time for each format, or never.
+
+#### Scenario: File gets old
+- **WHEN** the last file of a format was read longer ago than the chosen time
+- **THEN** the page of today says so and links to the steps for this format
+
+#### Scenario: New file
+- **WHEN** a new file of this format is read
+- **THEN** the reminder goes away and the time starts again
+
+#### Scenario: Never uploaded
+- **WHEN** a person has brought in no file of a format
+- **THEN** nothing reminds them of it
+
+#### Scenario: One file was enough
+- **WHEN** the person chooses never for a format
+- **THEN** nothing reminds them of it any more
+
 ### Requirement: Nothing silently wrong
 The system SHALL import only values whose unit and time are known. It SHALL count everything else by type and show it with the result, in two lists: what is kept but not shown, and what is not stored.
 

@@ -16,7 +16,8 @@ type todayView struct {
 	Past          bool
 	Before, After *dayLink
 	Problems      []string
-	Notes         []noteRow // about this day
+	Files         []fileReminder // for which a new one is due
+	Notes         []noteRow      // about this day
 	AddNote       string
 	Sleep         *card
 	Cards         []card
@@ -63,6 +64,12 @@ func todayPage(q query, form url.Values) (any, error) {
 		}
 	} else if d.Problems, err = q.problems(); err != nil {
 		return nil, err
+	} else {
+		files, err := fileReminders(q.ctx, q.tx)
+		if err != nil {
+			return nil, err
+		}
+		d.Files = slices.DeleteFunc(files, func(f fileReminder) bool { return !f.due(time.Now(), f.Last) })
 	}
 	if d.Notes, err = q.noteRows(0, 0); err != nil {
 		return nil, err

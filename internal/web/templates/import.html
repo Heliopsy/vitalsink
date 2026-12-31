@@ -9,6 +9,15 @@
 
 {{with .Current}}<section class="card" id="result" aria-labelledby="result-title"{{if eq .State "reading"}} data-watch="/devices/import"{{end}}>{{template "import-state" .}}</section>{{end}}
 
+{{with .Reminders}}<section class="source" id="reminders" aria-labelledby="reminders-title">
+<h2 id="reminders-title">Remind me to get a new file</h2>
+<p>A file ends on the day it was made, and no maker sends the next one by itself. vitalsink reminds you on the page Today. If you want a message on your phone too, choose it under <a href="/settings#alerts">Messages</a>.</p>
+<form method="post" action="/devices/import/reminders" class="stack">
+<div class="often">{{range .}}<label class="field">{{.Title}} <select name="{{.Format}}">{{range .Choices}}<option value="{{.Value}}"{{if .On}} selected{{end}}>{{.Text}}</option>{{end}}</select><span class="hint">last file {{.Ago}}</span></label>
+{{end}}</div>
+<div><button>Save reminders</button></div>
+</form></section>{{end}}
+
 <nav class="jump" aria-label="Sources"><h2>Where is your old data?</h2><ul>{{range .Sources}}
 <li><a href="#{{.Slug}}">{{template "thing-icon" .Icon}}<span><strong>{{.Title}}</strong><span class="hint">{{.Text}}</span></span></a></li>{{end}}</ul></nav>
 

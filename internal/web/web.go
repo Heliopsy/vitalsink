@@ -112,6 +112,7 @@ func Routes(mux *http.ServeMux, pool *pgxpool.Pool, cfg config.Config, in *inges
 	a.deviceRoutes()
 	a.historyRoutes()
 	a.oldRoutes()
+	a.reminderRoutes()
 	a.compareRoutes()
 	a.settingRoutes()
 	a.noteRoutes()
