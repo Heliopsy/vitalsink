@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.18.0](https://github.com/Heliopsy/vitalsink/compare/v0.17.1...v0.18.0) (2026-12-31)
+
+
+### Features
+
+* **web:** remind people to get a new export file ([d72a92d](https://github.com/Heliopsy/vitalsink/commit/d72a92dfe1255ac9fae15e5b5646bcfc3e46d05c))
+
 ## [0.17.1](https://github.com/Heliopsy/vitalsink/compare/v0.17.0...v0.17.1) (2026-12-30)
 
 
