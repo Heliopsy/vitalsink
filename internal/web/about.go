@@ -4,7 +4,7 @@ import "net/http"
 
 // version is the release that this code belongs to. release-please changes it, because an image is
 // built without the git history and Go cannot tell. Between two releases it is the last one.
-const version = "0.19.0" // x-release-please-version
+const version = "0.20.0" // x-release-please-version
 
 const aboutPath = "/about"
 
