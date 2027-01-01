@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.20.0](https://github.com/Heliopsy/vitalsink/compare/v0.19.0...v0.20.0) (2027-01-01)
+
+
+### ⚠ BREAKING CHANGES
+
+* vitalsink is now under the GNU Affero General Public License, version 3. Running it stays free. If you let others use a changed version, also over a network, you must offer them its source. Versions up to 0.19.0 stay under the MIT license.
+
+### Features
+
+* change the license from MIT to AGPL-3.0 ([1f198b8](https://github.com/Heliopsy/vitalsink/commit/1f198b88fd22902e8c695b157d91aa9f7ff92d21))
+
 ## [0.19.0](https://github.com/Heliopsy/vitalsink/compare/v0.18.0...v0.19.0) (2027-01-01)
 
 
