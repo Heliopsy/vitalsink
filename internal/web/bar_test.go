@@ -34,7 +34,7 @@ func TestOwnBar(t *testing.T) {
 	t.Parallel()
 	s := newSite(t, config.Config{})
 	anna, ben := s.as(t, "anna"), s.as(t, "ben")
-	const usual, others = "Today,Heart,Sleep,Activity,Body", "Your week,All time,Map,Goals,Notes,Compare,Devices,Settings,Choose the bar,Install as an app"
+	const usual, others = "Today,Heart,Sleep,Activity,Body", "Your week,All time,Map,Goals,Notes,Compare,Devices,Settings,Choose the bar,Install as an app,About"
 	is := func(b *browser, path, bar, menu string) {
 		t.Helper()
 		if gotBar, gotMenu := parts(b.get(path).Body); gotBar != bar || gotMenu != menu {
@@ -47,7 +47,7 @@ func TestOwnBar(t *testing.T) {
 	if r := save("goals", "today", "", "goals", "map"); r.Header.Get("Location") != "/settings?done=bar#bar" {
 		t.Fatalf("save: %d", r.Status)
 	}
-	const rest = "Heart,Sleep,Activity,Body,Your week,All time,Notes,Compare,Devices,Settings,Choose the bar,Install as an app"
+	const rest = "Heart,Sleep,Activity,Body,Your week,All time,Notes,Compare,Devices,Settings,Choose the bar,Install as an app,About"
 	is(anna, "/goals", "Goals,Today,Map", rest)
 	contains(t, anna.get("/settings?done=bar").Body, "Your bar is saved.", `<option value="map" selected>`)
 	// Other settings leave it alone, and so do other people.

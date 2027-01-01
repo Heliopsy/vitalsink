@@ -117,6 +117,7 @@ func Routes(mux *http.ServeMux, pool *pgxpool.Pool, cfg config.Config, in *inges
 	a.settingRoutes()
 	a.noteRoutes()
 	a.goalRoutes()
+	a.page("GET "+aboutPath, a.aboutPage)
 	if err := a.alertRoutes(); err != nil {
 		return err
 	}

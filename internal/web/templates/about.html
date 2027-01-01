@@ -1,0 +1,55 @@
+{{define "head"}}<link rel="stylesheet" href="{{asset "settings.css"}}">{{end}}
+{{define "content"}}
+{{with .Data}}
+<section class="card about" aria-labelledby="about">
+<img src="{{asset "icon.svg"}}" width="72" height="72" alt="">
+<div class="stack">
+<h1 id="about">vitalsink</h1>
+<p class="lead">Your health data from every device, on your own server.</p>
+<p class="hint"><a href="{{.Repo}}/releases/tag/v{{.Version}}" rel="noreferrer" target="_blank">Version {{.Version}}</a> · open source · <a href="{{.Repo}}/blob/main/LICENSE" rel="noreferrer" target="_blank">MIT license</a></p>
+<p class="row"><a class="button" href="{{.Repo}}" rel="noreferrer" target="_blank">{{template "icon" "script"}}Source code on GitHub</a><a class="button quiet" href="{{.Repo}}/releases" rel="noreferrer" target="_blank">What is new</a></p>
+</div>
+</section>
+<div class="abouts">
+<section class="card" aria-labelledby="does">
+<h2 id="does">What it does</h2>
+<p>Watches, phones and scales each keep their data in an app of their own. vitalsink brings it together in one place that belongs to you.</p>
+<ol>
+<li><strong>Collects.</strong> Devices send their data in the background. Files bring in the years before.</li>
+<li><strong>Keeps.</strong> Every original is stored as it came, until you choose to delete old data.</li>
+<li><strong>Tidies.</strong> Where two devices measured the same, both are stored and one is shown, so nothing counts twice.</li>
+<li><strong>Shows.</strong> Your days, your usual range, records, routes and goals.</li>
+</ol>
+<p class="row"><a class="button quiet" href="/devices/connect">Connect a device</a><a class="button quiet" href="/devices/import">Bring in old data</a></p>
+</section>
+<section class="card" aria-labelledby="private">
+<h2 id="private">Your privacy</h2>
+<ul>
+<li>There is no telemetry, no account with us and no cloud of ours.</li>
+<li>This server contacts others only for what somebody here turned on, such as Garmin, messages on your phone or sign-in with another service.</li>
+<li>Everybody in the household sees only their own data in the app.</li>
+<li>Whoever runs this server can read all of it, so it should be somebody you trust.</li>
+<li>You can <a href="/settings#download">download everything</a> at any time.</li>
+</ul>
+<p><a href="{{.Repo}}/blob/main/docs/security.md" rel="noreferrer" target="_blank">More about security</a></p>
+</section>
+<section class="card" aria-labelledby="help">
+<h2 id="help">Help and ideas</h2>
+<ul>
+<li><a href="{{.Repo}}/blob/main/docs/README.md" rel="noreferrer" target="_blank">Documentation</a></li>
+<li><a href="{{.Repo}}/blob/main/docs/troubleshooting.md" rel="noreferrer" target="_blank">When something does not work</a></li>
+<li><a href="{{.Repo}}/issues/new/choose" rel="noreferrer" target="_blank">Report a problem or suggest something</a></li>
+<li><a href="{{.Repo}}/blob/main/SECURITY.md" rel="noreferrer" target="_blank">Report a security problem in private</a></li>
+<li><a href="{{.Repo}}/blob/main/ROADMAP.md" rel="noreferrer" target="_blank">What is planned</a></li>
+<li><a href="{{.Repo}}-homeassistant" rel="noreferrer" target="_blank">Integration for Home Assistant</a></li>
+</ul>
+<p class="hint">Reports on GitHub are public. Leave out health values, names and the address of your server.</p>
+</section>
+<section class="card" aria-labelledby="who">
+<h2 id="who">Who makes it</h2>
+<p>vitalsink is an open source product of <a href="https://heliopsy.cc" rel="noreferrer" target="_blank">Heliopsy</a>, made with its <a href="{{.Repo}}/blob/main/CONTRIBUTORS.md" rel="noreferrer" target="_blank">contributors</a>. <a href="{{.Repo}}/blob/main/CONTRIBUTING.md" rel="noreferrer" target="_blank">You can help too</a>.</p>
+<p>It uses the typeface <a href="https://rsms.me/inter/" rel="noreferrer" target="_blank">Inter</a>, maps by <a href="https://maplibre.org" rel="noreferrer" target="_blank">MapLibre</a> and <a href="https://protomaps.com" rel="noreferrer" target="_blank">Protomaps</a>, and names of cities from <a href="https://www.geonames.org" rel="noreferrer" target="_blank">GeoNames</a>.</p>
+<p class="hint">vitalsink is not a medical device and gives no medical advice. It is not affiliated with the makers of the devices it reads.</p>
+</section>
+</div>
+{{end}}{{end}}

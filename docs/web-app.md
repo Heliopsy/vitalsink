@@ -169,6 +169,10 @@ A device that is connected in two ways is two sources here, for example "Garmin 
 - **Keep or delete data:** everything is kept forever unless you change this. The app first shows what would be deleted now and asks for confirmation. See [deleting old data](operating.md#deleting-old-data).
 - **State of the server:** the last backup and background jobs that fail. It is the same for everybody. Administrators can start background work here at once, except the job that deletes old data.
 
+## About
+
+**About**, at the end of the menu behind your name, says what vitalsink does and how it treats your data. It shows the version that runs and links to the source code, these guides, the changes of each version and the place to report a problem. The links open GitHub in a new tab. The page itself loads nothing from there.
+
 ## Messages
 
 Under **Settings**, **Messages**, each person chooses what vitalsink tells them. All of it is off at first. Then press **Get messages in this browser** on each phone or computer that should get them, and **Send a test**. An iPhone needs [the home screen](#on-the-home-screen) first, from iOS 16.4 on.
