@@ -2,6 +2,8 @@
 
 What changed is in the [changelog](../CHANGELOG.md).
 
+After 0.19.0 the license changed from MIT to AGPL-3.0. To run vitalsink for yourself or others, nothing changes. If you changed the code and others use your version, offer them your source, and let the links on the page **About** lead to it.
+
 ## Built on your machine
 
 ```sh

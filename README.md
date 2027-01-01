@@ -26,7 +26,7 @@
     <td>
       <a href="CONTRIBUTORS.md"><img src="https://img.shields.io/github/contributors/Heliopsy/vitalsink" alt="Contributors"></a><br>
       <a href="CONTRIBUTING.md"><img src="https://img.shields.io/badge/pull%20requests-welcome-brightgreen" alt="Pull requests welcome"></a><br>
-      <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="License: MIT"></a>
+      <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-blue" alt="License: AGPL-3.0"></a>
     </td>
   </tr>
 </table>
@@ -143,4 +143,6 @@ More in [Security](docs/security.md).
 
 vitalsink is not a medical device and gives no medical advice. It is not affiliated with any company named here.
 
-vitalsink is an open source product of [Heliopsy](https://heliopsy.cc), under the [MIT license](LICENSE). The typeface Inter in the web app is under the [SIL Open Font License](internal/web/static/inter-OFL.txt). The optional street map is drawn by [MapLibre GL JS](internal/web/static/maplibre-gl-LICENSE.txt) and [pmtiles](internal/web/static/pmtiles-LICENSE.txt). The names of cities are from [GeoNames](https://www.geonames.org) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)).
+vitalsink is an open source product of [Heliopsy](https://heliopsy.cc). Copyright (C) 2026-2027 thereisnotime and [contributors](CONTRIBUTORS.md), under the [GNU Affero General Public License, version 3](LICENSE): use, change and share it freely, but who lets others use a changed version, also over a network, must offer them its source. Versions up to 0.19.0 are under the MIT license, see [why it changed](docs/adr/0005-agpl.md).
+
+The typeface Inter in the web app is under the [SIL Open Font License](internal/web/static/inter-OFL.txt). The optional street map is drawn by [MapLibre GL JS](internal/web/static/maplibre-gl-LICENSE.txt) and [pmtiles](internal/web/static/pmtiles-LICENSE.txt). The names of cities are from [GeoNames](https://www.geonames.org) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)).

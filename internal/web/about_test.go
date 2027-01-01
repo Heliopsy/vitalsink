@@ -18,7 +18,7 @@ func TestAbout(t *testing.T) {
 	anna := s.as(t, "anna")
 	contains(t, anna.get("/").Body, `<a href="/about">`)
 	body := anna.get("/about").Body
-	contains(t, body, `<a href="/about" aria-current="page">`, "Version "+version, "no telemetry", "not a medical device", "MIT license",
+	contains(t, body, `<a href="/about" aria-current="page">`, "Version "+version, "no telemetry", "not a medical device", "AGPL-3.0 license", "no warranty",
 		`href="https://github.com/Heliopsy/vitalsink"`, `href="https://github.com/Heliopsy/vitalsink/releases/tag/v`+version+`"`)
 	// The address of this server is nobody else's business, and the page stays open.
 	links := regexp.MustCompile(`<a [^>]*href="https://[^>]*>`).FindAllString(body, -1)

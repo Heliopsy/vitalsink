@@ -52,4 +52,4 @@ A bot keeps one pull request open with the next version. When a maintainer merge
 
 ## License
 
-Contributions are under the [MIT license](LICENSE), like the rest. There is no agreement to sign.
+Contributions are under the [AGPL-3.0](LICENSE), like the rest. There is no agreement to sign.
