@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.19.0](https://github.com/Heliopsy/vitalsink/compare/v0.18.0...v0.19.0) (2027-01-01)
+
+
+### Features
+
+* **web:** add a page about vitalsink ([c98864c](https://github.com/Heliopsy/vitalsink/commit/c98864c67105b0233fa112550a69811960790638))
+
 ## [0.18.0](https://github.com/Heliopsy/vitalsink/compare/v0.17.1...v0.18.0) (2026-12-31)
 
 
