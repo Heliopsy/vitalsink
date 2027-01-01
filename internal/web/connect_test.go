@@ -266,7 +266,7 @@ func TestFirstData(t *testing.T) {
 
 	message := func(device, status, age string) {
 		t.Helper()
-		if err := db.EnsureMonths(t.Context(), s.App, "raw_message", time.Now().AddDate(0, 0, -5)); err != nil {
+		if err := db.EnsureMonths(t.Context(), s.App, "raw_message", time.Now().AddDate(0, 0, -5), time.Now()); err != nil {
 			t.Fatal(err)
 		}
 		err := db.InTenant(t.Context(), s.App, id, func(tx pgx.Tx) error {
