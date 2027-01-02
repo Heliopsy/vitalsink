@@ -57,7 +57,7 @@ vitalsink is a self-hosted service for one household. It collects data from Garm
 - **Yours to take away.** Every original is kept as it came. One click downloads all of it, with a guide to the files.
 - **Private.** Runs on your server, without telemetry or an account with us. Everyone in the household sees only their own data. [Privacy](#privacy)
 
-> **Early.** Garmin works with a real account, and files of Garmin, Samsung, Xiaomi and Zepp Life have been read from one person each. Most of the rest has been tested with synthetic data only, so expect surprises.
+> **What has been tested.** Garmin works with a real account, and files of Garmin, Samsung, Xiaomi and Zepp Life have been read from one person each. Most of the rest has been tested with synthetic data only, so expect surprises.
 
 ## What is in it
 

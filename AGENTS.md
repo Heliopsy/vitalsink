@@ -1,6 +1,6 @@
 # AGENTS.md
 
-vitalsink: self-hosted health data store. Go, PostgreSQL, Grafana. **Early:** tested with synthetic data only. Never describe planned behaviour as working.
+vitalsink: self-hosted health data store. Go, PostgreSQL, Grafana. Garmin is tested with a real account, most other sources with synthetic data only. Never describe planned behaviour as working.
 
 ## Read when relevant
 
