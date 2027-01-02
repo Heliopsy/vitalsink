@@ -342,6 +342,17 @@ Each person SHALL be able to choose which one to five pages are in the bar and i
 - **WHEN** an administrator has People in the bar and stops being one
 - **THEN** the page is neither in the bar nor in the menu
 
+### Requirement: About page
+The menu SHALL have a page that says what vitalsink is, how it treats data, which version runs, and where its source code, documentation and place for reports are. Opening the page SHALL NOT contact another host, and its links SHALL NOT tell other sites the address of the server.
+
+#### Scenario: Find the source code
+- **WHEN** a person opens About in the menu
+- **THEN** they see the version that runs and a link to the source code on GitHub
+
+#### Scenario: Follow a link
+- **WHEN** a person follows a link to another site
+- **THEN** it opens in a tab of its own, and that site does not learn where the person came from
+
 ### Requirement: Which source to show
 Each person SHALL be able to choose, for every metric that more than one of their sources measured, which source the pages, insights and dashboards show, in one step from the settings and from the comparison. On a day without data of the chosen source, the next one in the order SHALL be shown.
 

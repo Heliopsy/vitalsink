@@ -102,6 +102,7 @@
 <label class="choice"><input type="checkbox" name="on" value="silent"{{if .Silent}} checked{{end}}><span>A source stopped sending<span class="hint">Once when it is silent for much longer than usual, and once when it sends again.</span></span></label>
 <label class="choice"><input type="checkbox" name="on" value="garmin"{{if .Garmin}} checked{{end}}><span>Garmin needs a new key<span class="hint">When the key has ended or Garmin refuses it.</span></span></label>
 <label class="choice"><input type="checkbox" name="on" value="week"{{if .Week}} checked{{end}}><span>Your week is ready<span class="hint">On Monday from 8 in the morning.</span></span></label>
+<label class="choice"><input type="checkbox" name="on" value="files"{{if .Files}} checked{{end}}><span>It is time for a new file<span class="hint">For makers such as Garmin whose file you uploaded before. How often is on the page <a href="/devices/import#reminders">Bring in old data</a>.</span></span></label>
 </fieldset>
 <div><button>Save messages</button></div>
 </form>

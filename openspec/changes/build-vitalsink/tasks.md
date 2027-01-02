@@ -92,6 +92,7 @@ After the first phone works.
 - [x] 8.34 Use the names of the web app in the dashboards
 - [x] 8.35 Tell people about silent sources, Garmin keys and the new week with Web Push, and offer to install the app
 - [x] 8.36 Show streets under the routes from a map file on the own server
+- [x] 8.37 Add a page about vitalsink with its version and links
 
 ## 9. Insights
 

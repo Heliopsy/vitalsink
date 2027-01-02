@@ -33,7 +33,8 @@
 <details class="menu"><summary aria-label="Account of {{.Shown}}"><span class="initial" aria-hidden="true">{{.Initial}}</span><bdi class="who">{{.Shown}}</bdi></summary>
 <div><nav aria-label="Manage">{{range .More $.Keep}}<a href="{{.Address}}"{{if or (eq .Page $.Page) (and (eq .Page "activity") (eq $.Page "workout"))}} aria-current="page"{{end}}>{{template "icon" .Page}}{{.Text}}</a>{{end}}
 <a href="/settings#bar">{{template "icon" "pin"}}Choose the bar</a>
-<a href="/settings#install" data-install data-install-now>{{template "icon" "install"}}Install as an app</a></nav>
+<a href="/settings#install" data-install data-install-now>{{template "icon" "install"}}Install as an app</a>
+<a href="/about"{{if eq $.Page "about"}} aria-current="page"{{end}}>{{template "icon" "about"}}About</a></nav>
 {{template "theme" .}}
 <form method="post" action="/logout"><button>{{template "icon" "out"}}Sign out</button></form></div></details>
 </header>{{end}}

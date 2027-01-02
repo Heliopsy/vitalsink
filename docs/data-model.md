@@ -25,6 +25,7 @@
 | `goal` | What a person wants to reach, with the day from which it counts. Without a value it was turned off. For sleep, `insight_setting` has the present one |
 | `day_note` | What a person wrote about one or more of their days, up to 80 characters |
 | `combined_day`, `combined_hour` | Views that show one source |
+| `import_reminder` | After how many days a new file of a format is due, 0 for never. No row means 90 |
 | `alert_setting` | Which [messages](web-app.md#messages) a person wants. No row means none |
 | `alert_state` | What was noticed and told already, so that nothing is told twice |
 | `push_device` | Browsers that get messages. Their address and keys are encrypted |

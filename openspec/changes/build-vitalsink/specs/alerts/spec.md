@@ -4,7 +4,7 @@ Tell a person when something needs attention, on their own phone or computer, wi
 ## ADDED Requirements
 
 ### Requirement: Selectable alerts
-A person SHALL be able to turn on messages for sources that stopped sending, for a Garmin key that no longer works, and for a new week that is ready. All SHALL be off by default. What counts as silent SHALL follow how often the source usually sends. A source that only comes from files, or whose device was blocked, SHALL never cause a message.
+A person SHALL be able to turn on messages for sources that stopped sending, for a Garmin key that no longer works, for a new week that is ready, and for a new export file that is due. All SHALL be off by default. What counts as silent SHALL follow how often the source usually sends. A source that only comes from files, or whose device was blocked, SHALL never cause a message.
 
 #### Scenario: Source stops
 - **WHEN** a source is silent for much longer than its usual breaks
@@ -29,6 +29,10 @@ A person SHALL be able to turn on messages for sources that stopped sending, for
 #### Scenario: New week
 - **WHEN** it is Monday, 8 in the morning or later where the person lives, and the last 7 days have data
 - **THEN** one message leads to the page of the week
+
+#### Scenario: New file is due
+- **WHEN** the last file of a format is older than the time that the person chose for it
+- **THEN** one message names the maker and the date of the last file, and it comes again only after the same time without a new file
 
 ### Requirement: Private messages
 Messages SHALL NOT contain health values. They MAY name a source and when it last sent.

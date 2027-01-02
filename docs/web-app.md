@@ -169,6 +169,10 @@ A device that is connected in two ways is two sources here, for example "Garmin 
 - **Keep or delete data:** everything is kept forever unless you change this. The app first shows what would be deleted now and asks for confirmation. See [deleting old data](operating.md#deleting-old-data).
 - **State of the server:** the last backup and background jobs that fail. It is the same for everybody. Administrators can start background work here at once, except the job that deletes old data.
 
+## About
+
+**About**, at the end of the menu behind your name, says what vitalsink does and how it treats your data. It shows the version that runs and links to the source code, these guides, the changes of each version and the place to report a problem. The links open GitHub in a new tab. The page itself loads nothing from there.
+
 ## Messages
 
 Under **Settings**, **Messages**, each person chooses what vitalsink tells them. All of it is off at first. Then press **Get messages in this browser** on each phone or computer that should get them, and **Send a test**. An iPhone needs [the home screen](#on-the-home-screen) first, from iOS 16.4 on.
@@ -177,6 +181,7 @@ Under **Settings**, **Messages**, each person chooses what vitalsink tells them.
 |---|---|
 | A source stopped sending | Once when it is silent for twice as long as its usual longest break of a day, but at least 12 hours. Once more when it sends again |
 | Garmin needs a new key | Once when the key has ended or Garmin refuses it |
+| It is time for a new file | Once when the last file of a maker is older than the time chosen on [Bring in old data](backfill.md#new-files-later). Again after the same time without a new file |
 | Your week is ready | Monday from 8 in the morning, in your time zone, if the last 7 days have data |
 
 - **Usual** comes from the last 60 days. With fewer than 3 days, phones get 2 days and scripts are not watched yet. The server waits another hour before it says anything, so that a restart causes no false alarm.

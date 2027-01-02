@@ -24,3 +24,7 @@
 - [x] 4.4 Zepp Life, from the privacy page of Huami
 - [x] 4.5 Garmin, from "Export Your Data", with the recordings of the watch
 - [x] 4.6 What Garmin does not describe: Body Battery, sleep stages, and a page about what was found
+
+## 5. New files later
+
+- [x] 5.1 Reminder on Today and as a message when a new file is due, with a time for each format
