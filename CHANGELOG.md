@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.20.1](https://github.com/Heliopsy/vitalsink/compare/v0.20.0...v0.20.1) (2027-01-02)
+
+
+### Dependencies
+
+* **deps:** bump the actions group with 5 updates ([#2](https://github.com/Heliopsy/vitalsink/issues/2)) ([de12c3b](https://github.com/Heliopsy/vitalsink/commit/de12c3b04baa20eed1a612c70327201d8a25cc8b))
+
 ## [0.20.0](https://github.com/Heliopsy/vitalsink/compare/v0.19.0...v0.20.0) (2027-01-01)
 
 
